@@ -318,3 +318,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Se avisó de que, sin Storage en producción, los archivos no funcionan: la API responde con un mensaje claro (503) en vez de un 500.
 
 **Qué hubo que corregir:** un E2E del admin se colgaba. Con «Mensajes», el menú del admin ya no cabía en 720 px de alto y «Usuarios» quedaba tapado por el pie. Ahora la lista del menú hace scroll.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Privacidad, cookies y derechos RGPD
+
+**Prompt (resumen):** "¿deberíamos añadir políticas de privacidad y cookies, o temas de compliance?" → "haz lo de privacidad".
+
+**Resultado:** página pública /privacidad (política y cookies), descarga de tus datos en JSON y borrado de tu cuenta desde el perfil. 46 tests de API y 23 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- **Sin banner de cookies**, y justificado: Commit solo usa cookies técnicas (sesión y el `state` del OAuth), exentas de consentimiento por el art. 22.2 de la LSSI. Se informa en la política con una tabla de cada cookie y cada valor de almacenamiento local.
+- Los derechos se pueden ejercer **solos**, sin pedírselo a nadie: acceso y portabilidad (JSON) y supresión. La IA aclaró que no es asesoramiento legal, y la política dice que, si un centro usara Commit, el responsable sería el centro.
+- El borrado no deja nada roto: quien tiene a su nombre cosas que usan otros (clases, asignaturas o retos) recibe un 409 con la explicación, y el último admin no se puede borrar. También se borran de Storage los archivos de sus conversaciones.
+
+**Qué hubo que corregir:** el título de la página salía diminuto, porque el estilo `prosa` no da formato a los `h1`. Y en un E2E, «Cookies» también encajaba con «Privacidad y cookies».

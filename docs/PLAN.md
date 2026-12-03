@@ -291,7 +291,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Las reglas de los archivos (tamaño, extensiones y nombre seguro) se movieron a `storage.ts` para compartirlas.
 - Arreglo: el menú del admin no cabía en pantallas de 720 px de alto y «Usuarios» quedaba tapado. Ahora la lista hace scroll y el pie se queda abajo.
 
+**Hecho (05/12): privacidad y cookies (RGPD y LSSI), rama `feat/privacidad`:**
+- Página pública **/privacidad**: qué datos se guardan y para qué, quién los ve, encargados (Supabase en la UE, Vercel y GitHub), conservación, derechos y seguridad. Enlazada desde el login, el registro y el menú.
+- **Cookies**: solo técnicas (`token` de sesión y `oauth_state` del login con GitHub) y dos valores de almacenamiento local de la interfaz. No hay analítica ni terceros, así que **no hace falta banner** (art. 22.2 LSSI), solo informar.
+- **Derechos en el perfil**: «Descargar mis datos» (`GET /api/me/datos`, un JSON con perfil, notas, mensajes, retos, propuestas, ofertas, skills y avisos) y «Borrar mi cuenta» (`DELETE /api/me`, en dos pasos). El borrado se lleva lo del usuario y los archivos de sus conversaciones. Quien tiene clases, asignaturas o retos a su nombre tiene que pasarlos antes a otro profesor, y el último admin no se puede borrar.
+- Storage ya funciona en producción: el bucket `recursos` se creó el 05/12.
+
 **Siguiente:**
-1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
+1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
 4. Decidir si se hace la funcionalidad con IA (§8).

@@ -38,6 +38,7 @@ Los permisos se comprueban **siempre en el backend**. El rol se lee de la base d
 - **Skills para agentes de IA.** Las de [skills.sh](https://skills.sh) por categoría, cada una con su comando `npx skills add …`.
 - **Ofertas de trabajo y prácticas.** Las propone cualquiera. Las de los alumnos esperan la aprobación de un profesor.
 - **Login con GitHub (OAuth2).** Además de email y contraseña. Rellena el usuario y la foto de GitHub.
+- **Privacidad (RGPD).** Política de privacidad y de cookies pública. Solo se usan cookies técnicas, así que no hay banner. Cada usuario puede **descargar sus datos** y **borrar su cuenta** desde su perfil.
 
 ### Cómo está hecho
 

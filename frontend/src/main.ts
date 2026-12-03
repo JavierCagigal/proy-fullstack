@@ -17,6 +17,7 @@ import { horarioPage } from './pages/horario'
 import { notFoundPage } from './pages/not-found'
 import { mensajesPage } from './pages/mensajes'
 import { notasPage } from './pages/notas'
+import { privacidadPage } from './pages/privacidad'
 import { retoPage, retosPage } from './pages/retos'
 import { unirsePage } from './pages/unirse'
 import { actualizarNotificaciones, botonCampana } from './notificaciones'
@@ -30,6 +31,7 @@ const routes: Routes = {
   '/login': loginPage,
   '/registro': registroPage,
   '/unirse': unirsePage,
+  '/privacidad': privacidadPage,
   '/asignaturas': asignaturasPage,
   '/asignaturas/:id': asignaturaPage,
   '/horario': horarioPage,
@@ -53,6 +55,7 @@ const routes: Routes = {
 const PUBLICAS = ['/login', '/registro']
 // Un alumno sin clase (o sin aceptar) solo ve la página para unirse.
 const guard = (path: string) => {
+  if (path === '/privacidad') return null // la política se lee con o sin cuenta
   const u = usuario()
   // Quien llega por el QR normalmente aún no tiene cuenta: a crearla
   if (!u) return PUBLICAS.includes(path) ? null : sessionStorage.getItem('invitacion') ? '/registro' : '/login'
@@ -120,6 +123,7 @@ function pintarRail() {
         </div>
         <button data-logout class="rounded-lg p-2 text-rail-muted hover:bg-rail-2 hover:text-white" aria-label="Salir">${icono('salir')}</button>
       </div>
+      <a href="/privacidad" class="mt-3 block text-xs text-rail-muted hover:text-white hover:underline">Privacidad y cookies</a>
     </div>
 `
   marcarActivo()
