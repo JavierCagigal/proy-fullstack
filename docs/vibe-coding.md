@@ -154,3 +154,24 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Las categorías cambian (fuera "ia", porque ahora todas lo son) sin migración: son texto validado en la API.
 
 **Qué hubo que corregir:** un E2E contaba exactamente "Alumnos (6)" y se rompió al ampliar el seed. Ahora comprueba el formato y no el número. Las capturas mostraron los retos próximos del más lejano al más cercano y se cambió el orden.
+
+---
+
+## 2026-12-03 · Javier · Claude Code · Varias clases con código de invitación
+
+**Prompt (resumen):** "que al iniciar sesión no entres directamente a una clase, sino que las clases tengan códigos: introduces el código y el tutor te acepta. Ahora hay una única clase… ¿y si hay más?".
+
+**Resultado:** modelo `Clase` (código + tutor), registro con código, pantalla de espera, solicitudes en La clase y todo el contenido filtrado por clase. 39 tests de API (5 nuevos de clases) y 13 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de hacerlo, la IA avisó del coste (tocar casi todas las rutas a 8 días de la exposición) y ofreció 3 opciones. El equipo eligió la completa.
+- El bloqueo del alumno pendiente está en un único sitio: `requireRol()`. Así ninguna ruta se olvida de comprobarlo, y solo `/me` y `/clases/unirse` usan `requireSesion`.
+- `misClases(u)` resuelve qué clases ve cada uno (alumno: la suya; profesor: tutor o profesor en ella; admin: todas). Cada ruta solo añade un filtro `enClases(ids)`.
+- Lo de otra clase devuelve 404, no 403: un alumno no debe saber ni que existe.
+- La migración trae SQL a mano que pasa los datos ya existentes a una primera clase, para que no falle en una BD con datos (las columnas nuevas son NOT NULL).
+- Skills, ofertas y propuestas se quedan para todo el centro: compartirlas entre clases es un plus.
+
+**Qué hubo que corregir:**
+- Un test esperaba que otro profesor cualquiera viera una asignatura. Con el nuevo modelo solo la ven los profesores de esa clase, y el test pasó a comprobar los dos casos.
+- La clase abría por defecto la primera por orden alfabético. Ahora abre la clase de la que eres tutor.
+- En un E2E se navegaba antes de que terminara el cierre de sesión (la misma carrera de siempre).

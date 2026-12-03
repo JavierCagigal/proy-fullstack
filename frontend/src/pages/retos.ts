@@ -7,7 +7,7 @@ import { chip, confirmado, cuando, fechaCorta, fechaHora, fechaLocal, icono } fr
 
 type Estado = 'proximo' | 'abierto' | 'cerrado'
 type RetoLista = {
-  id: number; titulo: string; inicio: string; fin: string; maxMiembros: number; estado: Estado
+  id: number; titulo: string; inicio: string; fin: string; maxMiembros: number; estado: Estado; clase: { id: number; nombre: string }
   asignatura: { id: number; nombre: string } | null; _count: { equipos: number }; miEquipo: { id: number; nombre: string } | null
 }
 type Equipo = {
@@ -34,10 +34,13 @@ const cuandoReto = (r: { estado: Estado; inicio: string; fin: string }) =>
 export async function retosPage() {
   const u = usuario()!
   const puedeCrear = u.rol !== 'alumno'
-  const [retos, asignaturas] = await Promise.all([
+  const [retos, asignaturas, clases] = await Promise.all([
     api<RetoLista[]>('/retos'),
-    puedeCrear ? api<{ id: number; nombre: string }[]>('/asignaturas') : Promise.resolve([]),
+    puedeCrear ? api<{ id: number; nombre: string; clase: { id: number; nombre: string } }[]>('/asignaturas') : Promise.resolve([]),
+    puedeCrear ? api<{ id: number; nombre: string; tutor: { id: number } }[]>('/clases') : Promise.resolve([]),
   ])
+  // Con retos de varias clases (profesores), cada uno dice de cuál es
+  const variasClases = new Set(retos.map((r) => r.clase.id)).size > 1
   const orden: Record<Estado, number> = { abierto: 0, proximo: 1, cerrado: 2 }
   // Los próximos, del más cercano al más lejano; el resto, del más reciente al más antiguo (como llegan)
   retos.sort((a, b) => orden[a.estado] - orden[b.estado] || (a.estado === 'proximo' ? Date.parse(a.inicio) - Date.parse(b.inicio) : 0))
@@ -60,8 +63,11 @@ export async function retosPage() {
           <label class="block font-semibold">Empieza<input name="inicio" type="datetime-local" required value="${fechaLocal(new Date()).slice(0, 16)}" class="campo"></label>
           <label class="block font-semibold">Acaba<input name="fin" type="datetime-local" required value="${fechaLocal(manana).slice(0, 16)}" class="campo"></label>
           <label class="block font-semibold">Personas por equipo<input name="maxMiembros" type="number" min="1" max="10" value="4" class="campo tabular"></label>
-          <label class="block font-semibold">Asignatura <span class="font-normal text-muted">(opcional)</span>
-            <select name="asignaturaId" class="campo"><option value="">Ninguna</option>${asignaturas.map((a) => `<option value="${a.id}">${esc(a.nombre)}</option>`).join('')}</select>
+          <label class="block font-semibold">Clase
+            <select name="claseId" required class="campo">${clases.map((c) => `<option value="${c.id}" ${c.tutor.id === u.id ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('')}</select>
+          </label>
+          <label class="block font-semibold">Asignatura <span class="font-normal text-muted">(opcional, de esa clase)</span>
+            <select name="asignaturaId" class="campo"><option value="">Ninguna</option>${asignaturas.map((a) => `<option value="${a.id}">${esc(a.nombre)} · ${esc(a.clase.nombre)}</option>`).join('')}</select>
           </label>
           <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-2"></p>
           <div><button class="btn btn-primario">Publicar reto</button></div>
@@ -75,6 +81,7 @@ export async function retosPage() {
                 <span class="min-w-0 flex-1 basis-64">
                   <span class="flex flex-wrap items-center gap-2.5">${sello(r.estado)}<span class="text-lg font-semibold text-ink group-hover:underline">${esc(r.titulo)}</span></span>
                   <span class="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted">
+                    ${variasClases ? `<span>${esc(r.clase.nombre)}</span><span aria-hidden="true">·</span>` : ''}
                     ${r.asignatura ? `<span class="inline-flex items-center gap-1.5">${chip(r.asignatura)}${esc(r.asignatura.nombre)}</span><span aria-hidden="true">·</span>` : ''}
                     <span>${cuandoReto(r)}</span><span aria-hidden="true">·</span><span>${r._count.equipos === 1 ? '1 equipo' : `${r._count.equipos} equipos`}</span>
                   </span>

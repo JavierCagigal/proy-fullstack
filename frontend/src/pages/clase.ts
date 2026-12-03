@@ -1,9 +1,10 @@
-// La clase: cada persona con su GitHub, su bio y "su portátil" con las pegatinas que ha ganado.
+// La clase: cada persona del grupo con su GitHub, su bio y "su portátil" con las pegatinas que ha ganado.
+// El tutor ve además el código para unirse y las solicitudes de entrada.
 import { api } from '../api'
 import { esc, html } from '../html'
-import { type Params } from '../router'
+import { navigate, type Params } from '../router'
 import { setUsuario, usuario, type Usuario } from '../session'
-import { avatar, cuando, icono, tapa } from '../ui'
+import { avatar, confirmado, cuando, icono, tapa } from '../ui'
 
 type Persona = { id: number; nombre: string; rol: 'profesor' | 'alumno'; githubUsername: string | null; avatarUrl: string | null; bio: string | null; retos: string[]; tecnologias: string[]; asignaturas: { id: number; nombre: string }[] }
 type Perfil = Omit<Persona, 'retos' | 'tecnologias'> & {
@@ -13,8 +14,16 @@ type Perfil = Omit<Persona, 'retos' | 'tecnologias'> & {
 
 const github = (u: string) => `<a href="https://github.com/${esc(u)}" target="_blank" rel="noopener" class="font-semibold underline">@${esc(u)}</a>`
 
+type VistaClase = {
+  clases: { id: number; nombre: string }[]
+  clase: { id: number; nombre: string; tutor: { id: number; nombre: string }; gestiona: boolean; codigo: string | null } | null
+  personas: Persona[]
+  solicitudes: { id: number; nombre: string; email: string; creadoEn: string }[]
+}
+
 export async function clasePage() {
-  const personas = await api<Persona[]>('/clase')
+  const u = usuario()!
+  const { clases, clase, personas, solicitudes } = await api<VistaClase>(`/clase${location.search}`)
   const grupo = (titulo: string, lista: Persona[]) => lista.length ? `
     <section aria-labelledby="g-${titulo}">
       <h2 id="g-${titulo}" class="font-display text-2xl font-extrabold">${titulo} <span class="font-sans text-base font-normal text-muted">(${lista.length})</span></h2>
@@ -26,7 +35,7 @@ export async function clasePage() {
               <span class="mt-3 flex items-center gap-3">
                 ${avatar(p.nombre, 'size-9 text-base', p.avatarUrl)}
                 <span class="min-w-0">
-                  <span class="block truncate font-semibold group-hover:underline">${esc(p.nombre)}</span>
+                  <span class="block truncate font-semibold group-hover:underline">${esc(p.nombre)}${clase && p.id === clase.tutor.id ? ' <span class="font-normal text-muted">· tutor</span>' : ''}</span>
                   <span class="block truncate text-sm text-muted">${p.githubUsername ? `@${esc(p.githubUsername)}` : p.rol}</span>
                 </span>
               </span>
@@ -35,17 +44,82 @@ export async function clasePage() {
       </ul>
     </section>` : ''
 
+  const profe = u.rol !== 'alumno'
   const alumnos = personas.filter((p) => p.rol === 'alumno')
-  return html(`
+  const el = html(`
     <div class="space-y-10">
-      <header>
-        <h1 class="font-display text-4xl font-extrabold tracking-tight">La clase</h1>
-        <p class="mt-2 text-lg text-muted">Cada portátil lleva sus pegatinas: las asignaturas que imparte, los retos en los que ha participado y las tecnologías de sus propuestas.</p>
+      <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 class="font-display text-4xl font-extrabold tracking-tight">La clase</h1>
+          <p class="mt-2 text-lg text-muted">${clase ? `${esc(clase.nombre)} · tutor: ${esc(clase.tutor.nombre)}. ` : ''}Cada portátil lleva sus pegatinas: las asignaturas que imparte, los retos en los que ha participado y las tecnologías de sus propuestas.</p>
+        </div>
+        ${profe ? `<button data-abrir class="btn btn-secundario" aria-expanded="false" aria-controls="nueva-clase">${icono('mas', 'size-4')}Nueva clase</button>` : ''}
       </header>
+
+      ${profe ? `
+        <form id="nueva-clase" hidden class="panel flex flex-wrap items-end gap-4 p-6">
+          <label class="block min-w-[min(100%,18rem)] flex-1 font-semibold">Nombre de la clase<input name="nombre" required maxlength="60" class="campo" placeholder="1º DAW 2027/28"></label>
+          <button class="btn btn-primario">Crear y ver su código</button>
+          <p data-error role="alert" class="w-full text-sm font-medium text-danger empty:hidden"></p>
+        </form>` : ''}
+
+      ${clases.length > 1 ? `
+        <nav aria-label="Clases" class="flex flex-wrap gap-2">
+          ${clases.map((c) => `<a href="/clase?id=${c.id}" ${c.id === clase?.id ? 'aria-current="page"' : ''} class="rounded-full border border-line bg-white px-4 py-2 font-semibold hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">${esc(c.nombre)}</a>`).join('')}
+        </nav>` : ''}
+
+      ${clase?.codigo ? `
+        <section class="panel flex flex-wrap items-center gap-x-8 gap-y-4 p-6" aria-labelledby="codigo">
+          <div class="min-w-0 flex-1 basis-64">
+            <h2 id="codigo" class="font-display text-xl font-extrabold">Código para unirse</h2>
+            <p class="mt-1 text-muted">${clase.gestiona ? 'Compártelo con tus alumnos: lo ponen al registrarse y tú los aceptas aquí.' : `Lo reparte ${esc(clase.tutor.nombre)}, el tutor de la clase.`}</p>
+          </div>
+          <span class="sticker -rotate-2 select-all bg-lemon px-5 py-3 font-mono text-3xl tracking-[0.2em]">${esc(clase.codigo)}</span>
+        </section>` : ''}
+
+      ${solicitudes.length ? `
+        <section class="panel p-6" aria-labelledby="solicitudes">
+          <h2 id="solicitudes" class="font-display text-xl font-extrabold">Quieren entrar <span class="font-sans text-base font-normal text-muted">(${solicitudes.length})</span></h2>
+          <ul class="mt-3">${solicitudes.map((s) => `
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line py-3.5 first:border-0">
+              <div class="min-w-0 flex-1 basis-56">
+                <p class="font-semibold">${esc(s.nombre)}</p>
+                <p class="text-sm text-muted">${esc(s.email)} · lo pidió ${cuando(s.creadoEn)}</p>
+              </div>
+              <button data-accion="aceptar" data-id="${s.id}" class="btn btn-primario px-3 py-2 text-sm">${icono('check', 'size-4')}Aceptar</button>
+              <button data-accion="rechazar" data-id="${s.id}" data-confirmar="¿Rechazar?" class="btn btn-texto text-sm">Rechazar</button>
+            </li>`).join('')}</ul>
+        </section>` : ''}
+
       ${grupo('Profesores', personas.filter((p) => p.rol === 'profesor'))}
       ${grupo('Alumnos', alumnos)}
-      ${!personas.length ? '<p class="panel p-6 text-muted">Todavía no hay nadie en la clase.</p>' : ''}
+      ${!clase ? `<p class="panel p-6 text-muted">${profe ? 'Aún no das clase en ningún grupo. Crea una clase o una asignatura para empezar.' : 'Todavía no hay nadie en la clase.'}</p>` : !alumnos.length ? '<p class="panel p-6 text-muted">Aún no hay alumnos. Comparte el código para que se unan.</p>' : ''}
     </div>`)
+
+  const form = el.querySelector<HTMLFormElement>('#nueva-clase')
+  const abrir = el.querySelector<HTMLButtonElement>('[data-abrir]')
+  abrir?.addEventListener('click', () => {
+    form!.hidden = !form!.hidden
+    abrir.setAttribute('aria-expanded', String(!form!.hidden))
+    if (!form!.hidden) form!.querySelector('input')!.focus()
+  })
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    try {
+      const nueva = await api<{ id: number }>('/clases', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) })
+      navigate(`/clase?id=${nueva.id}`)
+    } catch (err) {
+      form.querySelector('[data-error]')!.textContent = (err as Error).message
+    }
+  })
+  el.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button[data-accion]')
+    if (!b || !clase || (b.dataset.confirmar && !confirmado(b))) return
+    const ruta = `/clases/${clase.id}/alumnos/${b.dataset.id}`
+    await api(b.dataset.accion === 'aceptar' ? `${ruta}/aceptar` : ruta, { method: b.dataset.accion === 'aceptar' ? 'POST' : 'DELETE' })
+    navigate(location.pathname + location.search) // vuelve a pintar la clase
+  })
+  return el
 }
 
 export async function perfilPage({ id }: Params) {
