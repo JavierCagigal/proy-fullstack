@@ -40,7 +40,7 @@ export function panelIA(asignaturaId: string) {
     $('[data-explica]').innerHTML = modo === 'servidor'
       ? 'La responde Claude usando solo los apuntes publicados de esta asignatura.'
       : 'La responde <b class="text-ink">tu propio Ollama</b>, en tu ordenador: la pregunta y los apuntes no salen de él.'
-    $<HTMLElement>('[data-con-modelo]').hidden = modo !== 'local'
+    $<HTMLElement>('[data-con-modelo]').hidden = true // se enseña cuando haya modelos
     if (modo === 'local') cargarModelos()
   }
 
@@ -52,6 +52,7 @@ export function panelIA(asignaturaId: string) {
       if (!models.length) return instrucciones('Ollama funciona, pero no tiene ningún modelo descargado.')
       const elegido = localStorage.getItem('ia-modelo')
       select.innerHTML = models.map((m) => `<option ${m.name === elegido ? 'selected' : ''}>${esc(m.name)}</option>`).join('')
+      $<HTMLElement>('[data-con-modelo]').hidden = false
       $('[data-respuesta]').innerHTML = ''
     } catch {
       instrucciones('No encuentro tu Ollama.')
@@ -59,6 +60,7 @@ export function panelIA(asignaturaId: string) {
   }
 
   function instrucciones(problema: string) {
+    $<HTMLElement>('[data-con-modelo]').hidden = true // sin Ollama no hay modelos que elegir
     $('[data-respuesta]').innerHTML = `
       <div class="mt-4 rounded-xl bg-[#f7f8fa] p-4 text-sm">
         <p class="font-semibold">${problema} Para usar la IA en tu ordenador:</p>
@@ -115,9 +117,9 @@ export function panelIA(asignaturaId: string) {
         mostrar(r.respuesta, r.fuentes, r.incompleto, ` Te quedan ${r.quedan} preguntas hoy.`)
       } else {
         // El navegador pide los apuntes a Commit y se los pasa a tu Ollama: la conversación no pasa por nuestro servidor
-        const c = await api<{ sistema: string; fuentes: string[]; incompleto: boolean }>(`/asignaturas/${asignaturaId}/ia/contexto`)
         const modelo = $<HTMLSelectElement>('[name=modelo]').value
         if (!modelo) return instrucciones('No hay ningún modelo elegido.')
+        const c = await api<{ sistema: string; fuentes: string[]; incompleto: boolean }>(`/asignaturas/${asignaturaId}/ia/contexto`)
         const r = await fetch(`${OLLAMA}/api/chat`, {
           method: 'POST',
           body: JSON.stringify({ model: modelo, stream: false, messages: [{ role: 'system', content: c.sistema }, { role: 'user', content: pregunta }] }),

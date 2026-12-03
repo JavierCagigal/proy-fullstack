@@ -203,7 +203,7 @@ async function main() {
     data: {
       titulo: 'Hackathon: app para tu barrio', descripcionMd: 'Construid en 48 h una app útil para vuestro barrio.',
       inicio: day(-1), fin: day(1), maxMiembros: 3, claseId: segundo.id, asignaturaId: dwec.id, creadoPorId: ana.id,
-      equipos: { create: [{ nombre: 'Los Commits' }, { nombre: 'Null Pointers' }] },
+      equipos: { create: [{ nombre: 'Los Commits', repoUrl: 'https://github.com/JavierCagigal/proy-fullstack' }, { nombre: 'Null Pointers' }] }, // el repo de este proyecto: actividad real en la demo
     },
     include: { equipos: true },
   })

@@ -103,3 +103,12 @@ test('ofertas: la de un alumno queda pendiente hasta que la aprueba un profesor'
   await deAna.getByRole('button', { name: '¿Borrar?' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: puesto })).toHaveCount(0)
 })
+
+test('retos: bajo un equipo con repo de GitHub sale su actividad durante el reto', async ({ page }) => {
+  await entrar(page, 'lucia@dawhub.dev')
+  await page.goto('/retos')
+  await page.getByRole('link', { name: /Hackathon: app para tu barrio/ }).click()
+  const losCommits = page.getByRole('listitem').filter({ hasText: 'Los Commits' })
+  // Es GitHub de verdad (el repo de este proyecto): vale tanto la actividad como el aviso si GitHub no responde
+  await expect(losCommits.getByText(/commits? durante el reto|GitHub no responde/)).toBeVisible({ timeout: 15_000 })
+})

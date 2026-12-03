@@ -364,3 +364,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - **Sin librería**: iCalendar es texto con cuatro reglas (escapar `\ ; ,`, CRLF, plegar líneas a 75 octetos y la zona horaria). Va en `src/ical.ts`, con un test de cada regla, incluido el plegado con tildes (octetos, no caracteres).
 - **El horario como evento semanal** (`RRULE:FREQ=WEEKLY` con `TZID=Europe/Madrid`): una clase de las 08:30 sigue siendo a las 08:30 después del cambio de hora.
 - Se reutilizan las mismas reglas de «qué ve cada uno» que en el Calendario y el Horario.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Actividad de GitHub en los retos
+
+**Prompt (resumen):** "haz también la 2" (actividad de GitHub de cada equipo durante el hackathon).
+
+**Resultado:** bajo cada equipo con un repo de GitHub aparecen sus commits durante el reto, el último y los autores. 52 tests de API y 1 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Solo cuentan los commits **entre el inicio y el fin del reto** (`since`/`until` de la API de GitHub): es lo que interesa para juzgar un hackathon.
+- Sin token de GitHub (60 peticiones por hora por IP), con una caché de 10 minutos en memoria. Está marcado con `ponytail:` con su techo: si se queda corto, se añade un token.
+- Un repo privado o GitHub caído dan un aviso en la línea del equipo, nunca un error en la página.
+- El E2E usa GitHub de verdad (el repo de este proyecto) y acepta las dos salidas, actividad o aviso, para no fallar si GitHub no responde.
