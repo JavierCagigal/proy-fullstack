@@ -23,6 +23,8 @@ const estaPublicado = (r: { visible: boolean; visibleDesde: Date | null }) =>
 export const puedeEditar = (u: UsuarioSesion, profesorId: number) => u.rol === 'admin' || u.id === profesorId
 
 
+export const herramientaPublica = { id: true, nombre: true, url: true, descripcion: true, descarga: true } as const
+
 const recursoPublico = {
   id: true, tipo: true, titulo: true, contenidoMd: true, url: true,
   archivoNombre: true, archivoBytes: true, visible: true, visibleDesde: true, creadoEn: true,
@@ -97,7 +99,8 @@ asignaturasRouter.get('/asignaturas/:id', async (req, res) => {
     // El profesor ve también lo oculto y lo programado (con su estado); el resto, solo lo publicado
     select: { id: true, titulo: true, orden: true, recursos: { where: editable ? {} : publicados(), orderBy: { creadoEn: 'asc' }, select: recursoPublico } },
   })
-  res.json({ ...a, editable, temas })
+  const herramientas = await prisma.herramienta.findMany({ where: { asignaturaId: a.id }, orderBy: { nombre: 'asc' }, select: herramientaPublica })
+  res.json({ ...a, editable, temas, herramientas })
 })
 
 asignaturasRouter.patch('/asignaturas/:id', async (req, res) => {

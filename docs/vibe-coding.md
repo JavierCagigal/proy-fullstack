@@ -175,3 +175,23 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Un test esperaba que otro profesor cualquiera viera una asignatura. Con el nuevo modelo solo la ven los profesores de esa clase, y el test pasó a comprobar los dos casos.
 - La clase abría por defecto la primera por orden alfabético. Ahora abre la clase de la que eres tutor.
 - En un E2E se navegaba antes de que terminara el cierre de sesión (la misma carrera de siempre).
+
+---
+
+## 2026-12-04 · Javier · Claude Code · QR para unirse y Herramientas por asignatura
+
+**Prompt (resumen):** "¿podemos añadir un QR: que el tutor tenga un QR y quien lo escanee entre directamente, sin aceptarlo a mano? Y una zona de Herramientas donde los profesores compartan enlaces o descargas útiles para su asignatura (VS Code, AWS, Ollama, DBeaver)".
+
+**Resultado:** QR con invitación secreta (entra ya aceptado), que se puede proyectar a pantalla completa y cambiar. Página de Herramientas y herramientas dentro de cada asignatura. 41 tests de API y 15 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- El QR **no** lleva el código de clase: el código está en el seed de un repo público, y si diera acceso directo cualquiera entraría. Lleva una invitación aparte (UUID) que el tutor puede cambiar.
+- No hay lector de QR propio: la cámara del móvil ya lee QR y abre el enlace (rung "plataforma nativa"). `BarcodeDetector` no existe en Safari de iOS.
+- Para dibujar el QR se añadió `uqr` (sin dependencias). Codificar un QR no se hace "en pocas líneas" y el enunciado solo prohíbe frameworks y librerías de componentes.
+- La invitación se guarda en `sessionStorage` al abrir el enlace, porque la guardia de rutas manda a crear la cuenta y se perdería la URL.
+- "Proyectar el QR" usa la API nativa de pantalla completa (`requestFullscreen`), sin modal propio.
+- Herramientas reutiliza la página con formulario de Skills y Ofertas: solo hizo falta que el formulario pudiera no salir (los alumnos no añaden).
+
+**Qué hubo que corregir:** un E2E buscaba el código de clase y lo encontraba dos veces (la pegatina y el pie del QR, que solo se ve al proyectar). Ahora filtra por lo visible.
+
+**Pregunta del equipo:** "en la cuenta de profesora me deja unirme al hackathon". En el código ya estaba restringido (la API da 403 y la interfaz no lo ofrece a profesores). Si a alguien le deja, es que su cuenta es de alumno.

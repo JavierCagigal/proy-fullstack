@@ -56,7 +56,8 @@ test('cada clase ve lo suyo: un alumno de 1º no ve 2º, y la tutora cambia de c
   // Ana es tutora de 2º y da Lenguajes de Marcas en 1º: ve las dos clases, empezando por la suya
   await entrar(page, 'ana@dawhub.dev')
   await page.goto('/clase')
-  await expect(page.getByText('DAW226', { exact: true })).toBeVisible()
+  await expect(page.getByText('DAW226', { exact: true }).filter({ visible: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Para unirse a la clase' })).toBeVisible() // la tutora ve el QR
   await page.getByRole('navigation', { name: 'Clases' }).getByRole('link', { name: '1º DAW 2026/27' }).click()
   await expect(page).toHaveURL(/\/clase\?id=\d+/)
   await expect(page.getByText('DAW126', { exact: true })).toBeVisible()

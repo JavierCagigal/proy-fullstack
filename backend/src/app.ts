@@ -10,6 +10,7 @@ import { clasesRouter } from './routes/clases.js'
 import { comunidadRouter } from './routes/comunidad.js'
 import { evaluacionesRouter } from './routes/evaluaciones.js'
 import { githubRouter } from './routes/github.js'
+import { herramientasRouter } from './routes/herramientas.js'
 import { panelRouter } from './routes/panel.js'
 import { retosRouter } from './routes/retos.js'
 
@@ -24,7 +25,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ api: true, db })
 })
 
-app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter)
+app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter)
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' })
