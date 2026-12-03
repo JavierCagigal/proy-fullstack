@@ -39,6 +39,7 @@ export function privacidadPage() {
         <li><b>Supabase:</b> base de datos y archivos, en servidores de la Unión Europea (Fráncfort).</li>
         <li><b>Vercel:</b> aloja la web y la API. Puede procesar datos fuera de la UE con las garantías del RGPD (cláusulas contractuales tipo).</li>
         <li><b>GitHub:</b> solo si eliges entrar con GitHub.</li>
+        <li><b>Anthropic (Claude):</b> solo si usas «Pregúntale a los apuntes» en modo servidor. Recibe tu pregunta y los apuntes de esa asignatura, no tu nombre ni tu email. No guardamos tus preguntas: solo contamos cuántas haces al día, por el límite. En el modo «En tu ordenador» la IA es tu propio Ollama y nada sale de tu equipo.</li>
       </ul>
 
       <h2>Cuánto tiempo</h2>
@@ -65,6 +66,7 @@ export function privacidadPage() {
             ${fila('<code>oauth_state</code> (cookie)', 'Proteger el «Entrar con GitHub» contra suplantaciones. Solo existe mientras entras.', '10 minutos')}
             ${fila('<code>calendario</code> (almacenamiento local)', 'Recordar si prefieres ver el calendario en lista o por meses.', 'Hasta que lo borres')}
             ${fila('<code>invitacion</code> (almacenamiento de sesión)', 'Recordar el QR de tu tutor mientras creas tu cuenta.', 'Hasta cerrar la pestaña')}
+            ${fila('<code>ia-modo</code> e <code>ia-modelo</code> (almacenamiento local)', 'Recordar si usas la IA en el servidor o en tu ordenador, y qué modelo.', 'Hasta que lo borres')}
           </tbody>
         </table>
       </div>

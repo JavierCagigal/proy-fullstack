@@ -71,6 +71,7 @@ model Usuario {
   propuestas   Propuesta[]
   interesEn    PropuestaInteres[]
   avisos       Aviso[]
+  usosIA       UsoIA[]
   enviados     Mensaje[]          @relation("Enviados")
   recibidos    Mensaje[]          @relation("Recibidos")
   ofertas      Oferta[]
@@ -315,4 +316,14 @@ model Mensaje {
 
   @@index([deId, paraId])
   @@index([paraId, leidoEn])
+}
+
+/// Cada pregunta a la IA del servidor (para el límite diario por usuario: la clave la paga la plataforma).
+model UsoIA {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  creadoEn  DateTime @default(now())
+
+  @@index([usuarioId, creadoEn])
 }
