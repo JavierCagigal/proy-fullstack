@@ -3,6 +3,7 @@ import { esc, html } from '../html'
 import { usuario } from '../session'
 import { chip, cuando, fechaCorta, icono, type Icono } from '../ui'
 import { clasesDeHoy, type Sesion } from './horario'
+import { panelIA } from './ia'
 
 type Asignatura = { id: number; nombre: string; curso: string }
 type Panel = {
@@ -21,7 +22,7 @@ export async function homePage() {
   const hoy = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric' }).format(new Date())
   const reto = panel.retos[0]
 
-  return html(`
+  const el = html(`
     <div class="space-y-8">
       <header>
         <h1 class="font-display text-4xl font-extrabold tracking-tight lg:text-[44px]">Hoy, ${hoy}</h1>
@@ -34,6 +35,8 @@ export async function homePage() {
           <div class="flex items-baseline justify-between gap-4"><h2 id="clases-hoy" class="font-display text-xl font-extrabold">Tus clases de hoy</h2><a href="/horario" class="text-sm font-semibold text-muted hover:text-ink">Toda la semana</a></div>
           ${sesiones.length ? clasesDeHoy(sesiones) : `<p class="mt-3 text-muted">${usuario()!.rol === 'alumno' ? 'Tus profesores todavía no han puesto el horario.' : 'Aún no tienes horario. Añade tus horas de clase en <a href="/horario" class="font-semibold text-ink underline">Horario</a>.'}</p>`}
         </section>
+
+        <div data-asistente></div>
 
         <section class="panel p-6" aria-labelledby="proximo">
           <div class="flex items-baseline justify-between gap-4"><h2 id="proximo" class="font-display text-xl font-extrabold">Lo próximo</h2><a href="/calendario" class="text-sm font-semibold text-muted hover:text-ink">Calendario</a></div>
@@ -77,6 +80,8 @@ export async function homePage() {
         </aside>
       </div>
     </div>`)
+  el.querySelector('[data-asistente]')!.replaceWith(panelIA()) // el asistente general, con tu agenda
+  return el
 }
 
 function resumen({ proximas, retos }: Panel, sesiones: Sesion[]) {

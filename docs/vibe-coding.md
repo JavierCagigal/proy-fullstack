@@ -336,7 +336,7 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 
 ---
 
-## 2026-12-06 · Javier · Claude Code · IA: «Pregúntale a los apuntes» (servidor + local)
+## 2026-12-03 · Javier · Claude Code · IA: «Pregúntale a los apuntes» (servidor + local)
 
 **Prompt (resumen):** "empieza con la IA A + B" (A: con nuestra clave en el servidor; B: con el Ollama local del alumno).
 
@@ -353,7 +353,7 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 
 ---
 
-## 2026-12-06 · Javier · Claude Code · Calendario en el móvil (iCal)
+## 2026-12-03 · Javier · Claude Code · Calendario en el móvil (iCal)
 
 **Prompt (resumen):** "haz también la 1" (exportar el horario y el calendario al móvil).
 
@@ -367,7 +367,7 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 
 ---
 
-## 2026-12-06 · Javier · Claude Code · Actividad de GitHub en los retos
+## 2026-12-03 · Javier · Claude Code · Actividad de GitHub en los retos
 
 **Prompt (resumen):** "haz también la 2" (actividad de GitHub de cada equipo durante el hackathon).
 
@@ -381,7 +381,7 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 
 ---
 
-## 2026-12-06 · Javier · Claude Code · Pasar lista
+## 2026-12-03 · Javier · Claude Code · Pasar lista
 
 **Prompt (resumen):** "haz también la 3" (pasar lista con el horario).
 
@@ -395,7 +395,7 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 
 ---
 
-## 2026-12-06 · Javier · Claude Code · Límite de intentos de login
+## 2026-12-03 · Javier · Claude Code · Límite de intentos de login
 
 **Prompt (resumen):** "haz también la 4" (limitar intentos de login contra fuerza bruta).
 
@@ -406,3 +406,19 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Por email, también si no existe: el bloqueo no revela qué cuentas hay.
 - El techo está marcado con `ponytail:`: no frena a quien prueba una contraseña en muchas cuentas. Para eso habría que limitar también por IP.
 - La política de privacidad dice qué se guarda (email y hora del intento fallido) y cuánto tiempo (un día).
+
+---
+
+## 2026-12-03 · Javier · Claude Code · Asistente general con Haiku
+
+**Prompt (resumen):** "¿hacemos que la IA esté fuera y no por asignaturas? Así le puedes preguntar por tus próximos exámenes. ¿O se disparan los costes?" Elegimos Haiku 5.5 y mantener también el panel de cada asignatura.
+
+**Resultado:** «Pregúntale a tu asistente» en Hoy (`POST /api/ia`), con tu horario, exámenes con su %, retos, avisos, apuntes y, si eres alumno, tus notas y tu asistencia. Los dos paneles pasan a Haiku y comparten un límite de 10 preguntas al día. 1 test de API y 1 E2E nuevos.
+
+**Decisiones de la IA que conviene destacar:**
+- El coste lo marcan sobre todo los apuntes. Van en un primer bloque del `system` con caché, y la agenda, que cambia cada día, en un segundo bloque sin caché, para no romper la caché de los apuntes.
+- Con Haiku y esfuerzo bajo, una pregunta cuesta unos 0,1-0,2 céntimos: los 7 € de saldo dan para miles.
+- Haiku no admite el fallback del servidor que usábamos con Opus. Se quitó la beta y se comprueba `stop_reason: refusal` a mano.
+- El asistente no recibe el email ni las notas de otros: solo los datos de quien pregunta.
+
+**Qué hubo que corregir:** las entradas del 03/12 se habían fechado el 06/12 por error.

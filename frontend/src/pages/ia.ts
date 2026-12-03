@@ -1,4 +1,4 @@
-// "Pregúntale a los apuntes": la IA contesta con los apuntes publicados de la asignatura.
+// La IA de Commit: "Pregúntale a los apuntes" (en cada asignatura) y el asistente general (en Hoy, con tu agenda y tus notas).
 // Modo servidor (Claude, con la clave de la plataforma) o modo local (el Ollama del propio alumno: nada sale de su ordenador).
 import { api } from '../api'
 import { esc, html } from '../html'
@@ -8,18 +8,23 @@ import { icono } from '../ui'
 type Modo = 'servidor' | 'local'
 const OLLAMA = 'http://localhost:11434'
 
-/** El panel de la IA de una asignatura. Es un elemento propio: no se pierde la respuesta cuando la página se repinta. */
-export function panelIA(asignaturaId: string) {
+/**
+ * El panel de la IA. Con asignatura, contesta con sus apuntes; sin ella, es el asistente general.
+ * Es un elemento propio: no se pierde la respuesta cuando la página se repinta.
+ */
+export function panelIA(asignaturaId?: string) {
+  const general = !asignaturaId
+  const base = general ? '/ia' : `/asignaturas/${asignaturaId}/ia`
   const el = html(`
     <section class="panel p-6" aria-labelledby="titulo-ia">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="titulo-ia" class="flex items-center gap-2 font-display text-xl font-extrabold">${icono('skills', 'size-5')}Pregúntale a los apuntes</h2>
+        <h2 id="titulo-ia" class="flex items-center gap-2 font-display text-xl font-extrabold">${icono('skills', 'size-5')}${general ? 'Pregúntale a tu asistente' : 'Pregúntale a los apuntes'}</h2>
         <div data-modos role="radiogroup" aria-label="Dónde se ejecuta la IA" class="flex rounded-full border border-line bg-white p-1 text-sm"></div>
       </div>
       <p data-explica class="mt-1 text-sm text-muted"></p>
       <form class="mt-4 space-y-3">
-        <label class="sr-only" for="pregunta-ia">Tu pregunta sobre esta asignatura</label>
-        <textarea id="pregunta-ia" name="pregunta" required maxlength="1000" rows="2" class="campo mt-0" placeholder="¿Qué diferencia hay entre let y const?"></textarea>
+        <label class="sr-only" for="pregunta-ia">${general ? 'Tu pregunta para el asistente' : 'Tu pregunta sobre esta asignatura'}</label>
+        <textarea id="pregunta-ia" name="pregunta" required maxlength="1000" rows="2" class="campo mt-0" placeholder="${general ? '¿Qué exámenes tengo esta semana? ¿Qué nota necesito en el T2 para aprobar?' : '¿Qué diferencia hay entre let y const?'}"></textarea>
         <div class="flex flex-wrap items-center gap-3">
           <button class="btn btn-primario">${icono('enviar', 'size-4')}Preguntar</button>
           <label data-con-modelo hidden class="text-sm font-semibold">Modelo <select name="modelo" class="campo mt-0 inline-block w-auto py-1.5"></select></label>
@@ -37,9 +42,10 @@ export function panelIA(asignaturaId: string) {
   const pintarModos = () => {
     $('[data-modos]').innerHTML = ([['servidor', 'En el servidor'], ['local', 'En tu ordenador']] as const).map(([m, l]) => `
       <button type="button" data-modo="${m}" role="radio" aria-checked="${m === modo}" ${m === 'servidor' && !hayServidor ? 'disabled title="No está activada en el servidor"' : ''} class="rounded-full px-3 py-1 font-semibold text-muted hover:text-ink disabled:opacity-40 aria-checked:bg-ink aria-checked:text-white">${l}</button>`).join('')
+    const sabe = general ? 'tu horario, tus exámenes, tus notas, los avisos y los apuntes de todas tus asignaturas' : 'los apuntes publicados de esta asignatura'
     $('[data-explica]').innerHTML = modo === 'servidor'
-      ? 'La responde Claude usando solo los apuntes publicados de esta asignatura.'
-      : 'La responde <b class="text-ink">tu propio Ollama</b>, en tu ordenador: la pregunta y los apuntes no salen de él.'
+      ? `La responde Claude usando solo ${sabe}.`
+      : `La responde <b class="text-ink">tu propio Ollama</b>, en tu ordenador, con ${sabe}: nada sale de él.`
     $<HTMLElement>('[data-con-modelo]').hidden = true // se enseña cuando haya modelos
     if (modo === 'local') cargarModelos()
   }
@@ -78,7 +84,7 @@ export function panelIA(asignaturaId: string) {
     $('[data-respuesta]').innerHTML = `
       <div class="mt-4 rounded-xl bg-[#f7f8fa] p-4">
         <div class="prosa">${markdown(respuesta)}</div>
-        <p class="mt-3 text-xs text-muted">Basado en ${fuentes.length ? fuentes.map(esc).join(', ') : 'los apuntes de la asignatura'}${incompleto ? ' (los apuntes son muy largos: no se han usado todos)' : ''}. La IA puede equivocarse: compruébalo en los apuntes.${extra}</p>
+        <p class="mt-3 text-xs text-muted">Basado en ${general ? 'tu agenda y tus apuntes' : fuentes.length ? fuentes.map(esc).join(', ') : 'los apuntes de la asignatura'}${incompleto ? ' (los apuntes son muy largos: no se han usado todos)' : ''}. La IA puede equivocarse: compruébalo.${extra}</p>
       </div>`
   }
 
@@ -113,13 +119,13 @@ export function panelIA(asignaturaId: string) {
     estado('Pensando…')
     try {
       if (modo === 'servidor') {
-        const r = await api<{ respuesta: string; fuentes: string[]; incompleto: boolean; quedan: number }>(`/asignaturas/${asignaturaId}/ia`, { method: 'POST', body: JSON.stringify({ pregunta }) })
+        const r = await api<{ respuesta: string; fuentes: string[]; incompleto: boolean; quedan: number }>(base, { method: 'POST', body: JSON.stringify({ pregunta }) })
         mostrar(r.respuesta, r.fuentes, r.incompleto, ` Te quedan ${r.quedan} preguntas hoy.`)
       } else {
         // El navegador pide los apuntes a Commit y se los pasa a tu Ollama: la conversación no pasa por nuestro servidor
         const modelo = $<HTMLSelectElement>('[name=modelo]').value
         if (!modelo) return instrucciones('No hay ningún modelo elegido.')
-        const c = await api<{ sistema: string; fuentes: string[]; incompleto: boolean }>(`/asignaturas/${asignaturaId}/ia/contexto`)
+        const c = await api<{ sistema: string; fuentes: string[]; incompleto: boolean }>(`${base}/contexto`)
         const r = await fetch(`${OLLAMA}/api/chat`, {
           method: 'POST',
           body: JSON.stringify({ model: modelo, stream: false, messages: [{ role: 'system', content: c.sistema }, { role: 'user', content: pregunta }] }),
