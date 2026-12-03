@@ -167,7 +167,7 @@ npm run db:seed:sql       # siembra la BD local y la vuelca a seed-supabase.sql
 
 1. Abre `backend/seed-supabase.sql` y copia todo, unas 280 líneas. En macOS, `pbcopy < seed-supabase.sql`.
 2. Supabase → **SQL Editor** → **New query** → pega.
-3. En la **penúltima línea**, cambia `TU-CONTRASEÑA-DE-DEMO` por la contraseña de los usuarios de demo, la `SEED_PASSWORD` (nunca `dawhub123`, que es pública). Deja las comillas simples. Supabase la cifra con bcrypt (`extensions.crypt`), el mismo formato que comprueba el backend.
+3. No hay que escribir ninguna contraseña: los usuarios de demo **conservan la que ya tenían** en Supabase. El SQL la guarda antes de borrarlos y se la devuelve al crearlos. Si el seed trae un usuario de demo nuevo, se queda sin contraseña hasta que se la ponga el admin (o con `npm run db:seed` y `SEED_PASSWORD`).
 4. **Run.** Supabase avisa de que es una operación destructiva y tienes que confirmar, porque **borra el contenido y los usuarios de demo** (`@dawhub.dev`) y carga los de demo, igual que el seed. Las **cuentas reales** (quien entró con GitHub o se registró con otro email) se conservan con su rol y vuelven a su clase si se llama igual. Si un id de demo coincidiera con el de una cuenta real, el SQL falla entero sin tocar nada. Como resultado sale un número (el último id de las herramientas): eso significa que ha ido bien. Si hay un error, la transacción se deshace y no cambia nada.
 5. Genéralo **el mismo día que lo cargas**. Las fechas del seed son relativas a hoy («examen en 3 días», «reto que acaba mañana») y quedan fijas en el SQL.
 
