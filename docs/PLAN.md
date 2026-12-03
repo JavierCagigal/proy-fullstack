@@ -303,6 +303,11 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - **Modo local**: el navegador pide a Commit el contexto (`/ia/contexto`) y se lo pasa al **Ollama del alumno** (`localhost:11434`). La conversación no pasa por nuestro servidor. Si no lo encuentra, el panel explica cómo prepararlo (`OLLAMA_ORIGINS`).
 - La política de privacidad añade a Anthropic como encargado (solo en el modo servidor) y las claves `ia-modo` e `ia-modelo` del almacenamiento local.
 
+**Hecho (06/12): calendario en el móvil (iCal), rama `feat/calendario-ical`:**
+- «Añadir a tu calendario», en Calendario: un enlace privado de suscripción (`/api/calendario/<secreto>.ics`) con exámenes y entregas (con su %), retos y el **horario semanal** (repetido cada semana hasta el 30 de junio, en hora de Madrid). Sirve para Google Calendar, el iPhone u Outlook.
+- Las apps de calendario no mandan cookies: el secreto va en `Usuario.calendarioToken` y se puede cambiar, con lo que el anterior deja de valer.
+- iCal generado a mano (`src/ical.ts`, unas 60 líneas, con test): escapado, líneas plegadas a 75 octetos, CRLF y zona horaria de Madrid.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
