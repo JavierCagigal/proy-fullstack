@@ -1,5 +1,5 @@
 import { api } from '../api'
-import { html } from '../html'
+import { esc, html } from '../html'
 import { navigate } from '../router'
 import { setUsuario, type Usuario } from '../session'
 import { icono } from '../ui'
@@ -63,6 +63,7 @@ function authPage(titulo: string, boton: string, endpoint: string, campos: strin
     try {
       const body = JSON.stringify(Object.fromEntries(new FormData(form)))
       setUsuario(await api<Usuario>(endpoint, { method: 'POST', body }))
+      if (endpoint === '/auth/registro') sessionStorage.removeItem('invitacion') // ya se ha usado
       navigate('/')
     } catch (err) {
       error.textContent = (err as Error).message
@@ -95,7 +96,10 @@ export const registroPage = () =>
       campo('Email', 'name="email" type="email" required autocomplete="email"') +
       campo('Contraseña', 'name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="pista"') +
       '<p id="pista" class="-mt-2 text-sm text-muted">Mínimo 8 caracteres.</p>' +
-      campo('Código de clase', 'name="codigo" required maxlength="6" autocomplete="off" spellcheck="false" aria-describedby="pista-codigo"') +
-      '<p id="pista-codigo" class="-mt-2 text-sm text-muted">Te lo da tu tutor. Entrarás cuando te acepte.</p>',
+      // Si viene del QR del tutor, no hace falta código: entra directamente en su clase
+      (sessionStorage.getItem('invitacion')
+        ? `<input type="hidden" name="invitacion" value="${esc(sessionStorage.getItem('invitacion')!)}"><p class="flex items-center gap-2 rounded-xl bg-white p-3.5 text-sm shadow-[0_1px_0_#d9dde3]">${icono('check', 'size-4 shrink-0')}Vienes del QR de tu tutor: entrarás directamente en su clase.</p>`
+        : campo('Código de clase', 'name="codigo" required maxlength="6" autocomplete="off" spellcheck="false" aria-describedby="pista-codigo"') +
+          '<p id="pista-codigo" class="-mt-2 text-sm text-muted">Te lo da tu tutor. Entrarás cuando te acepte (o escanea su QR con el móvil).</p>'),
     '¿Ya tienes cuenta? <a href="/login" class="font-semibold text-ink underline">Entra</a>',
   )

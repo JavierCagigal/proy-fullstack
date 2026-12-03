@@ -94,3 +94,8 @@
 
 /* "Ver como alumno": el profesor comprueba qué ve la clase */
 .como-alumno [data-no-publicado], .como-alumno [data-solo-profe] { display: none; }
+
+/* El QR de la clase, proyectado a pantalla completa */
+[data-qr]:fullscreen { display: grid; place-content: center; justify-items: center; gap: 4vh; background: #fff; text-align: center; }
+[data-qr]:fullscreen > div { width: min(70vh, 80vw); height: min(70vh, 80vw); }
+[data-qr]:fullscreen [data-qr-pie] { display: block; }

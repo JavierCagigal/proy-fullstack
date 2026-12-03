@@ -1,5 +1,6 @@
 // La clase: cada persona del grupo con su GitHub, su bio y "su portátil" con las pegatinas que ha ganado.
 // El tutor ve además el código para unirse y las solicitudes de entrada.
+import { renderSVG } from 'uqr'
 import { api } from '../api'
 import { esc, html } from '../html'
 import { navigate, type Params } from '../router'
@@ -16,7 +17,7 @@ const github = (u: string) => `<a href="https://github.com/${esc(u)}" target="_b
 
 type VistaClase = {
   clases: { id: number; nombre: string }[]
-  clase: { id: number; nombre: string; tutor: { id: number; nombre: string }; gestiona: boolean; codigo: string | null } | null
+  clase: { id: number; nombre: string; tutor: { id: number; nombre: string }; gestiona: boolean; codigo: string | null; invitacion: string | null } | null
   personas: Persona[]
   solicitudes: { id: number; nombre: string; email: string; creadoEn: string }[]
 }
@@ -68,11 +69,26 @@ export async function clasePage() {
           ${clases.map((c) => `<a href="/clase?id=${c.id}" ${c.id === clase?.id ? 'aria-current="page"' : ''} class="rounded-full border border-line bg-white px-4 py-2 font-semibold hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">${esc(c.nombre)}</a>`).join('')}
         </nav>` : ''}
 
-      ${clase?.codigo ? `
+      ${clase?.invitacion ? `
+        <section class="panel flex flex-wrap items-center gap-x-8 gap-y-6 p-6" aria-labelledby="unirse">
+          <figure data-qr class="shrink-0 rounded-2xl bg-white p-2 shadow-[0_0_0_1px_#d9dde3]">
+            <div class="size-44 [&>svg]:size-full">${renderSVG(`${location.origin}/unirse?invitacion=${clase.invitacion}`, { ecc: 'M' })}</div>
+            <figcaption data-qr-pie class="hidden font-display text-3xl font-extrabold">${esc(clase.nombre)}<span class="mt-2 block font-sans text-xl font-normal text-muted">Escanéalo con la cámara del móvil · o usa el código <b class="font-mono text-ink">${esc(clase.codigo!)}</b></span></figcaption>
+          </figure>
+          <div class="min-w-0 flex-1 basis-72">
+            <h2 id="unirse" class="font-display text-xl font-extrabold">Para unirse a la clase</h2>
+            <p class="mt-1 text-muted">Con el <b class="text-ink">QR</b>, desde la cámara del móvil, entran directamente: no tienes que aceptarlos. Con el <b class="text-ink">código</b>, lo ponen al registrarse y los aceptas aquí abajo.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+              <span class="sticker -rotate-2 select-all bg-lemon px-4 py-2 font-mono text-2xl tracking-[0.2em]">${esc(clase.codigo!)}</span>
+              <button data-ampliar class="btn btn-secundario">${icono('ampliar', 'size-4')}Proyectar el QR</button>
+              <button data-accion="qr" data-confirmar="¿Cambiar? El QR actual dejará de valer" class="btn btn-texto">${icono('cambiar', 'size-4')}Cambiar QR</button>
+            </div>
+          </div>
+        </section>` : clase?.codigo ? `
         <section class="panel flex flex-wrap items-center gap-x-8 gap-y-4 p-6" aria-labelledby="codigo">
           <div class="min-w-0 flex-1 basis-64">
             <h2 id="codigo" class="font-display text-xl font-extrabold">Código para unirse</h2>
-            <p class="mt-1 text-muted">${clase.gestiona ? 'Compártelo con tus alumnos: lo ponen al registrarse y tú los aceptas aquí.' : `Lo reparte ${esc(clase.tutor.nombre)}, el tutor de la clase.`}</p>
+            <p class="mt-1 text-muted">Lo reparte ${esc(clase.tutor.nombre)}, el tutor de la clase.</p>
           </div>
           <span class="sticker -rotate-2 select-all bg-lemon px-5 py-3 font-mono text-3xl tracking-[0.2em]">${esc(clase.codigo)}</span>
         </section>` : ''}
@@ -113,8 +129,14 @@ export async function clasePage() {
     }
   })
   el.addEventListener('click', async (e) => {
+    // A pantalla completa, para proyectarlo en clase
+    if ((e.target as Element).closest('[data-ampliar]')) return void el.querySelector('[data-qr]')!.requestFullscreen()
     const b = (e.target as Element).closest<HTMLButtonElement>('button[data-accion]')
     if (!b || !clase || (b.dataset.confirmar && !confirmado(b))) return
+    if (b.dataset.accion === 'qr') {
+      await api(`/clases/${clase.id}/invitacion`, { method: 'POST' })
+      return void navigate(location.pathname + location.search)
+    }
     const ruta = `/clases/${clase.id}/alumnos/${b.dataset.id}`
     await api(b.dataset.accion === 'aceptar' ? `${ruta}/aceptar` : ruta, { method: b.dataset.accion === 'aceptar' ? 'POST' : 'DELETE' })
     navigate(location.pathname + location.search) // vuelve a pintar la clase

@@ -21,7 +21,7 @@ claseRouter.get('/clase', async (req, res) => {
   const clases = await prisma.clase.findMany({
     where: ids ? { id: { in: ids } } : {},
     orderBy: { nombre: 'asc' },
-    select: { id: true, nombre: true, codigo: true, tutorId: true, tutor: { select: { id: true, nombre: true } } },
+    select: { id: true, nombre: true, codigo: true, invitacion: true, tutorId: true, tutor: { select: { id: true, nombre: true } } },
   })
   // La pedida; si no, la suya como tutor; si no, la primera
   const c = clases.find((x) => x.id === Number(req.query.id)) ?? clases.find((x) => x.tutorId === u.id) ?? clases[0]
@@ -52,7 +52,7 @@ claseRouter.get('/clase', async (req, res) => {
   res.json({
     clases: clases.map(({ id, nombre }) => ({ id, nombre })),
     // El código solo lo ven los profesores: lo reparte el tutor
-    clase: { id: c.id, nombre: c.nombre, tutor: c.tutor, gestiona, codigo: u.rol === 'alumno' ? null : c.codigo },
+    clase: { id: c.id, nombre: c.nombre, tutor: c.tutor, gestiona, codigo: u.rol === 'alumno' ? null : c.codigo, invitacion: gestiona ? c.invitacion : null }, // el QR, solo su tutor
     personas: personas.map(({ miembroDe, propuestas, ...p }) => ({
       ...p,
       retos: miembroDe.map((m) => m.equipo.reto.titulo),

@@ -67,7 +67,9 @@ usuarios           id, nombre, email (único), password_hash (null si entra con 
                    rol (admin|profesor|alumno), github_id (único, null), github_username,
                    avatar_url, bio, creado_en,
                    clase_id → clases (null), aceptado (bool)   ← alumnos: su clase y si el tutor ya lo aceptó
-clases             id, nombre ("2º DAW 2026/27"), codigo (único, 6 caracteres), tutor_id → usuarios
+clases             id, nombre ("2º DAW 2026/27"), codigo (único, 6 caracteres), invitacion (único, secreto del QR),
+                   tutor_id → usuarios
+herramientas       id, asignatura_id, nombre, url, descripcion, descarga (bool)   ← webs y programas de cada asignatura
 asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
@@ -121,7 +123,7 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 
 ## 7. Pantallas (rutas de la SPA)
 
-`/login` · `/registro` · `/` (panel: próximos exámenes, retos activos, últimos recursos) · `/asignaturas/:id` · `/calendario` · `/notas` · `/retos` · `/retos/:id` · `/propuestas` · `/clase` · `/clase/:id` (perfil) · `/skills` · `/ofertas` · `/admin/usuarios`
+`/login` · `/registro` · `/` (panel: próximos exámenes, retos activos, últimos recursos) · `/asignaturas/:id` · `/calendario` · `/notas` · `/retos` · `/retos/:id` · `/propuestas` · `/clase` · `/clase/:id` (perfil) · `/unirse` · `/herramientas` · `/skills` · `/ofertas` · `/admin/usuarios`
 
 ## 8. Alcance
 
@@ -245,6 +247,12 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - El tutor ve en La clase el código y las solicitudes (Aceptar / Rechazar). Un profesor con varias clases cambia con pestañas y puede crear una clase nueva (se genera el código).
 - Todo filtrado por clase en la API: asignaturas, archivos, panel, calendario, notas, cuaderno, retos (y equipos, entregas y votos) y La clase.
 - Seed: 2º DAW (tutora Ana, código `DAW226`, 20 alumnos + 2 solicitudes) y 1º DAW (tutor Luis, código `DAW126`, 8 alumnos, 3 asignaturas y un reto).
+
+**Hecho (04/12): QR para unirse y Herramientas, rama `feat/qr-herramientas`:**
+- QR en La clase (solo el tutor): abre `/unirse?invitacion=…` y quien lo escanea entra **ya aceptado**. Usa una invitación secreta distinta del código, porque el código es público en el repo. El tutor puede «Cambiar QR» (el anterior deja de valer) y «Proyectar el QR» a pantalla completa. Sin sesión, el enlace lleva a crear la cuenta.
+- No hay lector de QR dentro de la app: lo lee la cámara del móvil (iOS no tiene `BarcodeDetector`). El QR se dibuja con `uqr` (SVG, sin dependencias).
+- **Herramientas** (`/herramientas` y en cada asignatura): el profesor de la asignatura añade webs o programas para descargar (VS Code, DBeaver, Ollama, AWS…). La clase las ve agrupadas por asignatura. Seed con 15 herramientas reales.
+- Los profesores no pueden unirse a equipos de un reto (ya era así en la API y en la interfaz): organizan y ven los votos en todo momento.
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

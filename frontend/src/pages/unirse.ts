@@ -22,7 +22,7 @@ export function unirsePage() {
           </div>
           <p data-estado role="status" class="mt-4 min-h-5 text-sm text-muted"></p>` : `
           <h1 class="mt-10 font-display text-4xl font-extrabold tracking-tight">Únete a tu clase</h1>
-          <p class="mt-3 text-lg text-muted">Pídele el código a tu tutor: son 6 letras y números.</p>
+          <p class="mt-3 text-lg text-muted">Pídele el código a tu tutor (son 6 letras y números) o escanea su QR con la cámara del móvil.</p>
           <form class="mt-8 space-y-4">
             <label class="block font-semibold">Código de clase<input name="codigo" required maxlength="6" autocomplete="off" spellcheck="false" class="campo font-mono uppercase tracking-[0.3em]"></label>
             <p data-error role="alert" class="min-h-5 text-sm font-medium text-danger"></p>
@@ -33,6 +33,16 @@ export function unirsePage() {
     el.querySelector('input')?.focus()
   }
   pintar()
+
+  // Viene del QR del tutor: se une sin escribir nada y entra directamente
+  const invitacion = sessionStorage.getItem('invitacion')
+  if (invitacion) {
+    sessionStorage.removeItem('invitacion')
+    api<Usuario>('/clases/unirse', { method: 'POST', body: JSON.stringify({ invitacion }) }).then(
+      (u) => { setUsuario(u); navigate('/') },
+      (err) => { pintar(true); el.querySelector('[data-error]')!.textContent = (err as Error).message },
+    )
+  }
 
   el.addEventListener('submit', async (e) => {
     e.preventDefault()

@@ -262,6 +262,29 @@ async function main() {
     data: { titulo: 'Reto de bienvenida: tu primera web', descripcionMd: 'Una página personal con HTML y CSS, publicada en GitHub Pages. Por parejas.', inicio: day(18), fin: day(20), maxMiembros: 2, claseId: primero.id, creadoPorId: luis.id },
   })
 
+  // Herramientas de cada asignatura: [asignatura, nombre, enlace, para qué, ¿hay que descargarla?]
+  const HERRAMIENTAS: [string, string, string, string, boolean][] = [
+    ['Desarrollo Web en Entorno Cliente', 'VS Code', 'https://code.visualstudio.com/download', 'El editor que usamos en clase.', true],
+    ['Desarrollo Web en Entorno Cliente', 'Node.js', 'https://nodejs.org/es/download', 'Para ejecutar Vite y los proyectos con npm.', true],
+    ['Desarrollo Web en Entorno Cliente', 'Git', 'https://git-scm.com/downloads', 'Control de versiones: sin él no hay entrega.', true],
+    ['Desarrollo Web en Entorno Servidor', 'Postman', 'https://www.postman.com/downloads/', 'Para probar tu API REST sin tener frontend.', true],
+    ['Desarrollo Web en Entorno Servidor', 'Ollama', 'https://ollama.com/download', 'Modelos de IA en tu ordenador, para las prácticas con agentes.', true],
+    ['Despliegue de Aplicaciones Web', 'Consola de AWS', 'https://aws.amazon.com/es/console/', 'EC2, S3 y compañía. Entra con tu cuenta de AWS Academy.', false],
+    ['Despliegue de Aplicaciones Web', 'Vercel', 'https://vercel.com', 'Donde desplegamos el frontend y la API.', false],
+    ['Despliegue de Aplicaciones Web', 'Docker Desktop', 'https://www.docker.com/products/docker-desktop/', 'Contenedores para levantar servicios en local.', true],
+    ['Diseño de Interfaces Web', 'Figma', 'https://www.figma.com', 'Prototipos y diseño de interfaces.', false],
+    ['Diseño de Interfaces Web', 'Coolors', 'https://coolors.co', 'Para sacar paletas de color.', false],
+    ['Empresa e Iniciativa Emprendedora', 'Canva', 'https://www.canva.com', 'Para el plan de empresa y las presentaciones.', false],
+    ['Programación', 'IntelliJ IDEA Community', 'https://www.jetbrains.com/es-es/idea/download/', 'El IDE para Java (la versión Community es gratis).', true],
+    ['Programación', 'Java (Temurin)', 'https://adoptium.net/es/temurin/releases/', 'El JDK para compilar y ejecutar tus programas.', true],
+    ['Bases de Datos', 'DBeaver', 'https://dbeaver.io/download/', 'Cliente para conectarte a cualquier base de datos.', true],
+    ['Lenguajes de Marcas', 'VS Code', 'https://code.visualstudio.com/download', 'Para escribir HTML, XML y JSON.', true],
+  ]
+  const todas = await prisma.asignatura.findMany({ select: { id: true, nombre: true } })
+  await prisma.herramienta.createMany({
+    data: HERRAMIENTAS.map(([asignatura, nombre, url, descripcion, descarga]) => ({ asignaturaId: todas.find((x) => x.nombre === asignatura)!.id, nombre, url, descripcion, descarga })),
+  })
+
   // Dos solicitudes pendientes en 2º DAW, para enseñar cómo las acepta la tutora
   for (const nombre of ['Rubén', 'Lola']) {
     await prisma.usuario.create({ data: { nombre, email: `${slug(nombre)}@dawhub.dev`, rol: 'alumno', passwordHash, claseId: segundo.id } })
