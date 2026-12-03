@@ -13,7 +13,7 @@ Portal para estudiantes y profesores de **informática (DAW/DAM/ASIR)**. No es u
 - **Retos / hackathons**: el profesor publica un reto con fechas. Los alumnos forman equipos y entregan su repo y su demo, y la clase vota.
 - **Propuestas de proyectos**: cualquier alumno propone una idea (descripción y tecnologías), los demás se apuntan y el profesor puede aprobarla o convertirla en reto.
 - **La clase**: perfil de cada alumno con su GitHub y sus proyectos.
-- **Skills**: enlaces comunes por categoría (frontend, backend, devops, IA…).
+- **Skills**: skills para agentes de IA (las de [skills.sh](https://skills.sh)) por categoría, cada una con su comando de instalación.
 - **Ofertas de trabajo / prácticas**: los alumnos proponen y el profesor aprueba.
 
 ## 2. Roles
@@ -67,7 +67,7 @@ usuarios           id, nombre, email (único), password_hash (null si entra con 
 asignaturas        id, nombre, curso, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
-                   categoria (para skills: frontend|backend|devops|ia|…), titulo, contenido_md, url,
+                   categoria (para skills: diseño|frontend|backend|calidad|flujo de trabajo|multimedia|herramientas), titulo, contenido_md, url,
                    archivo_path, archivo_nombre, archivo_bytes, visible (bool),
                    visible_desde (fecha, opcional), autor_id
 evaluaciones       id, asignatura_id, titulo, tipo (examen|practica|proyecto), fecha, peso
@@ -219,7 +219,7 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 
 **Hecho (28/11): La clase y Skills, rama `feat/clase-skills`:**
 - **La clase** (`/clase`, `/clase/:id`): profesores y alumnos (sin admins ni emails), cada uno con "su portátil". Las pegatinas son las asignaturas que imparte, los retos en los que ha participado y las tecnologías de sus propuestas. El perfil enseña GitHub, bio, proyectos en retos (repo y demo) y propuestas. Cada uno edita el suyo (`PATCH /api/me`: nombre, GitHub con formato válido y bio de 280 caracteres como máximo), y el nombre del menú lleva a tu perfil.
-- **Skills** (`/skills`): enlaces por categoría (frontend, backend, bases de datos, devops, ia, diseño, herramientas), cada una con su pegatina. Son recursos sin tema (`tipo = skill`). La de un alumno queda oculta hasta que la aprueba un profesor.
+- **Skills** (`/skills`): por categoría, cada una con su pegatina (el 03/12 pasaron a ser skills para agentes de IA, ver abajo). Son recursos sin tema (`tipo = skill`). La de un alumno queda oculta hasta que la aprueba un profesor.
 - Avatares neutros: el color saturado es solo de las pegatinas (regla de DESIGN.md).
 - Tests: 29 de API y 12 E2E.
 
@@ -228,8 +228,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Se entra en la cuenta que ya tiene ese GitHub. Si hay sesión, se conecta GitHub a tu cuenta. Si no, se enlaza por **email verificado** o se crea una cuenta nueva de alumno, sin contraseña. Se guardan `githubUsername` y `avatarUrl` (la foto sale en el menú, la clase y los usuarios).
 - `GET /api/auth/config` dice si hay claves configuradas: sin ellas no aparece el botón. Botón "Conectar con GitHub" en tu perfil. Tests con un GitHub falso (`fetch` simulado): 5 casos.
 
+**Hecho (03/12): skills de IA y una clase más llena, rama `feat/skills-ia-seed`:**
+- Skills = skills para agentes de IA de [skills.sh](https://skills.sh). Categorías: diseño, frontend, backend, calidad, flujo de trabajo, multimedia y herramientas. Si el enlace es de skills.sh, se enseña el comando `npx skills add owner/repo --skill nombre` (`instalarSkill()` en `ui.ts`, con test).
+- Seed: 20 alumnos (unos con GitHub y otros sin él), 21 skills reales (impeccable, las de Matt Pocock, las de Anthropic, Vercel, Supabase…) más 2 pendientes, un reto cerrado con entregas y votos y 4 retos próximos (12, 40, 75 y 110 días).
+- Los retos próximos se ordenan del más cercano al más lejano.
+- Login con GitHub activo en producción.
+
 **Siguiente:**
-1. Crear las 2 OAuth Apps y poner sus variables (pasos en `despliegue.md` §7).
-2. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
-3. Volver a ejecutar el seed en Supabase y hacer el PR `test` → `master`.
+1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
+2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
 4. Decidir si se hace la funcionalidad con IA (§8).
