@@ -312,6 +312,11 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Bajo cada equipo con un repo público de GitHub: commits **durante el reto** (entre su inicio y su fin), el último (cuándo, qué y quién) y un enlace a los commits. `GET /api/retos/:id/actividad` consulta la API de GitHub sin token, con 10 minutos de caché en memoria. Un repo privado o un GitHub caído dan un aviso, no un error.
 - En el seed, el equipo «Los Commits» lleva el repo de este proyecto: en la demo se ve actividad real.
 
+**Hecho (06/12): pasar lista, rama `feat/asistencia`:**
+- Desde Horario o Hoy, «Pasar lista» en cada clase tuya: los alumnos de esa clase con **Presente / Falta / Retraso / Justificada**, que se guarda al pulsar, y navegación por semanas. Tabla `Falta` (sesión, alumno, fecha y tipo). Si no hay fila, el alumno estuvo.
+- La API comprueba que el día cae en el día de la semana de esa clase y que el alumno es de esa clase. Solo pasa lista el profesor de la asignatura (o el admin).
+- El alumno ve **«Tu asistencia»** en Horario: por asignatura, faltas, retrasos y justificadas, con los días.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.

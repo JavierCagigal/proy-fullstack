@@ -378,3 +378,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Sin token de GitHub (60 peticiones por hora por IP), con una caché de 10 minutos en memoria. Está marcado con `ponytail:` con su techo: si se queda corto, se añade un token.
 - Un repo privado o GitHub caído dan un aviso en la línea del equipo, nunca un error en la página.
 - El E2E usa GitHub de verdad (el repo de este proyecto) y acepta las dos salidas, actividad o aviso, para no fallar si GitHub no responde.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Pasar lista
+
+**Prompt (resumen):** "haz también la 3" (pasar lista con el horario).
+
+**Resultado:** página Pasar lista, accesible desde Horario y Hoy, y «Tu asistencia» para el alumno. 53 tests de API y 1 E2E nuevo.
+
+**Decisiones de la IA que conviene destacar:**
+- Solo se guardan las ausencias (falta, retraso o justificada). Si no hay fila, el alumno estuvo: la tabla no crece con cada alumno presente.
+- La clave es (hora de clase, alumno, día) y la fecha va como texto `AAAA-MM-DD`: un día de clase es un día del calendario, sin horas ni zonas.
+- La API valida que la fecha cae en el día de la semana de esa clase (un lunes para una clase de los lunes).
+- «Pasar lista» lleva a la última vez que tocó esa clase. Desde ahí se navega por semanas para corregir una pasada.

@@ -14,6 +14,7 @@ import { loginPage, registroPage } from './pages/auth'
 import { herramientasPage } from './pages/herramientas'
 import { homePage } from './pages/home'
 import { horarioPage } from './pages/horario'
+import { listaPage } from './pages/lista'
 import { notFoundPage } from './pages/not-found'
 import { mensajesPage } from './pages/mensajes'
 import { notasPage } from './pages/notas'
@@ -35,6 +36,7 @@ const routes: Routes = {
   '/asignaturas': asignaturasPage,
   '/asignaturas/:id': asignaturaPage,
   '/horario': horarioPage,
+  '/horario/lista/:id': listaPage,
   '/calendario': calendarioPage,
   '/notas': notasPage,
   '/retos': retosPage,

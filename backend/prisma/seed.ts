@@ -327,6 +327,17 @@ async function main() {
       : []))),
   })
 
+  // Algunas faltas y retrasos en la última clase de DWEC de los lunes (para que "Tu asistencia" y "Pasar lista" tengan algo)
+  const dwecLunes = await prisma.sesion.findFirst({ where: { dia: 1, asignatura: { nombre: 'Desarrollo Web en Entorno Cliente' } }, orderBy: { inicio: 'asc' } })
+  if (dwecLunes) {
+    const hoy = new Date()
+    const ultimoLunes = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - ((hoy.getDay() - 1 + 7) % 7))
+    const fecha = `${ultimoLunes.getFullYear()}-${String(ultimoLunes.getMonth() + 1).padStart(2, '0')}-${String(ultimoLunes.getDate()).padStart(2, '0')}`
+    await prisma.falta.createMany({
+      data: [[0, 'retraso'], [3, 'falta'], [5, 'justificada']].map(([i, tipo]) => ({ sesionId: dwecLunes.id, alumnoId: alumnos[i as number].id, fecha, tipo: tipo as 'falta' | 'retraso' | 'justificada' })),
+    })
+  }
+
   // Avisos de los profesores en el tablón de cada asignatura: [asignatura, aviso, hace cuántas horas]
   const diaLargo = (n: number) => new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(day(n))
   const AVISOS: [string, string, number][] = [
