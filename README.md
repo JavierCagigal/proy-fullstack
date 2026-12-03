@@ -25,7 +25,7 @@ Los permisos se comprueban **siempre en el backend**. El rol se lee de la base d
 - **Hoy.** Tus clases de hoy, con la que está pasando ahora y la siguiente, y lo próximo: exámenes, entregas y el reto abierto.
 - **Notificaciones.** Una campana con lo nuevo que han añadido tus profesores: avisos, apuntes, exámenes, retos y herramientas.
 - **Avisos.** Cada asignatura tiene un tablón donde su profesor deja recordatorios y notas para la clase («el examen es el día 22»).
-- **Pregúntale a los apuntes (IA).** En cada asignatura, una IA contesta usando solo sus apuntes publicados: en el servidor (Claude) o **en tu propio ordenador** con Ollama, sin que nada salga de él.
+- **Asistente con IA.** En Hoy, un asistente que conoce tu horario, tus exámenes, tus notas y los apuntes («¿qué exámenes tengo esta semana?»). En cada asignatura, «Pregúntale a los apuntes» contesta solo con sus apuntes publicados. Funciona en el servidor (Claude) o **en tu propio ordenador** con Ollama, sin que nada salga de él.
 - **Mensajes privados.** Chat con cualquiera de tus clases, compañeros o profesores, con texto y archivos y la marca de leído.
 - **Horario.** El de tu clase (alumno) o el tuyo en todos tus grupos (profesor): hoy y la semana entera. No permite choques de horario.
 - **Pasar lista.** El profesor marca falta, retraso o justificada en cada hora de clase, y el alumno ve su asistencia por asignatura.
