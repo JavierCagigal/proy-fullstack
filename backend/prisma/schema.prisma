@@ -75,6 +75,8 @@ model Clase {
   id       Int      @id @default(autoincrement())
   nombre   String
   codigo   String   @unique
+  // Secreto del QR: quien entra con él queda aceptado sin esperar al tutor (el código, en cambio, deja la solicitud pendiente)
+  invitacion String  @unique @default(uuid())
   tutorId  Int
   tutor    Usuario  @relation("Tutor", fields: [tutorId], references: [id])
   creadoEn DateTime @default(now())
@@ -96,6 +98,19 @@ model Asignatura {
   temas        Tema[]
   evaluaciones Evaluacion[]
   retos        Reto[]
+  herramientas Herramienta[]
+}
+
+/// Enlaces útiles de una asignatura: webs (AWS, Figma…) o programas que descargar (VS Code, DBeaver, Ollama…).
+model Herramienta {
+  id           Int        @id @default(autoincrement())
+  asignaturaId Int
+  asignatura   Asignatura @relation(fields: [asignaturaId], references: [id], onDelete: Cascade)
+  nombre       String
+  url          String
+  descripcion  String?
+  descarga     Boolean    @default(false)
+  creadoEn     DateTime   @default(now())
 }
 
 model Tema {

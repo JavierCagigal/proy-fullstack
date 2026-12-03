@@ -5,8 +5,8 @@ import { markdown } from '../markdown'
 import { usuario } from '../session'
 import { confirmado, cuando, icono, instalarSkill, pegatinaLibre } from '../ui'
 
-/** Página con cabecera, botón que despliega un formulario, lista y recarga tras cada acción. */
-async function paginaConFormulario(opts: {
+/** Página con cabecera, botón que despliega un formulario (si `formulario` no está vacío), lista y recarga tras cada acción. */
+export async function paginaConFormulario(opts: {
   titulo: string; sub: string; boton: string; formulario: string
   cargar: () => Promise<string>
   enviar: (datos: Record<string, FormDataEntryValue>) => Promise<unknown>
@@ -19,13 +19,14 @@ async function paginaConFormulario(opts: {
           <h1 class="font-display text-4xl font-extrabold tracking-tight">${opts.titulo}</h1>
           <p class="mt-2 text-lg text-muted">${opts.sub}</p>
         </div>
-        <button data-abrir class="btn btn-primario" aria-expanded="false" aria-controls="formulario">${icono('mas', 'size-4')}${opts.boton}</button>
+        ${opts.formulario ? `<button data-abrir class="btn btn-primario" aria-expanded="false" aria-controls="formulario">${icono('mas', 'size-4')}${opts.boton}</button>` : ''}
       </header>
-      <form id="formulario" hidden class="panel grid gap-4 p-6 sm:grid-cols-2">
-        ${opts.formulario}
-        <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-2"></p>
-        <div><button class="btn btn-primario">Publicar</button></div>
-      </form>
+      ${opts.formulario ? `
+        <form id="formulario" hidden class="panel grid gap-4 p-6 sm:grid-cols-2">
+          ${opts.formulario}
+          <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-2"></p>
+          <div><button class="btn btn-primario">Publicar</button></div>
+        </form>` : ''}
       <p data-error-lista role="alert" class="font-medium text-danger empty:hidden"></p>
       <div data-lista></div>
     </div>`)
@@ -36,12 +37,12 @@ async function paginaConFormulario(opts: {
 
   const form = el.querySelector<HTMLFormElement>('#formulario')!
   const abrir = el.querySelector<HTMLButtonElement>('[data-abrir]')!
-  abrir.addEventListener('click', () => {
+  if (opts.formulario) abrir.addEventListener('click', () => {
     form.hidden = !form.hidden
     abrir.setAttribute('aria-expanded', String(!form.hidden))
     if (!form.hidden) form.querySelector('input')!.focus()
   })
-  form.addEventListener('submit', async (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault()
     try {
       await opts.enviar(Object.fromEntries(new FormData(form)))
@@ -67,7 +68,7 @@ async function paginaConFormulario(opts: {
   return el
 }
 
-const campo = (label: string, attrs: string, ancho = '') => `<label class="block font-semibold ${ancho}">${label}<input class="campo" ${attrs}></label>`
+export const campo = (label: string, attrs: string, ancho = '') => `<label class="block font-semibold ${ancho}">${label}<input class="campo" ${attrs}></label>`
 
 // ── Propuestas ─────────────────────────────────────────────────────────────
 
@@ -181,7 +182,7 @@ export function ofertasPage() {
 const CATEGORIAS = ['diseño', 'frontend', 'backend', 'calidad', 'flujo de trabajo', 'multimedia', 'herramientas']
 type Skill = { id: number; titulo: string; url: string; categoria: string; contenidoMd: string | null; visible: boolean; creadoEn: string; autor: { id: number; nombre: string } }
 
-const dominio = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
+export const dominio = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url } }
 
 export function skillsPage() {
   const u = usuario()!

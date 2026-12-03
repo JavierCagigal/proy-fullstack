@@ -3,6 +3,7 @@ import { esc, html } from '../html'
 import { markdown } from '../markdown'
 import { navigate, type Params } from '../router'
 import { confirmado, cuando, fechaHora, fechaLocal, icono, pegatina, tamano, type Icono } from '../ui'
+import { botonHerramienta } from './herramientas'
 
 type Tipo = 'apunte' | 'video' | 'enlace' | 'proyecto'
 type Recurso = {
@@ -10,7 +11,10 @@ type Recurso = {
   archivoNombre: string | null; archivoBytes: number | null; visible: boolean; visibleDesde: string | null; creadoEn: string
 }
 type Tema = { id: number; titulo: string; orden: number; recursos: Recurso[] }
-type Detalle = { id: number; nombre: string; curso: string; profesor: { nombre: string }; editable: boolean; temas: Tema[] }
+type Detalle = {
+  id: number; nombre: string; curso: string; profesor: { nombre: string }; editable: boolean; temas: Tema[]
+  herramientas: { id: number; nombre: string; url: string; descripcion: string | null; descarga: boolean }[]
+}
 
 const TIPOS: [Tipo, string][] = [['apunte', 'Apunte'], ['video', 'Vídeo'], ['enlace', 'Enlace'], ['proyecto', 'Proyecto']]
 const NOMBRE_TIPO = Object.fromEntries(TIPOS) as Record<Tipo, string>
@@ -193,6 +197,16 @@ function vista(a: Detalle) {
             <ol class="mt-2 space-y-0.5">
               ${a.temas.map((t, i) => `<li><a href="#tema-${t.id}" class="flex gap-2.5 rounded-lg px-2.5 py-2 font-medium hover:bg-white"><span class="tabular text-muted">${i + 1}</span><span>${esc(t.titulo)}</span></a></li>`).join('')}
             </ol>` : '<p class="mt-2 text-sm text-muted">Ninguno todavía.</p>'}
+          ${a.herramientas.length || a.editable ? `
+            <h2 class="mt-6 text-sm font-bold text-muted">Herramientas</h2>
+            <ul class="mt-2 space-y-2">
+              ${a.herramientas.map((h) => `
+                <li class="flex items-center justify-between gap-2 rounded-xl bg-white p-2.5 pl-3.5 shadow-[0_1px_0_#d9dde3]">
+                  <span class="min-w-0 truncate font-medium" title="${esc(h.descripcion ?? h.nombre)}">${esc(h.nombre)}</span>
+                  ${botonHerramienta(h, 'shrink-0 px-2.5 py-1.5')}
+                </li>`).join('')}
+            </ul>
+            ${a.editable ? `<a href="/herramientas" class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold underline">${icono('mas', 'size-4')}Añadir herramientas</a>` : ''}` : ''}
           ${a.editable ? `
             <label class="mt-6 flex cursor-pointer items-start gap-2.5 rounded-xl bg-white p-3.5 text-sm shadow-[0_1px_0_#d9dde3]">
               <input type="checkbox" data-como-alumno class="mt-0.5 size-4 accent-ink">

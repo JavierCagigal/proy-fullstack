@@ -10,6 +10,7 @@ import { clasePage, perfilPage } from './pages/clase'
 import { calendarioPage } from './pages/calendario'
 import { ofertasPage, propuestasPage, skillsPage } from './pages/comunidad'
 import { loginPage, registroPage } from './pages/auth'
+import { herramientasPage } from './pages/herramientas'
 import { homePage } from './pages/home'
 import { notFoundPage } from './pages/not-found'
 import { notasPage } from './pages/notas'
@@ -36,6 +37,7 @@ const routes: Routes = {
   '/clase': clasePage,
   '/clase/:id': perfilPage,
   '/skills': skillsPage,
+  '/herramientas': herramientasPage,
   '/admin/usuarios': adminUsuariosPage,
 }
 
@@ -44,7 +46,8 @@ const PUBLICAS = ['/login', '/registro']
 // Un alumno sin clase (o sin aceptar) solo ve la página para unirse.
 const guard = (path: string) => {
   const u = usuario()
-  if (!u) return PUBLICAS.includes(path) ? null : '/login'
+  // Quien llega por el QR normalmente aún no tiene cuenta: a crearla
+  if (!u) return PUBLICAS.includes(path) ? null : sessionStorage.getItem('invitacion') ? '/registro' : '/login'
   if (pendiente(u)) return path === '/unirse' ? null : '/unirse'
   return PUBLICAS.includes(path) || path === '/unirse' ? '/' : null
 }
@@ -58,6 +61,7 @@ const NAV: [string, string, Icono][] = [
   ['/retos', 'Retos', 'retos'],
   ['/propuestas', 'Propuestas', 'propuestas'],
   ['/clase', 'La clase', 'usuarios'],
+  ['/herramientas', 'Herramientas', 'herramientas'],
   ['/skills', 'Skills', 'skills'],
   ['/ofertas', 'Ofertas', 'ofertas'],
 ]
@@ -134,6 +138,10 @@ rail.addEventListener('click', async (e) => {
   setUsuario(null)
   navigate('/login')
 })
+
+// El QR del tutor abre /unirse?invitacion=…: se guarda para usarla al entrar o al crear la cuenta
+const invitacion = new URLSearchParams(location.search).get('invitacion')
+if (invitacion) sessionStorage.setItem('invitacion', invitacion)
 
 const router = createRouter(routes, notFoundPage, main, guard)
 cargarSesion().then(router.render)

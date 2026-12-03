@@ -83,3 +83,34 @@ test('solo el admin ve y usa la gestión de usuarios', async ({ page }) => {
   await rolDePablo.selectOption('alumno') // lo dejamos como estaba
   await expect(page.getByRole('status')).toHaveText('Pablo ahora es alumno.')
 })
+
+test('QR del tutor: quien lo abre crea su cuenta y entra directamente, sin esperar a que lo acepten', async ({ page }) => {
+  // La invitación del QR la ve la tutora en La clase (aquí se lee de la API con su sesión)
+  await entrar(page, 'ana@dawhub.dev')
+  const { clase } = await (await page.request.get('/api/clase')).json()
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(page).toHaveURL('/login')
+
+  await page.goto(`/unirse?invitacion=${clase.invitacion}`)
+  await expect(page).toHaveURL('/registro')
+  await expect(page.getByText('Vienes del QR de tu tutor')).toBeVisible()
+  await expect(page.getByLabel('Código de clase')).toHaveCount(0)
+  await page.getByLabel('Nombre').fill('Alumno QR')
+  const email = `e2e-qr-${crypto.randomUUID()}@dawhub.dev`
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Contraseña').fill('contraseña-e2e')
+  await page.getByRole('button', { name: 'Crear cuenta' }).click()
+
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('Alumno QR')).toBeVisible()
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(page).toHaveURL('/login')
+
+  // Limpieza
+  await entrar(page, 'admin@dawhub.dev')
+  await page.goto('/admin/usuarios')
+  const fila = page.getByRole('row', { name: new RegExp(email) })
+  await fila.getByRole('button', { name: 'Borrar a Alumno QR' }).click()
+  await fila.getByRole('button', { name: '¿Borrar a Alumno QR?' }).click()
+  await expect(page.getByRole('status')).toHaveText('Alumno QR se ha borrado.')
+})

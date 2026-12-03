@@ -94,3 +94,30 @@ describe('cada clase ve lo suyo', () => {
     await otra.tutor.agent.put(`/api/evaluaciones/${otra.ev.id}/notas/${otra.alumno.id}`).send({ nota: 7 }).expect(200)
   })
 })
+
+describe('entrar con el QR', () => {
+  it('con la invitación entra ya aceptado (registro o con sesión); el tutor puede cambiarla y la vieja deja de valer', async () => {
+    const { id } = await clase()
+    const tutor = await comoTutor()
+    const { invitacion } = (await tutor.get(`/api/clase?id=${id}`).expect(200)).body.clase
+    expect(invitacion).toMatch(/^[0-9a-f-]{36}$/)
+
+    // Registro desde el QR: dentro al momento
+    const agent = request.agent(app)
+    const res = await agent.post('/api/auth/registro').send({ nombre: 'QR', email: email('qr'), password: PASSWORD, invitacion }).expect(201)
+    expect(res.body).toMatchObject({ claseId: id, aceptado: true })
+    await agent.get('/api/panel').expect(200)
+
+    // Un alumno ni el resto de profesores ven la invitación ni pueden cambiarla
+    expect((await (await conSesion('alumno')).agent.get('/api/clase').expect(200)).body.clase.invitacion).toBeNull()
+    await (await conSesion('profesor')).agent.post(`/api/clases/${id}/invitacion`).expect(403)
+
+    const nueva = (await tutor.post(`/api/clases/${id}/invitacion`).expect(200)).body.invitacion
+    expect(nueva).not.toBe(invitacion)
+    const sinClase = await prisma.usuario.create({ data: { nombre: 'Sin clase', email: email('sin-clase'), rol: 'alumno', passwordHash: await hash(PASSWORD, 4) } })
+    const otro = request.agent(app)
+    await otro.post('/api/auth/login').send({ email: sinClase.email, password: PASSWORD }).expect(200)
+    await otro.post('/api/clases/unirse').send({ invitacion }).expect(404) // la vieja ya no vale
+    expect((await otro.post('/api/clases/unirse').send({ invitacion: nueva }).expect(200)).body).toMatchObject({ claseId: id, aceptado: true })
+  })
+})
