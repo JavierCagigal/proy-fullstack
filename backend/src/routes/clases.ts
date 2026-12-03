@@ -9,18 +9,28 @@ import { idDe, texto } from '../validar.js'
 export const clasesRouter = Router()
 
 /**
- * Las clases que ve cada uno: el alumno, la suya; el profesor, en las que es tutor, da alguna asignatura o ha creado un reto;
- * el admin, todas (null).
+ * Las clases que ve cada uno: el alumno, la suya; el profesor, las que le ha asignado el admin (y en las que es tutor,
+ * da alguna asignatura o ha creado un reto); el admin, todas (null).
  */
 export async function misClases(u: UsuarioSesion): Promise<number[] | null> {
   if (u.rol === 'admin') return null
   if (u.rol === 'alumno') return u.claseId && u.aceptado ? [u.claseId] : []
   const clases = await prisma.clase.findMany({
-    where: { OR: [{ tutorId: u.id }, { asignaturas: { some: { profesorId: u.id } } }, { retos: { some: { creadoPorId: u.id } } }] },
+    where: { OR: [{ tutorId: u.id }, { profesores: { some: { profesorId: u.id } } }, { asignaturas: { some: { profesorId: u.id } } }, { retos: { some: { creadoPorId: u.id } } }] },
     select: { id: true },
   })
   return clases.map((c) => c.id)
 }
+
+/** Si puede crear asignaturas y retos en esa clase: el admin, en cualquiera; un profesor, en las que le ha asignado el admin. */
+export async function daClaseEn(u: UsuarioSesion, claseId: number) {
+  if (u.rol === 'admin') return true
+  return !!(await prisma.claseProfesor.findUnique({ where: { claseId_profesorId: { claseId, profesorId: u.id } } }))
+}
+
+/** Mete a un profesor en una clase (si ya estaba, no pasa nada). */
+export const asignarProfesor = (claseId: number, profesorId: number) =>
+  prisma.claseProfesor.upsert({ where: { claseId_profesorId: { claseId, profesorId } }, create: { claseId, profesorId }, update: {} })
 /** Filtro de Prisma: solo lo de esas clases. */
 export const enClases = (ids: number[] | null) => (ids ? { claseId: { in: ids } } : {})
 export const veo = (ids: number[] | null, claseId: number) => !ids || ids.includes(claseId)
@@ -30,15 +40,69 @@ const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 // ponytail: 32^6 ≈ 10^9 códigos; si alguna vez se repite, la restricción UNIQUE da un 500 y se vuelve a intentar.
 const nuevoCodigo = () => Array.from({ length: 6 }, () => LETRAS[randomInt(LETRAS.length)]).join('')
 
-/** Todas las clases, para elegir dónde crear una asignatura o un reto. */
-clasesRouter.get('/clases', requireRol('profesor', 'admin'), async (_req, res) => {
-  res.json(await prisma.clase.findMany({ orderBy: { nombre: 'asc' }, select: { id: true, nombre: true, codigo: true, tutor: { select: { id: true, nombre: true } } } }))
+/** Las clases donde puede crear asignaturas y retos: el profesor, las suyas; el admin, todas (con sus profesores, para gestionarlas). */
+clasesRouter.get('/clases', requireRol('profesor', 'admin'), async (req, res) => {
+  const u = req.usuario!
+  res.json(await prisma.clase.findMany({
+    where: u.rol === 'admin' ? {} : { profesores: { some: { profesorId: u.id } } },
+    orderBy: { nombre: 'asc' },
+    select: {
+      id: true, nombre: true, codigo: true, tutor: { select: { id: true, nombre: true } },
+      profesores: { orderBy: { profesor: { nombre: 'asc' } }, select: { profesor: { select: { id: true, nombre: true } } } },
+      _count: { select: { alumnos: { where: { aceptado: true } }, asignaturas: true } },
+    },
+  }))
 })
 
-clasesRouter.post('/clases', requireRol('profesor', 'admin'), async (req, res) => {
+// ── Gestión de clases: solo el admin ───────────────────────────────────────
+
+/** Un profesor por su id (para tutor o profesor de una clase), o null. */
+const profesor = async (id: unknown) => {
+  const p = await prisma.usuario.findUnique({ where: { id: idDe(id) } })
+  return p?.rol === 'profesor' ? p : null
+}
+
+clasesRouter.post('/clases', requireRol('admin'), async (req, res) => {
   const nombre = texto(req.body?.nombre).slice(0, 60)
   if (!nombre) return void res.status(400).json({ error: 'Ponle nombre a la clase (por ejemplo, 2º DAW 2026/27)' })
-  res.status(201).json(await prisma.clase.create({ data: { nombre, codigo: nuevoCodigo(), tutorId: req.usuario!.id }, select: { id: true, nombre: true, codigo: true } }))
+  const tutor = await profesor(req.body?.tutorId)
+  if (!tutor) return void res.status(400).json({ error: 'Elige un profesor como tutor' })
+  res.status(201).json(await prisma.clase.create({
+    data: { nombre, codigo: nuevoCodigo(), tutorId: tutor.id, profesores: { create: { profesorId: tutor.id } } },
+    select: { id: true, nombre: true, codigo: true },
+  }))
+})
+
+clasesRouter.patch('/clases/:id', requireRol('admin'), async (req, res) => {
+  const c = await prisma.clase.findUnique({ where: { id: idDe(req.params.id) } })
+  if (!c) return void res.status(404).json({ error: 'Esa clase no existe' })
+  const nombre = req.body?.nombre === undefined ? c.nombre : texto(req.body.nombre).slice(0, 60)
+  if (!nombre) return void res.status(400).json({ error: 'Ponle nombre a la clase' })
+  const tutor = req.body?.tutorId === undefined ? { id: c.tutorId } : await profesor(req.body.tutorId)
+  if (!tutor) return void res.status(400).json({ error: 'El tutor tiene que ser un profesor' })
+  await asignarProfesor(c.id, tutor.id) // el tutor da clase en su grupo
+  res.json(await prisma.clase.update({ where: { id: c.id }, data: { nombre, tutorId: tutor.id }, select: { id: true, nombre: true, tutorId: true } }))
+})
+
+clasesRouter.delete('/clases/:id', requireRol('admin'), async (req, res) => {
+  const { count } = await prisma.clase.deleteMany({ where: { id: idDe(req.params.id) } }) // arrastra sus asignaturas y retos; los alumnos quedan sin clase
+  res.status(count ? 204 : 404).end()
+})
+
+clasesRouter.put('/clases/:id/profesores/:profesorId', requireRol('admin'), async (req, res) => {
+  const c = await prisma.clase.findUnique({ where: { id: idDe(req.params.id) } })
+  const p = await profesor(req.params.profesorId)
+  if (!c || !p) return void res.status(404).json({ error: 'Esa clase o ese profesor no existen' })
+  await asignarProfesor(c.id, p.id)
+  res.status(204).end()
+})
+
+clasesRouter.delete('/clases/:id/profesores/:profesorId', requireRol('admin'), async (req, res) => {
+  const c = await prisma.clase.findUnique({ where: { id: idDe(req.params.id) } })
+  if (!c) return void res.status(404).json({ error: 'Esa clase no existe' })
+  if (c.tutorId === idDe(req.params.profesorId)) return void res.status(400).json({ error: 'Es el tutor: cambia antes el tutor de la clase' })
+  await prisma.claseProfesor.deleteMany({ where: { claseId: c.id, profesorId: idDe(req.params.profesorId) } })
+  res.status(204).end()
 })
 
 /**

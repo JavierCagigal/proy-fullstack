@@ -57,12 +57,28 @@ describe('unirse a una clase', () => {
     expect((await agent.post('/api/clases/unirse').send({ codigo }).expect(200)).body).toMatchObject({ claseId: id, aceptado: false })
   })
 
-  it('un profesor crea una clase y le sale un código de 6 caracteres; un alumno no', async () => {
+  it('solo el admin crea clases (con su tutor) y asigna profesores; un profesor solo crea asignaturas en sus clases', async () => {
+    const profe = await conSesion('profesor', { fuera: true })
+    const admin = await conSesion('admin')
     await (await conSesion('alumno')).agent.post('/api/clases').send({ nombre: 'X' }).expect(403)
-    const profe = await conSesion('profesor')
-    await profe.agent.post('/api/clases').send({ nombre: '' }).expect(400)
-    const c = (await profe.agent.post('/api/clases').send({ nombre: '1º DAW 2027/28' }).expect(201)).body
+    await profe.agent.post('/api/clases').send({ nombre: 'X', tutorId: profe.u.id }).expect(403)
+    await admin.agent.post('/api/clases').send({ nombre: '', tutorId: profe.u.id }).expect(400)
+    await admin.agent.post('/api/clases').send({ nombre: 'Sin tutor' }).expect(400)
+
+    const c = (await admin.agent.post('/api/clases').send({ nombre: '1º DAW 2027/28', tutorId: profe.u.id }).expect(201)).body
     expect(c.codigo).toMatch(/^[A-HJ-NP-Z2-9]{6}$/)
+    // El tutor da clase en su grupo; en la del test, no (hasta que el admin lo asigne)
+    const suyas = (await profe.agent.get('/api/clases').expect(200)).body.map((x: any) => x.id)
+    expect(suyas).toEqual([c.id])
+    const delTest = (await clase()).id
+    await profe.agent.post('/api/asignaturas').send({ nombre: 'Colada', claseId: delTest }).expect(403)
+    await admin.agent.put(`/api/clases/${delTest}/profesores/${profe.u.id}`).expect(204)
+    await profe.agent.post('/api/asignaturas').send({ nombre: 'Ya puedo', claseId: delTest }).expect(201)
+
+    // Al tutor no se le quita de su clase sin cambiar antes el tutor
+    await admin.agent.delete(`/api/clases/${c.id}/profesores/${profe.u.id}`).expect(400)
+    await admin.agent.delete(`/api/clases/${delTest}/profesores/${profe.u.id}`).expect(204)
+    await admin.agent.delete(`/api/clases/${c.id}`).expect(204)
   })
 })
 

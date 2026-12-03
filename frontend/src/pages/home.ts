@@ -1,21 +1,23 @@
 import { api } from '../api'
 import { esc, html } from '../html'
 import { usuario } from '../session'
-import { chip, cuando, fechaCorta, icono, pegatina, type Icono } from '../ui'
+import { chip, cuando, fechaCorta, icono, type Icono } from '../ui'
+import { clasesDeHoy, type Sesion } from './horario'
 
 type Asignatura = { id: number; nombre: string; curso: string }
 type Panel = {
   proximas: { id: number; titulo: string; tipo: 'examen' | 'practica' | 'proyecto'; fecha: string; asignatura: Asignatura }[]
   retos: { id: number; titulo: string; fin: string; maxMiembros: number; _count: { equipos: number }; equipos: { nombre: string; _count: { miembros: number } }[] }[]
   recientes: { id: number; tipo: Icono; titulo: string; creadoEn: string; autor: { nombre: string }; tema: { asignatura: Asignatura } }[]
+  solicitudes: number
 }
 
 const TIPO_EVALUACION = { examen: 'Examen', practica: 'Práctica', proyecto: 'Proyecto' }
 const TIPO_RECURSO: Record<string, string> = { apunte: 'apunte', video: 'vídeo', enlace: 'enlace', proyecto: 'proyecto' }
 
-// "Hoy": lo próximo primero (PRODUCT.md, principio 1)
+// "Hoy": tus clases de hoy y lo próximo primero (PRODUCT.md, principio 1)
 export async function homePage() {
-  const [panel, asignaturas] = await Promise.all([api<Panel>('/panel'), api<Asignatura[]>('/asignaturas')])
+  const [panel, sesiones] = await Promise.all([api<Panel>('/panel'), api<Sesion[]>('/horario')])
   const hoy = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric' }).format(new Date())
   const reto = panel.retos[0]
 
@@ -23,15 +25,16 @@ export async function homePage() {
     <div class="space-y-8">
       <header>
         <h1 class="font-display text-4xl font-extrabold tracking-tight lg:text-[44px]">Hoy, ${hoy}</h1>
-        <p class="mt-2 text-lg text-muted">${resumen(panel)}</p>
+        <p class="mt-2 text-lg text-muted">${resumen(panel, sesiones)}</p>
       </header>
 
-      ${asignaturas.length ? `
-        <nav aria-label="Tus asignaturas" class="-mx-1 flex flex-wrap items-center gap-4 px-1 py-1">
-          ${asignaturas.map((a) => pegatina(a, { href: `/asignaturas/${a.id}`, sub: a.nombre })).join('')}
-        </nav>` : ''}
-
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="space-y-6">
+        <section class="panel p-6" aria-labelledby="clases-hoy">
+          <div class="flex items-baseline justify-between gap-4"><h2 id="clases-hoy" class="font-display text-xl font-extrabold">Tus clases de hoy</h2><a href="/horario" class="text-sm font-semibold text-muted hover:text-ink">Toda la semana</a></div>
+          ${sesiones.length ? clasesDeHoy(sesiones) : `<p class="mt-3 text-muted">${usuario()!.rol === 'alumno' ? 'Tus profesores todavía no han puesto el horario.' : 'Aún no tienes horario. Añade tus horas de clase en <a href="/horario" class="font-semibold text-ink underline">Horario</a>.'}</p>`}
+        </section>
+
         <section class="panel p-6" aria-labelledby="proximo">
           <div class="flex items-baseline justify-between gap-4"><h2 id="proximo" class="font-display text-xl font-extrabold">Lo próximo</h2><a href="/calendario" class="text-sm font-semibold text-muted hover:text-ink">Calendario</a></div>
           ${panel.proximas.length ? `
@@ -57,8 +60,15 @@ export async function homePage() {
                 </li>`).join('')}
             </ul>` : '<p class="mt-3 text-muted">Todavía no hay recursos publicados.</p>'}
         </section>
+        </div>
 
         <aside class="space-y-6">
+          ${panel.solicitudes ? `
+            <section class="panel p-6" aria-labelledby="solicitudes">
+              <h2 id="solicitudes" class="font-display text-xl font-extrabold">${panel.solicitudes === 1 ? '1 alumno quiere' : `${panel.solicitudes} alumnos quieren`} entrar en tu clase</h2>
+              <p class="mt-2 text-muted">Hasta que los aceptes no ven nada.</p>
+              <a href="/clase" class="btn btn-primario mt-4 w-full">${icono('check', 'size-4')}Revisar solicitudes</a>
+            </section>` : ''}
           ${reto ? retoActivo(reto) : `
             <section class="panel p-6">
               <h2 class="font-display text-xl font-extrabold">Retos</h2>
@@ -69,15 +79,22 @@ export async function homePage() {
     </div>`)
 }
 
-function resumen({ proximas, retos }: Panel) {
+function resumen({ proximas, retos }: Panel, sesiones: Sesion[]) {
   const partes: string[] = []
+  // Lo primero, la siguiente clase de hoy
+  const d = new Date()
+  const hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  const deHoy = sesiones.filter((s) => s.dia === d.getDay())
+  const siguiente = deHoy.find((s) => s.fin > hora)
+  if (siguiente) partes.push(siguiente.inicio <= hora ? `ahora tienes ${siguiente.asignatura.nombre}` : `tu siguiente clase es ${siguiente.asignatura.nombre} a las ${siguiente.inicio}`)
+  else if (deHoy.length) partes.push('ya has terminado las clases de hoy')
   const examen = proximas.find((e) => e.tipo === 'examen')
-  if (examen) partes.push(`tienes un examen ${cuando(examen.fecha)}`)
+  if (examen) partes.push(`${partes.length ? 'hay' : 'tienes'} un examen ${cuando(examen.fecha)}`)
   else if (proximas[0]) partes.push(`tu próxima entrega es ${cuando(proximas[0].fecha)}`)
   if (retos[0]) partes.push(`hay un reto abierto que acaba ${cuando(retos[0].fin)}`)
   const u = usuario()!
   if (!partes.length) return `Todo tranquilo, ${esc(u.nombre.split(' ')[0])}.`
-  const frase = partes.join(' y ')
+  const frase = esc(partes.length > 2 ? `${partes.slice(0, -1).join(', ')} y ${partes.at(-1)}` : partes.join(' y '))
   return `${frase[0].toUpperCase()}${frase.slice(1)}.`
 }
 

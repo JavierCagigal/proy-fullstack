@@ -24,6 +24,7 @@ async function main() {
   // Se apunta en qué clase estaban para devolverlas a la clase nueva que se llame igual.
   const DEMO = { email: { endsWith: '@dawhub.dev' } }
   const reales = await prisma.usuario.findMany({ where: { NOT: DEMO, clase: { isNot: null } }, select: { id: true, aceptado: true, clase: { select: { nombre: true } } } })
+  const profesoresReales = await prisma.claseProfesor.findMany({ where: { profesor: { NOT: DEMO } }, select: { profesorId: true, clase: { select: { nombre: true } } } })
 
   // Vacía el contenido en orden inverso a las FK (las relaciones con cascade arrastran el resto) y los usuarios de demo
   await prisma.oferta.deleteMany()
@@ -46,9 +47,15 @@ async function main() {
   // Dos clases, cada una con su tutor y su código para unirse. Ana da asignaturas en las dos.
   const segundo = await prisma.clase.create({ data: { nombre: '2º DAW 2026/27', codigo: 'DAW226', tutorId: ana.id } })
   const primero = await prisma.clase.create({ data: { nombre: '1º DAW 2026/27', codigo: 'DAW126', tutorId: luis.id } })
+  // Profesores de cada clase (en la app los asigna el admin): Ana y Luis dan clase en las dos
+  await prisma.claseProfesor.createMany({ data: [segundo, primero].flatMap((c) => [ana, luis].map((p) => ({ claseId: c.id, profesorId: p.id }))) })
   for (const r of reales) {
     const nueva = [segundo, primero].find((c) => c.nombre === r.clase!.nombre)
     if (nueva) await prisma.usuario.update({ where: { id: r.id }, data: { claseId: nueva.id, aceptado: r.aceptado } })
+  }
+  for (const p of profesoresReales) {
+    const nueva = [segundo, primero].find((c) => c.nombre === p.clase.nombre)
+    if (nueva) await prisma.claseProfesor.create({ data: { claseId: nueva.id, profesorId: p.profesorId } })
   }
 
   // 2º DAW: 20 alumnos. Unos tienen GitHub puesto y otros no, como en una clase de verdad.
@@ -292,6 +299,32 @@ async function main() {
   const todas = await prisma.asignatura.findMany({ select: { id: true, nombre: true } })
   await prisma.herramienta.createMany({
     data: HERRAMIENTAS.map(([asignatura, nombre, url, descripcion, descarga]) => ({ asignaturaId: todas.find((x) => x.nombre === asignatura)!.id, nombre, url, descripcion, descarga })),
+  })
+
+  // Horario semanal: 6 horas al día con el recreo entre la 3ª y la 4ª. Cada fila es un día (lunes a viernes).
+  // Está cuadrado para que ni Ana ni Luis tengan dos clases a la vez.
+  const HORAS = [['08:30', '09:25'], ['09:25', '10:20'], ['10:20', '11:15'], ['11:45', '12:40'], ['12:40', '13:35'], ['13:35', '14:30']]
+  const HORARIOS: [string, string, (string | null)[][]][] = [
+    ['2º DAW 2026/27', 'Aula 2.1', [
+      ['Desarrollo Web en Entorno Cliente', 'Desarrollo Web en Entorno Cliente', 'Desarrollo Web en Entorno Servidor', 'Desarrollo Web en Entorno Servidor', 'Diseño de Interfaces Web', 'Diseño de Interfaces Web'],
+      ['Desarrollo Web en Entorno Servidor', 'Desarrollo Web en Entorno Servidor', 'Desarrollo Web en Entorno Cliente', 'Despliegue de Aplicaciones Web', 'Empresa e Iniciativa Emprendedora', 'Empresa e Iniciativa Emprendedora'],
+      ['Diseño de Interfaces Web', 'Diseño de Interfaces Web', 'Desarrollo Web en Entorno Cliente', 'Desarrollo Web en Entorno Servidor', 'Desarrollo Web en Entorno Servidor', 'Despliegue de Aplicaciones Web'],
+      ['Desarrollo Web en Entorno Cliente', 'Desarrollo Web en Entorno Cliente', 'Empresa e Iniciativa Emprendedora', 'Diseño de Interfaces Web', 'Desarrollo Web en Entorno Servidor', 'Desarrollo Web en Entorno Servidor'],
+      ['Despliegue de Aplicaciones Web', 'Despliegue de Aplicaciones Web', 'Diseño de Interfaces Web', 'Desarrollo Web en Entorno Cliente', null, null],
+    ]],
+    ['1º DAW 2026/27', 'Aula 1.3', [
+      ['Programación', 'Programación', 'Lenguajes de Marcas', 'Lenguajes de Marcas', 'Bases de Datos', 'Bases de Datos'],
+      ['Lenguajes de Marcas', 'Lenguajes de Marcas', 'Programación', null, null, null],
+      ['Bases de Datos', 'Bases de Datos', 'Programación', 'Lenguajes de Marcas', null, null],
+      ['Programación', 'Programación', 'Lenguajes de Marcas', 'Bases de Datos', null, null],
+      ['Lenguajes de Marcas', 'Lenguajes de Marcas', 'Programación', 'Bases de Datos', null, null],
+    ]],
+  ]
+  const asignaturasDe = await prisma.asignatura.findMany({ select: { id: true, nombre: true, clase: { select: { nombre: true } } } })
+  await prisma.sesion.createMany({
+    data: HORARIOS.flatMap(([clase, aula, semana]) => semana.flatMap((horas, d) => horas.flatMap((nombre, h) => nombre
+      ? [{ asignaturaId: asignaturasDe.find((a) => a.nombre === nombre && a.clase.nombre === clase)!.id, dia: d + 1, inicio: HORAS[h][0], fin: HORAS[h][1], aula }]
+      : []))),
   })
 
   // Dos solicitudes pendientes en 2º DAW, para enseñar cómo las acepta la tutora

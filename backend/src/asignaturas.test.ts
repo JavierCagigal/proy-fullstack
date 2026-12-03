@@ -38,7 +38,7 @@ describe('visibilidad', () => {
   it('el alumno y otros profesores solo ven lo publicado; el profesor y el admin lo ven todo', async () => {
     const { profe, a } = await asignaturaConRecursos()
     const alumno = await conSesion('alumno')
-    const otroProfe = await conSesion('profesor')
+    const otroProfe = await conSesion('profesor', { fuera: true })
     const admin = await conSesion('admin')
 
     const comoAlumno = await alumno.agent.get(`/api/asignaturas/${a.id}`).expect(200)

@@ -33,7 +33,7 @@ claseRouter.get('/clase', async (req, res) => {
       where: {
         OR: [
           { rol: 'alumno', claseId: c.id, aceptado: true },
-          { rol: 'profesor', OR: [{ tutorDe: { some: { id: c.id } } }, { asignaturas: { some: { claseId: c.id } } }] },
+          { rol: 'profesor', OR: [{ profesorEn: { some: { claseId: c.id } } }, { asignaturas: { some: { claseId: c.id } } }] },
         ],
       },
       orderBy: [{ rol: 'desc' }, { nombre: 'asc' }], // profesor antes que alumno

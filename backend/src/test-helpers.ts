@@ -19,10 +19,14 @@ export function usuariosDeTest(dominio: string) {
     return prisma.clase.create({ data: { nombre: `Clase ${dominio}`, codigo: `T${randomUUID().slice(0, 5).toUpperCase()}`, tutorId: tutor.id } })
   })())
 
-  /** Crea un usuario con ese rol y devuelve un agente de Supertest con su sesión iniciada. Los alumnos, ya aceptados en la clase del test. */
-  async function conSesion(rol: 'admin' | 'profesor' | 'alumno') {
-    const enClase = rol === 'alumno' ? { claseId: (await clase()).id, aceptado: true } : {}
+  /**
+   * Crea un usuario con ese rol y devuelve un agente de Supertest con su sesión iniciada.
+   * Los alumnos, ya aceptados en la clase del test; los profesores, asignados a ella (salvo `{ fuera: true }`).
+   */
+  async function conSesion(rol: 'admin' | 'profesor' | 'alumno', { fuera = false } = {}) {
+    const enClase = rol === 'alumno' && !fuera ? { claseId: (await clase()).id, aceptado: true } : {}
     const u = await prisma.usuario.create({ data: { nombre: rol, email: email(rol), rol, passwordHash: await hash(PASSWORD, 4), ...enClase } })
+    if (rol === 'profesor' && !fuera) await prisma.claseProfesor.create({ data: { claseId: (await clase()).id, profesorId: u.id } })
     const agent = request.agent(app)
     await agent.post('/api/auth/login').send({ email: u.email, password: PASSWORD }).expect(200)
     return { agent, u }

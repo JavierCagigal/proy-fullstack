@@ -4,7 +4,7 @@ import { Router, type Request, type Response } from 'express'
 import { requireRol } from '../auth.js'
 import { prisma } from '../db.js'
 import { esDuplicado, esUrl, fecha, idDe, texto } from '../validar.js'
-import { enClases, misClases, veo } from './clases.js'
+import { daClaseEn, enClases, misClases, veo } from './clases.js'
 
 export const retosRouter = Router()
 retosRouter.use(['/retos', '/equipos'], requireRol())
@@ -74,6 +74,7 @@ retosRouter.post('/retos', requireRol('profesor', 'admin'), async (req, res) => 
   if (typeof data === 'string') return error(res, 400, data)
   const claseId = await claseDelReto(data)
   if (typeof claseId === 'string') return error(res, 400, claseId)
+  if (!(await daClaseEn(req.usuario!, claseId))) return error(res, 403, 'Solo puedes crear retos en tus clases')
   res.status(201).json(await prisma.reto.create({ data: { ...data, claseId, creadoPorId: req.usuario!.id } }))
 })
 
