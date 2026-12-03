@@ -195,3 +195,19 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Qué hubo que corregir:** un E2E buscaba el código de clase y lo encontraba dos veces (la pegatina y el pie del QR, que solo se ve al proyectar). Ahora filtra por lo visible.
 
 **Pregunta del equipo:** "en la cuenta de profesora me deja unirme al hackathon". En el código ya estaba restringido (la API da 403 y la interfaz no lo ofrece a profesores). Si a alguien le deja, es que su cuenta es de alumno.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Plan B para Supabase (SQL Editor)
+
+**Prompt (resumen):** "me da error TLS connection" / "se queda en running seed command y no termina" → "documenta el plan B en despliegue.md".
+
+**Resultado:** dos scripts (`npm run db:migracion:sql` y `npm run db:seed:sql`) que generan SQL para pegarlo en el SQL Editor de Supabase, y la §9 de `docs/despliegue.md` con los pasos. Así se cargaron en producción la migración del QR y las herramientas y los datos de demo.
+
+**Decisiones de la IA que conviene destacar:**
+- La IA descartó las causas una a una, con consultas que solo leen: el estado de Supabase, los *Network Bans* y las transacciones abiertas en `pg_stat_activity`. Después cambió de vía en lugar de seguir reintentando.
+- El SQL de la migración inserta su registro en `_prisma_migrations` con el SHA-256 del archivo. Antes se comprobó que coincide con el que guarda Prisma, para que un `migrate deploy` posterior no la repita.
+- El SQL del seed se probó entero contra la BD local (carga, login con la contraseña y secuencias de ids) y con los E2E en verde, antes de pegarlo en producción.
+- La contraseña de demo no pasa por la IA: el SQL lleva un hueco y la cifra Supabase con `extensions.crypt` (bcrypt, el formato del backend).
+
+**Qué hubo que corregir:** un primer intento de poner un tiempo máximo de conexión en la URL no servía: `pg` ignora `connect_timeout` en la cadena de conexión, así que se quitó. La prueba del SQL partía mal las sentencias (un apunte tenía `;` y un salto de línea dentro), así que ahora cada sentencia va en una línea, con los saltos escapados (`E'…\n…'`).

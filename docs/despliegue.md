@@ -130,4 +130,44 @@ Para pasar a producción: PR `test` → `master` en GitHub y merge. Vercel despl
 ## 8. Antes de la demo
 
 - Supabase **pausa** el proyecto tras 7 días sin actividad. El 10/12, entra en el panel y abre `/api/health`.
-- Si cambias el esquema: `npx prisma migrate deploy` contra Supabase (paso 3, sin el seed) **antes** de mergear a `master`.
+- Si cambias el esquema: `npx prisma migrate deploy` contra Supabase (paso 3, sin el seed) **antes** de mergear a `master`. Si tu ordenador no conecta, usa el plan B (§9).
+
+## 9. Plan B: si tu ordenador no conecta con Supabase
+
+**Síntomas:**
+- `npx prisma migrate deploy` falla con `P1011: Error opening a TLS connection: connection closed via error`. Va por el *Session pooler*, puerto 5432.
+- `npx prisma db seed` se queda en `Running seed command…` y no termina nunca. Va por el *Transaction pooler*, puerto 6543.
+- Mientras tanto, la web de producción funciona sin problema, porque conecta desde Vercel y no desde tu ordenador.
+
+Nos pasó el 04/12. No eran *Network Bans* (Project Settings → Database) ni transacciones bloqueadas: la consulta a `pg_stat_activity` salía vacía. Lo que sí funciona siempre es el **SQL Editor** de Supabase, en el navegador. El plan B consiste en generar SQL en local y pegarlo ahí.
+
+Orden: **primero la migración y después los datos**, y las dos cosas **antes** de mergear a `master`. Si se mergea antes, la API nueva busca columnas que todavía no existen y falla.
+
+### 9.1 Una migración nueva
+
+```bash
+cd backend
+npm run db:migracion:sql                       # la última migración → migracion-supabase.sql
+# npm run db:migracion:sql -- 20261204100000_qr_herramientas   (si quieres una en concreto)
+```
+
+1. Abre `backend/migracion-supabase.sql` y copia todo. En macOS, `pbcopy < migracion-supabase.sql`.
+2. Supabase → **SQL Editor** → **New query** → pega → **Run**. Debe decir *Success. No rows returned*.
+3. Además de la migración, el archivo inserta su registro en `_prisma_migrations`, con el mismo checksum que calcula Prisma. Así, un `prisma migrate deploy` posterior la da por aplicada y no la repite.
+4. Si da un error del tipo `already exists`, es que ya estaba aplicada. Va dentro de una transacción (`BEGIN … COMMIT`), así que no ha cambiado nada.
+
+### 9.2 Los datos de demo (seed)
+
+```bash
+cd backend
+npm run db:local          # si la BD local no está en marcha
+npm run db:seed:sql       # siembra la BD local y la vuelca a seed-supabase.sql
+```
+
+1. Abre `backend/seed-supabase.sql` y copia todo, unas 280 líneas. En macOS, `pbcopy < seed-supabase.sql`.
+2. Supabase → **SQL Editor** → **New query** → pega.
+3. En la **penúltima línea**, cambia `TU-CONTRASEÑA-DE-DEMO` por la contraseña de los usuarios de demo, la `SEED_PASSWORD` (nunca `dawhub123`, que es pública). Deja las comillas simples. Supabase la cifra con bcrypt (`extensions.crypt`), el mismo formato que comprueba el backend.
+4. **Run.** Supabase avisa de que es una operación destructiva y tienes que confirmar, porque **borra todos los datos** y carga los de demo, igual que el seed. Como resultado sale un número (el último id de las herramientas): eso significa que ha ido bien. Si hay un error, la transacción se deshace y no cambia nada.
+5. Genéralo **el mismo día que lo cargas**. Las fechas del seed son relativas a hoy («examen en 3 días», «reto que acaba mañana») y quedan fijas en el SQL.
+
+Los dos archivos generados están en `.gitignore`. No llevan secretos (la contraseña es un hueco que rellenas en el SQL Editor), pero no pintan nada en el repo.

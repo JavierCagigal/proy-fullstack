@@ -10,3 +10,7 @@ playwright-report/
 backend/src/generated/
 .vercel/
 frontend/.impeccable/hook.cache.json
+
+# Plan B de Supabase: SQL generado con npm run db:seed:sql (docs/despliegue.md §9)
+backend/seed-supabase.sql
+backend/migracion-supabase.sql
