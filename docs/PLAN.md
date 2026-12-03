@@ -317,6 +317,10 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - La API comprueba que el día cae en el día de la semana de esa clase y que el alumno es de esa clase. Solo pasa lista el profesor de la asignatura (o el admin).
 - El alumno ve **«Tu asistencia»** en Horario: por asignatura, faltas, retrasos y justificadas, con los días.
 
+**Hecho (06/12): límite de intentos de login, rama `feat/limite-login`:**
+- Con 5 contraseñas incorrectas seguidas para un email en 15 minutos, el login responde 429 hasta que pasen, aunque la contraseña sea buena. Al entrar bien, el contador vuelve a cero.
+- Tabla `IntentoLogin` (email y fecha), que se limpia de lo que tiene más de un día. Cuenta igual para emails que no existen, para no revelar cuáles hay.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
