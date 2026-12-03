@@ -36,15 +36,35 @@ async function main() {
   await u('Admin', 'admin@dawhub.dev', 'admin')
   const ana = await u('Ana Profesora', 'ana@dawhub.dev', 'profesor')
   const luis = await u('Luis Profesor', 'luis@dawhub.dev', 'profesor')
-  const alumnos = await Promise.all(
-    ['Lucía', 'Pablo', 'Marta', 'Diego', 'Sara', 'Hugo'].map((n) =>
-      u(n, `${n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')}@dawhub.dev`, 'alumno', `${n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')}-dev`),
-    ),
-  )
-
-  // Bios para que "La clase" tenga algo que enseñar
-  const bios = ['Frontend y accesibilidad. Siempre con el inspector abierto.', 'Me pierdo en las bases de datos (para bien).', 'Diseño primero, código después.', 'Backend, APIs y café.', 'Aprendiendo DevOps a base de romper cosas.', 'Videojuegos en mis ratos libres.']
-  await Promise.all(alumnos.map((a, i) => prisma.usuario.update({ where: { id: a.id }, data: { bio: bios[i] } })))
+  // 20 alumnos. Unos tienen GitHub puesto y otros no, como en una clase de verdad.
+  const ALUMNOS: [string, string][] = [
+    ['Lucía', 'Frontend y accesibilidad. Siempre con el inspector abierto.'],
+    ['Pablo', 'Me pierdo en las bases de datos (para bien).'],
+    ['Marta', 'Diseño primero, código después.'],
+    ['Diego', 'Backend, APIs y café.'],
+    ['Sara', 'Aprendiendo DevOps a base de romper cosas.'],
+    ['Hugo', 'Videojuegos en mis ratos libres.'],
+    ['Álvaro', 'Si se puede automatizar, lo automatizo.'],
+    ['Irene', 'TypeScript estricto o nada.'],
+    ['Nerea', 'Haciendo mi primera app con agentes de IA.'],
+    ['Sergio', 'Linux, la terminal y vim (sí, sé salir).'],
+    ['Carla', 'UX, prototipos y post-its por todas partes.'],
+    ['Adrián', 'Quiero dedicarme a la ciberseguridad.'],
+    ['Elena', 'Datos, gráficas y SQL.'],
+    ['Mario', 'Del ciclo de SMR a DAW. Vamos a por ello.'],
+    ['Paula', 'Me encantan las animaciones CSS.'],
+    ['Raúl', 'Hackathons todos los findes que puedo.'],
+    ['Noelia', 'Buscando prácticas en una startup.'],
+    ['Iván', 'Open source y mi primer PR aceptado.'],
+    ['Claudia', 'Mobile first, siempre.'],
+    ['Óscar', 'Testing: si no tiene test, no está hecho.'],
+  ]
+  const slug = (n: string) => n.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  const alumnos: { id: number }[] = []
+  for (const [i, [nombre, bio]] of ALUMNOS.entries()) {
+    const a = await u(nombre, `${slug(nombre)}@dawhub.dev`, 'alumno', i % 4 === 3 ? undefined : `${slug(nombre)}-dev`)
+    alumnos.push(await prisma.usuario.update({ where: { id: a.id }, data: { bio } }))
+  }
 
   const dwec = await prisma.asignatura.create({
     data: {
@@ -74,7 +94,7 @@ async function main() {
     include: { evaluaciones: true },
   })
 
-  await prisma.asignatura.create({
+  const dwes = await prisma.asignatura.create({
     data: {
       nombre: 'Desarrollo Web en Entorno Servidor', curso: '2º DAW', profesorId: luis.id,
       temas: { create: [{ titulo: 'APIs REST con Express', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'Guía de Express', url: 'https://expressjs.com/es/', visible: true, autorId: luis.id }] } }] },
@@ -101,7 +121,7 @@ async function main() {
     },
   })
 
-  await prisma.asignatura.create({
+  const diw = await prisma.asignatura.create({
     data: {
       nombre: 'Diseño de Interfaces Web', curso: '2º DAW', profesorId: ana.id,
       temas: { create: [
@@ -118,20 +138,43 @@ async function main() {
   })
 
   await prisma.nota.createMany({
-    data: alumnos.map((a, i) => ({ evaluacionId: dwec.evaluaciones[0].id, alumnoId: a.id, nota: 5 + i * 0.8 })),
+    // Notas entre 3 y 9,9 repartidas (alguno suspende)
+    data: alumnos.map((a, i) => ({ evaluacionId: dwec.evaluaciones[0].id, alumnoId: a.id, nota: 3 + ((i * 37) % 70) / 10 })),
   })
 
+  // Skills para agentes de IA, de skills.sh. [skill, owner/repo, categoría, para qué sirve, quién la recomienda]
+    const SKILLS: [string, string, string, string, number][] = [
+    ['impeccable', 'pbakaus/impeccable', 'diseño', 'Diseña, critica y pule interfaces con criterio. Con ella hicimos el diseño de Commit.', ana.id],
+    ['frontend-design', 'anthropics/skills', 'diseño', 'La de Anthropic para interfaces con personalidad, lejos del look genérico de IA.', ana.id],
+    ['web-design-guidelines', 'vercel-labs/agent-skills', 'diseño', 'Revisa tu interfaz con las guías de Vercel: accesibilidad, foco, formularios…', alumnos[2].id],
+    ['vercel-react-best-practices', 'vercel-labs/agent-skills', 'frontend', 'Buenas prácticas de rendimiento en React y Next.js del equipo de Vercel.', alumnos[0].id],
+    ['supabase-postgres-best-practices', 'supabase/agent-skills', 'backend', 'Consultas, índices y esquemas de Postgres como los haría Supabase.', luis.id],
+    ['mcp-builder', 'anthropics/skills', 'backend', 'Guía para construir servidores MCP que conecten un agente con tu API.', luis.id],
+    ['code-review', 'mattpocock/skills', 'calidad', 'Revisa un diff con dos ojos: las normas del repo y lo que pedía la tarea.', luis.id],
+    ['tdd', 'mattpocock/skills', 'calidad', 'Rojo, verde, refactor: el agente escribe el test antes que el código.', alumnos[19].id],
+    ['diagnosing-bugs', 'mattpocock/skills', 'calidad', 'Un bucle de diagnóstico para bugs difíciles: reproducir, acotar y arreglar la causa.', luis.id],
+    ['codebase-design', 'mattpocock/skills', 'calidad', 'Vocabulario para diseñar módulos profundos y fáciles de testear.', ana.id],
+    ['webapp-testing', 'anthropics/skills', 'calidad', 'Prueba tu web en local con Playwright: capturas, logs y clics.', alumnos[7].id],
+    ['grill-me', 'mattpocock/skills', 'flujo de trabajo', 'El agente te acribilla a preguntas sobre tu plan hasta que no quedan huecos.', ana.id],
+    ['prototype', 'mattpocock/skills', 'flujo de trabajo', 'Prototipos de usar y tirar para resolver una duda antes de construir.', alumnos[10].id],
+    ['pr', 'mattpocock/skills', 'flujo de trabajo', 'Escribe la descripción de tus pull requests.', alumnos[17].id],
+    ['domain-modeling', 'mattpocock/skills', 'flujo de trabajo', 'Glosario del dominio y decisiones de arquitectura (ADR) del proyecto.', luis.id],
+    ['writing-for-agents', 'mattpocock/skills', 'flujo de trabajo', 'Cómo escribir AGENTS.md, CLAUDE.md y skills que un agente entienda.', ana.id],
+    ['hyperframes', 'heygen-com/hyperframes', 'multimedia', 'Vídeos hechos con HTML: intros, explicaciones y títulos animados.', alumnos[14].id],
+    ['remotion-best-practices', 'remotion-dev/skills', 'multimedia', 'Buenas prácticas para crear vídeos con React y Remotion.', alumnos[5].id],
+    ['find-skills', 'vercel-labs/skills', 'herramientas', 'Busca e instala skills desde el propio agente. La más instalada de skills.sh.', ana.id],
+    ['skill-creator', 'anthropics/skills', 'herramientas', 'Para crear tus propias skills y comprobar si funcionan.', luis.id],
+    ['pdf', 'anthropics/skills', 'herramientas', 'Leer, rellenar, unir y crear PDFs.', alumnos[12].id],
+  ]
+  // Dos propuestas de alumnos, pendientes de aprobar
+  const PENDIENTES: [string, string, string, string, number][] = [
+    ['agent-browser', 'vercel-labs/agent-browser', 'herramientas', 'Le da al agente un navegador para abrir páginas, hacer clic y rellenar formularios.', alumnos[5].id],
+    ['triage', 'mattpocock/skills', 'flujo de trabajo', 'Ordena y clasifica los issues que van entrando.', alumnos[4].id],
+  ]
   await prisma.recurso.createMany({
-    data: [
-      { tipo: 'skill', categoria: 'frontend', titulo: 'roadmap.sh Frontend', url: 'https://roadmap.sh/frontend', visible: true, autorId: ana.id },
-      { tipo: 'skill', categoria: 'devops', titulo: 'Docker para principiantes', url: 'https://docs.docker.com/get-started/', visible: true, autorId: luis.id },
-      { tipo: 'skill', categoria: 'backend', titulo: 'roadmap.sh Backend', url: 'https://roadmap.sh/backend', visible: true, autorId: luis.id },
-      { tipo: 'skill', categoria: 'bases de datos', titulo: 'SQLBolt: SQL con ejercicios', url: 'https://sqlbolt.com/', visible: true, autorId: luis.id },
-      { tipo: 'skill', categoria: 'frontend', titulo: 'MDN: aprende desarrollo web', url: 'https://developer.mozilla.org/es/docs/Learn', visible: true, autorId: ana.id },
-      { tipo: 'skill', categoria: 'diseño', titulo: 'Laws of UX', url: 'https://lawsofux.com/', visible: true, autorId: ana.id },
-      { tipo: 'skill', categoria: 'ia', titulo: 'Curso de prompts para programar', url: 'https://www.promptingguide.ai/es', visible: false, autorId: alumnos[1].id },
-      { tipo: 'skill', categoria: 'herramientas', titulo: 'Oh My Git! (aprende git jugando)', url: 'https://ohmygit.org/', visible: true, autorId: alumnos[0].id },
-    ],
+    data: [...SKILLS.map((x) => [...x, true] as const), ...PENDIENTES.map((x) => [...x, false] as const)].map(([titulo, repo, categoria, contenidoMd, autorId, visible]) => ({
+      tipo: 'skill' as const, titulo, url: `https://skills.sh/${repo}/${titulo}`, categoria, contenidoMd, autorId, visible,
+    })),
   })
 
   const reto = await prisma.reto.create({
@@ -143,8 +186,42 @@ async function main() {
     include: { equipos: true },
   })
   await prisma.equipoMiembro.createMany({
-    data: alumnos.map((a, i) => ({ equipoId: reto.equipos[i % 2].id, retoId: reto.id, usuarioId: a.id })),
+    data: alumnos.slice(0, 6).map((a, i) => ({ equipoId: reto.equipos[i % 2].id, retoId: reto.id, usuarioId: a.id })),
   })
+
+  // Un reto ya cerrado, con entregas y votos, para ver el resultado
+  const cerrado = await prisma.reto.create({
+    data: {
+      titulo: 'Reto relámpago: CSS sin frameworks', descripcionMd: 'Maquetad una landing **solo con CSS**: nada de Tailwind ni Bootstrap. Gana la más votada.',
+      inicio: day(-35), fin: day(-33), maxMiembros: 3, asignaturaId: diw.id, creadoPorId: ana.id,
+      equipos: { create: ['Flexbox Fans', 'Grid Lock', 'Cascada'].map((nombre) => ({ nombre, entregadoEn: day(-33.2) })) },
+    },
+    include: { equipos: true },
+  })
+  const enCerrado = alumnos.slice(6, 15) // 9 alumnos en 3 equipos
+  await prisma.equipoMiembro.createMany({
+    data: enCerrado.map((a, i) => ({ equipoId: cerrado.equipos[i % 3].id, retoId: cerrado.id, usuarioId: a.id })),
+  })
+  // Votan los que no participaron: gana Grid Lock
+  await prisma.voto.createMany({
+    data: [...alumnos.slice(0, 6), ...alumnos.slice(15)].map((a, i) => ({ retoId: cerrado.id, equipoId: cerrado.equipos[[1, 1, 0, 1, 2, 1, 0, 1, 2, 1, 0][i]].id, usuarioId: a.id })),
+  })
+
+  // Retos que vienen: unos ya con equipos formándose y otros sin nadie todavía
+  const proximos = [
+    { titulo: 'Game jam de invierno', descripcionMd: 'Un juego en el navegador en 48 h con el tema que se anuncia al empezar. Canvas, DOM o lo que queráis, sin motores.', inicio: day(12), fin: day(14), maxMiembros: 4, asignaturaId: dwec.id, creadoPorId: ana.id,
+      equipos: [['Pixel Pushers', [15, 16, 17]], ['Bug Busters', [18, 19]]] as const },
+    { titulo: 'Hackathon IA: agentes que ayudan en clase', descripcionMd: 'Construid una herramienta con un agente de IA que resuelva un problema real de la clase. Valen skills, MCP y lo que se os ocurra.', inicio: day(40), fin: day(42), maxMiembros: 4, asignaturaId: dwes.id, creadoPorId: luis.id,
+      equipos: [['Prompt Injection', [6, 8, 11]]] as const },
+    { titulo: 'Hackathon de accesibilidad', descripcionMd: 'Elegid una web pública que se use mucho y rehacedla para que cumpla WCAG AA. Se valora el antes y el después.', inicio: day(75), fin: day(77), maxMiembros: 3, asignaturaId: diw.id, creadoPorId: ana.id, equipos: [] as const },
+    { titulo: 'Reto API abierta: datos de tu ciudad', descripcionMd: 'Una semana para montar una API y una web con datos abiertos de vuestra ciudad: transporte, calidad del aire, eventos…', inicio: day(110), fin: day(117), maxMiembros: 4, asignaturaId: dwes.id, creadoPorId: luis.id, equipos: [] as const },
+  ]
+  for (const { equipos, ...data } of proximos) {
+    const r = await prisma.reto.create({ data: { ...data, equipos: { create: equipos.map(([nombre]) => ({ nombre })) } }, include: { equipos: true } })
+    await prisma.equipoMiembro.createMany({
+      data: equipos.flatMap(([, miembros], e) => miembros.map((i) => ({ equipoId: r.equipos[e].id, retoId: r.id, usuarioId: alumnos[i].id }))),
+    })
+  }
 
   await prisma.propuesta.create({
     data: {

@@ -39,7 +39,8 @@ export async function retosPage() {
     puedeCrear ? api<{ id: number; nombre: string }[]>('/asignaturas') : Promise.resolve([]),
   ])
   const orden: Record<Estado, number> = { abierto: 0, proximo: 1, cerrado: 2 }
-  retos.sort((a, b) => orden[a.estado] - orden[b.estado])
+  // Los próximos, del más cercano al más lejano; el resto, del más reciente al más antiguo (como llegan)
+  retos.sort((a, b) => orden[a.estado] - orden[b.estado] || (a.estado === 'proximo' ? Date.parse(a.inicio) - Date.parse(b.inicio) : 0))
   const manana = new Date(Date.now() + 86_400_000)
 
   const el = html(`
