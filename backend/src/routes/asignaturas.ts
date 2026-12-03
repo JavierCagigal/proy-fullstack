@@ -6,6 +6,7 @@ import { prisma } from '../db.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { borrarArchivo, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esUrl, idDe, texto } from '../validar.js'
+import { enClases, misClases, veo } from './clases.js'
 
 export const asignaturasRouter = Router()
 asignaturasRouter.use(['/asignaturas', '/temas', '/recursos'], requireRol())
@@ -55,17 +56,21 @@ function comprobar<T>(req: Request, res: Response, item: T | null, profesorId: n
 
 // ── Asignaturas ────────────────────────────────────────────────────────────
 
-asignaturasRouter.get('/asignaturas', async (_req, res) => {
+asignaturasRouter.get('/asignaturas', async (req, res) => {
   res.json(await prisma.asignatura.findMany({
-    orderBy: { nombre: 'asc' },
-    select: { id: true, nombre: true, curso: true, profesor: { select: { id: true, nombre: true } }, _count: { select: { temas: true } } },
+    where: enClases(await misClases(req.usuario!)),
+    orderBy: [{ clase: { nombre: 'asc' } }, { nombre: 'asc' }],
+    select: { id: true, nombre: true, curso: true, clase: { select: { id: true, nombre: true } }, profesor: { select: { id: true, nombre: true } }, _count: { select: { temas: true } } },
   }))
 })
 
 asignaturasRouter.post('/asignaturas', requireRol('profesor', 'admin'), async (req, res) => {
   const nombre = texto(req.body?.nombre)
-  const curso = texto(req.body?.curso)
-  if (!nombre || !curso) return void res.status(400).json({ error: 'Pon el nombre y el curso' })
+  if (!nombre) return void res.status(400).json({ error: 'Pon el nombre de la asignatura' })
+  // Un profesor puede dar clase en cualquier grupo: al crear la asignatura, esa clase pasa a ser "suya"
+  const clase = await prisma.clase.findUnique({ where: { id: idDe(req.body?.claseId) } })
+  if (!clase) return void res.status(400).json({ error: 'Elige la clase' })
+  const curso = texto(req.body?.curso) || clase.nombre
 
   // Un profesor crea asignaturas suyas; un admin puede asignarlas a otro profesor
   let profesorId = req.usuario!.id
@@ -74,15 +79,16 @@ asignaturasRouter.post('/asignaturas', requireRol('profesor', 'admin'), async (r
     if (!p || p.rol === 'alumno') return void res.status(400).json({ error: 'Ese profesor no existe' })
     profesorId = p.id
   }
-  res.status(201).json(await prisma.asignatura.create({ data: { nombre, curso, profesorId } }))
+  res.status(201).json(await prisma.asignatura.create({ data: { nombre, curso, profesorId, claseId: clase.id } }))
 })
 
 asignaturasRouter.get('/asignaturas/:id', async (req, res) => {
   const a = await prisma.asignatura.findUnique({
     where: { id: idDe(req.params.id) },
-    select: { id: true, nombre: true, curso: true, profesorId: true, profesor: { select: { id: true, nombre: true } } },
+    select: { id: true, nombre: true, curso: true, claseId: true, profesorId: true, profesor: { select: { id: true, nombre: true } } },
   })
-  if (!a) return void res.status(404).json({ error: 'Esa asignatura no existe' })
+  // De otra clase: como si no existiera
+  if (!a || !veo(await misClases(req.usuario!), a.claseId)) return void res.status(404).json({ error: 'Esa asignatura no existe' })
 
   const editable = puedeEditar(req.usuario!, a.profesorId)
   const temas = await prisma.tema.findMany({
@@ -234,7 +240,8 @@ asignaturasRouter.delete('/recursos/:id/archivo', async (req, res) => {
 asignaturasRouter.get('/recursos/:id/archivo', async (req, res) => {
   const r = await prisma.recurso.findUnique({ where: { id: idDe(req.params.id) }, include: { tema: { include: { asignatura: true } } } })
   const profesorId = r?.tema?.asignatura.profesorId ?? r?.autorId
-  if (!r?.archivoPath || !(estaPublicado(r) || puedeEditar(req.usuario!, profesorId!))) {
+  const deMiClase = !r?.tema || veo(await misClases(req.usuario!), r.tema.asignatura.claseId)
+  if (!r?.archivoPath || !(puedeEditar(req.usuario!, profesorId!) || (deMiClase && estaPublicado(r)))) {
     return void res.status(404).json({ error: 'Ese archivo no existe' }) // 404 también si está oculto: no se revela que existe
   }
   res.redirect(302, await urlDeDescarga(r.archivoPath, r.archivoNombre ?? 'archivo'))

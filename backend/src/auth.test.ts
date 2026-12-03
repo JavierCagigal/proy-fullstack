@@ -5,7 +5,7 @@ import { prisma } from './db.js'
 import { PASSWORD, usuariosDeTest } from './test-helpers.js'
 
 // Necesita la BD local en marcha. Los usuarios del test se borran al final.
-const { email, conSesion, limpiar } = usuariosDeTest('test-auth.dawhub')
+const { email, clase, conSesion, limpiar } = usuariosDeTest('test-auth.dawhub')
 beforeAll(limpiar)
 afterAll(limpiar)
 
@@ -13,10 +13,11 @@ describe('registro y sesión', () => {
   it('registra como alumno aunque pida otro rol, y la cookie da acceso a /me', async () => {
     const agent = request.agent(app)
     const correo = email('nuevo')
-    const res = await agent.post('/api/auth/registro').send({ nombre: 'Nuevo', email: correo.toUpperCase(), password: PASSWORD, rol: 'admin' })
+    const { id, codigo } = await clase()
+    const res = await agent.post('/api/auth/registro').send({ nombre: 'Nuevo', email: correo.toUpperCase(), password: PASSWORD, rol: 'admin', codigo: codigo.toLowerCase() })
 
     expect(res.status).toBe(201)
-    expect(res.body).toMatchObject({ email: correo, rol: 'alumno' })
+    expect(res.body).toMatchObject({ email: correo, rol: 'alumno', claseId: id, aceptado: false })
     expect(res.body.passwordHash).toBeUndefined()
     expect(res.headers['set-cookie'][0]).toMatch(/^token=.+HttpOnly/)
 
@@ -24,13 +25,15 @@ describe('registro y sesión', () => {
     expect(me.body).toMatchObject({ email: correo, rol: 'alumno' })
   })
 
-  it('rechaza datos inválidos y emails repetidos', async () => {
-    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: 'no-es-email', password: PASSWORD }).expect(400)
-    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: email('corta'), password: '123' }).expect(400)
+  it('rechaza datos inválidos, códigos de clase que no existen y emails repetidos', async () => {
+    const { codigo } = await clase()
+    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: 'no-es-email', password: PASSWORD, codigo }).expect(400)
+    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: email('corta'), password: '123', codigo }).expect(400)
+    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: email('sin-clase'), password: PASSWORD, codigo: 'NOEXISTE' }).expect(400)
 
     const correo = email('repetido')
-    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: correo, password: PASSWORD }).expect(201)
-    await request(app).post('/api/auth/registro').send({ nombre: 'Y', email: correo, password: PASSWORD }).expect(409)
+    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: correo, password: PASSWORD, codigo }).expect(201)
+    await request(app).post('/api/auth/registro').send({ nombre: 'Y', email: correo, password: PASSWORD, codigo }).expect(409)
   })
 
   it('login falla con contraseña incorrecta o email inexistente, con el mismo mensaje', async () => {
@@ -81,7 +84,7 @@ describe('admin de usuarios (requireRol)', () => {
     const { agent: admin, u: yo } = await conSesion('admin')
     const { agent: alumno, u } = await conSesion('alumno')
     const { u: profe } = await conSesion('profesor')
-    await prisma.asignatura.create({ data: { nombre: 'De test', curso: '1º', profesorId: profe.id } })
+    await prisma.asignatura.create({ data: { nombre: 'De test', curso: '1º', profesorId: profe.id, claseId: (await clase()).id } })
 
     await alumno.delete(`/api/admin/usuarios/${u.id}`).expect(403)
     await admin.delete(`/api/admin/usuarios/${yo.id}`).expect(400)

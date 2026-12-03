@@ -6,7 +6,7 @@ import { media } from './routes/evaluaciones.js'
 import { usuariosDeTest } from './test-helpers.js'
 
 // Necesita la BD local en marcha. Todo lo que crean estos usuarios se borra al final.
-const { conSesion, limpiar } = usuariosDeTest('test-bloque-c.dawhub')
+const { clase, conSesion, limpiar } = usuariosDeTest('test-bloque-c.dawhub')
 beforeAll(limpiar)
 afterAll(limpiar)
 
@@ -23,7 +23,7 @@ describe('evaluaciones y notas', () => {
     const otroProfe = await conSesion('profesor')
     const ana = await conSesion('alumno')
     const beto = await conSesion('alumno')
-    const a = await prisma.asignatura.create({ data: { nombre: 'Notas de test', curso: '2º DAW', profesorId: profe.u.id } })
+    const a = await prisma.asignatura.create({ data: { nombre: 'Notas de test', curso: '2º DAW', profesorId: profe.u.id, claseId: (await clase()).id } })
 
     await ana.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'X', tipo: 'examen', fecha: dia(1) }).expect(403)
     const ev = await profe.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'Examen T1', tipo: 'examen', fecha: dia(1), peso: 2 }).expect(201)
@@ -52,14 +52,16 @@ describe('evaluaciones y notas', () => {
 
 describe('retos', () => {
   async function retoAbierto(profe: Awaited<ReturnType<typeof conSesion>>) {
-    const r = await profe.agent.post('/api/retos').send({ titulo: 'Hackathon test', descripcionMd: 'Haz algo', inicio: dia(-1), fin: dia(1), maxMiembros: 2 }).expect(201)
+    const r = await profe.agent.post('/api/retos').send({ titulo: 'Hackathon test', descripcionMd: 'Haz algo', inicio: dia(-1), fin: dia(1), maxMiembros: 2, claseId: (await clase()).id }).expect(201)
     return r.body.id as number
   }
 
   it('solo profesores y admins crean retos, con fechas coherentes', async () => {
     await (await conSesion('alumno')).agent.post('/api/retos').send({ titulo: 'X', descripcionMd: 'Y', inicio: dia(0), fin: dia(1) }).expect(403)
     const profe = await conSesion('profesor')
-    await profe.agent.post('/api/retos').send({ titulo: 'X', descripcionMd: 'Y', inicio: dia(2), fin: dia(1) }).expect(400)
+    await profe.agent.post('/api/retos').send({ titulo: 'X', descripcionMd: 'Y', inicio: dia(2), fin: dia(1), claseId: (await clase()).id }).expect(400)
+    // Sin clase ni asignatura no se sabe de quién es el reto
+    await profe.agent.post('/api/retos').send({ titulo: 'X', descripcionMd: 'Y', inicio: dia(0), fin: dia(1) }).expect(400)
   })
 
   it('equipos: un alumno, un equipo por reto; equipos con límite; profesores no participan', async () => {

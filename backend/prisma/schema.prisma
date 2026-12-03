@@ -53,7 +53,12 @@ model Usuario {
   avatarUrl      String?
   bio            String?
   creadoEn       DateTime @default(now())
+  // Alumnos: su clase. Entra con el código y el tutor lo acepta (hasta entonces no ve nada)
+  claseId        Int?
+  clase          Clase?   @relation("Alumnos", fields: [claseId], references: [id], onDelete: SetNull)
+  aceptado       Boolean  @default(false)
 
+  tutorDe      Clase[]      @relation("Tutor")
   asignaturas  Asignatura[]
   recursos     Recurso[]
   notas        Nota[]
@@ -65,10 +70,26 @@ model Usuario {
   ofertas      Oferta[]
 }
 
+/// Un grupo de alumnos (2º DAW 2026/27…) con su tutor y su código para unirse.
+model Clase {
+  id       Int      @id @default(autoincrement())
+  nombre   String
+  codigo   String   @unique
+  tutorId  Int
+  tutor    Usuario  @relation("Tutor", fields: [tutorId], references: [id])
+  creadoEn DateTime @default(now())
+
+  alumnos     Usuario[]    @relation("Alumnos")
+  asignaturas Asignatura[]
+  retos       Reto[]
+}
+
 model Asignatura {
   id         Int     @id @default(autoincrement())
   nombre     String
   curso      String
+  claseId    Int
+  clase      Clase   @relation(fields: [claseId], references: [id], onDelete: Cascade)
   profesorId Int
   profesor   Usuario @relation(fields: [profesorId], references: [id])
 
@@ -92,7 +113,7 @@ model Recurso {
   temaId        Int? // null = skill / recurso general de la clase
   tema          Tema?       @relation(fields: [temaId], references: [id], onDelete: Cascade)
   tipo          TipoRecurso
-  categoria     String? // skills: frontend, backend, devops, ia...
+  categoria     String? // skills: diseño, frontend, backend, calidad...
   titulo        String
   contenidoMd   String?
   url           String?
@@ -136,6 +157,8 @@ model Reto {
   inicio        DateTime
   fin           DateTime
   maxMiembros   Int         @default(4)
+  claseId       Int
+  clase         Clase       @relation(fields: [claseId], references: [id], onDelete: Cascade)
   asignaturaId  Int?
   asignatura    Asignatura? @relation(fields: [asignaturaId], references: [id], onDelete: SetNull)
   creadoPorId   Int

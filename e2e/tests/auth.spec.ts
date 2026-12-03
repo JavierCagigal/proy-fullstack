@@ -7,15 +7,36 @@ test('sin sesión, cualquier ruta lleva al login', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Hola de nuevo' })).toBeVisible()
 })
 
-test('registro → entra como alumno, la sesión sobrevive a recargar y "Salir" la cierra', async ({ page }) => {
+test('registro con código de clase → espera a que la tutora lo acepte → entra; la sesión sobrevive a recargar y "Salir" la cierra', async ({ page }) => {
   await page.goto('/registro')
   await page.getByLabel('Nombre').fill('Alumna E2E')
   const email = `e2e-${crypto.randomUUID()}@dawhub.dev`
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Contraseña').fill('contraseña-e2e')
+  await page.getByLabel('Código de clase').fill('daw226')
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
-  await expect(page).toHaveURL('/')
+  // Sin aceptar no ve nada: ni el menú ni otras páginas
+  await expect(page).toHaveURL('/unirse')
+  await expect(page.getByRole('heading', { name: 'Ya casi estás' })).toBeVisible()
+  await expect(page.getByText('2º DAW 2026/27')).toBeVisible()
+  await page.goto('/notas')
+  await expect(page).toHaveURL('/unirse')
+  await page.getByRole('button', { name: 'Comprobar' }).click()
+  await expect(page.getByRole('status')).toContainText('Todavía no te ha aceptado')
+  await page.getByRole('button', { name: 'Salir' }).click()
+  await expect(page).toHaveURL('/login')
+
+  // La tutora (Ana) ve la solicitud en La clase y la acepta
+  await entrar(page, 'ana@dawhub.dev')
+  await page.goto('/clase')
+  const solicitud = page.getByRole('listitem').filter({ hasText: email })
+  await solicitud.getByRole('button', { name: 'Aceptar' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: email })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(page).toHaveURL('/login')
+
+  await entrar(page, email, 'contraseña-e2e')
   const rail = page.getByRole('navigation', { name: 'Principal' })
   await expect(rail.getByText('Alumna E2E')).toBeVisible()
   await expect(rail.getByText('alumno', { exact: true })).toBeVisible()

@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { prisma } from './db.js'
 import { usuariosDeTest } from './test-helpers.js'
 
-const { conSesion, limpiar } = usuariosDeTest('test-clase.dawhub')
+const { clase, conSesion, limpiar } = usuariosDeTest('test-clase.dawhub')
 beforeAll(limpiar)
 afterAll(limpiar)
 
@@ -25,10 +25,12 @@ describe('la clase', () => {
     const { u: admin } = await conSesion('admin')
     await prisma.propuesta.create({ data: { titulo: 'X', descripcionMd: 'Y', tecnologias: ['Rust', 'Wasm'], autorId: u.id } })
 
-    const clase = (await agent.get('/api/clase').expect(200)).body
-    expect(clase.some((p: any) => p.id === admin.id)).toBe(false)
-    expect(JSON.stringify(clase)).not.toContain('@test-clase')
-    expect(clase.find((p: any) => p.id === u.id).tecnologias).toEqual(['Rust', 'Wasm'])
+    const { personas, clase: c, solicitudes } = (await agent.get('/api/clase').expect(200)).body
+    expect(c).toMatchObject({ id: (await clase()).id, codigo: null, gestiona: false }) // el alumno no ve el código
+    expect(solicitudes).toEqual([])
+    expect(personas.some((p: any) => p.id === admin.id)).toBe(false)
+    expect(JSON.stringify(personas)).not.toContain('@test-clase')
+    expect(personas.find((p: any) => p.id === u.id).tecnologias).toEqual(['Rust', 'Wasm'])
     await agent.get(`/api/clase/${admin.id}`).expect(404)
   })
 })
@@ -56,7 +58,7 @@ describe('skills', () => {
 
   it('las rutas de skills no tocan recursos de un tema', async () => {
     const profe = await conSesion('profesor')
-    const a = await prisma.asignatura.create({ data: { nombre: 'A', curso: '1º', profesorId: profe.u.id } })
+    const a = await prisma.asignatura.create({ data: { nombre: 'A', curso: '1º', profesorId: profe.u.id, claseId: (await clase()).id } })
     const t = await prisma.tema.create({ data: { asignaturaId: a.id, titulo: 'T' } })
     const r = await prisma.recurso.create({ data: { temaId: t.id, tipo: 'apunte', titulo: 'Apunte', autorId: profe.u.id } })
     await profe.agent.delete(`/api/skills/${r.id}`).expect(404)

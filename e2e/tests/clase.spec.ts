@@ -43,3 +43,22 @@ test('skills: la que propone un alumno queda pendiente hasta que la aprueba un p
   await deLuis.getByRole('button', { name: '¿Borrar?' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: titulo })).toHaveCount(0)
 })
+
+test('cada clase ve lo suyo: un alumno de 1º no ve 2º, y la tutora cambia de clase y ve su código', async ({ page }) => {
+  await entrar(page, 'alba@dawhub.dev')
+  await page.getByRole('link', { name: 'Asignaturas', exact: true }).click()
+  await expect(page.getByText('en 1º DAW 2026/27')).toBeVisible()
+  await expect(page.getByRole('link', { name: /Programación/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Entorno Cliente/ })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(page).toHaveURL('/login')
+
+  // Ana es tutora de 2º y da Lenguajes de Marcas en 1º: ve las dos clases, empezando por la suya
+  await entrar(page, 'ana@dawhub.dev')
+  await page.goto('/clase')
+  await expect(page.getByText('DAW226', { exact: true })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Clases' }).getByRole('link', { name: '1º DAW 2026/27' }).click()
+  await expect(page).toHaveURL(/\/clase\?id=\d+/)
+  await expect(page.getByText('DAW126', { exact: true })).toBeVisible()
+  await expect(page.getByText('Lo reparte Luis Profesor, el tutor de la clase.')).toBeVisible()
+})
