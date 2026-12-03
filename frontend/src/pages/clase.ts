@@ -131,7 +131,20 @@ export async function perfilPage({ id }: Params) {
     return html(`<div class="space-y-4"><h1 class="font-display text-3xl font-extrabold">Esa persona no está en la clase</h1><a href="/clase" class="font-semibold underline">Volver a la clase</a></div>`)
   }
 
-  el.addEventListener('click', (e) => {
+  el.addEventListener('click', async (e) => {
+    // Borrar la cuenta: dos pasos en el propio botón
+    const borrar = (e.target as Element).closest<HTMLButtonElement>('[data-borrar-cuenta]')
+    if (borrar) {
+      if (!confirmado(borrar)) return
+      try {
+        await api('/me', { method: 'DELETE' })
+        setUsuario(null)
+        navigate('/login?cuenta=borrada')
+      } catch (err) {
+        el.querySelector('[data-error-cuenta]')!.textContent = (err as Error).message
+      }
+      return
+    }
     if (!(e.target as Element).closest('[data-editar]')) return
     const form = el.querySelector<HTMLFormElement>('#editar-perfil')!
     form.hidden = !form.hidden
@@ -207,5 +220,16 @@ function vista(p: Perfil, esMio: boolean) {
             </li>`).join('')}</ul>` : '<p class="mt-3 text-muted">Ninguna todavía.</p>'}
         </section>
       </div>
+
+      ${esMio ? `
+        <section class="panel p-6" aria-labelledby="tus-datos">
+          <h2 id="tus-datos" class="font-display text-xl font-extrabold">Tus datos</h2>
+          <p class="mt-1 text-muted">Puedes llevártelos o borrarlos cuando quieras. Lo explicamos en <a href="/privacidad" class="font-semibold text-ink underline">Privacidad y cookies</a>.</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <a href="/api/me/datos" download class="btn btn-secundario">${icono('descargar', 'size-4')}Descargar mis datos</a>
+            <button data-borrar-cuenta data-confirmar="¿Seguro? Se borra todo y no se puede deshacer" class="btn btn-texto text-danger">${icono('borrar', 'size-4')}Borrar mi cuenta</button>
+          </div>
+          <p data-error-cuenta role="alert" class="mt-3 text-sm font-medium text-danger empty:hidden"></p>
+        </section>` : ''}
     </div>`
 }
