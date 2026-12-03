@@ -308,6 +308,10 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Las apps de calendario no mandan cookies: el secreto va en `Usuario.calendarioToken` y se puede cambiar, con lo que el anterior deja de valer.
 - iCal generado a mano (`src/ical.ts`, unas 60 líneas, con test): escapado, líneas plegadas a 75 octetos, CRLF y zona horaria de Madrid.
 
+**Hecho (06/12): actividad de GitHub en los retos, rama `feat/retos-github`:**
+- Bajo cada equipo con un repo público de GitHub: commits **durante el reto** (entre su inicio y su fin), el último (cuándo, qué y quién) y un enlace a los commits. `GET /api/retos/:id/actividad` consulta la API de GitHub sin token, con 10 minutos de caché en memoria. Un repo privado o un GitHub caído dan un aviso, no un error.
+- En el seed, el equipo «Los Commits» lleva el repo de este proyecto: en la demo se ve actividad real.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.

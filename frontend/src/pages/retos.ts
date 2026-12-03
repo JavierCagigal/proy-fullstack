@@ -124,10 +124,25 @@ export async function retoPage({ id }: Params) {
   let reto: Reto
   let recienDentro = false // para "pegar" la pegatina una sola vez, al unirse
 
+  // Actividad en GitHub de los equipos con repo: se pide una vez y se vuelve a poner en cada repintado
+  type Actividad = { equipoId: number; repo: string; commits?: number; masDe100?: boolean; ultimo?: { mensaje: string; fecha: string; autor: string }; autores?: string[]; error?: string }
+  let actividad: Actividad[] | null = null
+  const ponerActividad = () => {
+    for (const a of actividad ?? []) {
+      const p = el.querySelector(`[data-actividad="${a.equipoId}"]`)
+      if (!p) continue
+      p.innerHTML = `${icono('github', 'size-4 shrink-0')}` + (a.error
+        ? `<span>${esc(a.repo)}: ${esc(a.error)}</span>`
+        : `<a href="https://github.com/${esc(a.repo)}/commits" target="_blank" rel="noopener" class="font-semibold text-ink underline">${a.commits}${a.masDe100 ? '+' : ''} ${a.commits === 1 ? 'commit' : 'commits'} durante el reto</a>`
+          + (a.ultimo ? `<span>· último ${cuando(a.ultimo.fecha)}: «${esc(a.ultimo.mensaje)}» (${esc(a.ultimo.autor)})</span>` : ''))
+    }
+  }
   async function pintar() {
     reto = await api<Reto>(`/retos/${id}`)
     el.innerHTML = vista(reto, alumno, recienDentro)
     recienDentro = false
+    if (actividad) ponerActividad()
+    else api<Actividad[]>(`/retos/${id}/actividad`).then((a) => { actividad = a; ponerActividad() }, () => {})
   }
   try {
     await pintar()
@@ -240,6 +255,7 @@ function equipo(e: Equipo, r: Reto, alumno: boolean) {
               ${e.demoUrl ? `<a href="${esc(e.demoUrl)}" target="_blank" rel="noopener" class="font-semibold underline">Demo</a>` : ''}`
             : '<span class="inline-flex rounded-full border border-dashed border-muted px-2 py-0.5 text-xs font-semibold text-muted">Sin entregar</span>'}
           </p>
+          <p data-actividad="${e.id}" class="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted empty:hidden"></p>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           ${e.votos !== null ? `<span class="tabular text-sm text-muted"><b class="font-display text-lg font-extrabold text-ink">${e.votos}</b> ${e.votos === 1 ? 'voto' : 'votos'}</span>` : ''}

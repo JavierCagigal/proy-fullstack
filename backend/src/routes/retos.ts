@@ -214,3 +214,45 @@ retosRouter.put('/retos/:id/voto', requireRol('alumno'), async (req, res) => {
   await prisma.voto.upsert({ where: clave, create: { retoId: r.id, equipoId: equipo.id, usuarioId: req.usuario!.id }, update: { equipoId: equipo.id } })
   res.status(204).end()
 })
+
+// ── Actividad en GitHub ────────────────────────────────────────────────────
+// Para cada equipo con un repo público de GitHub: cuántos commits ha hecho durante el reto, el último y quién.
+
+type Actividad = { equipoId: number; repo: string; commits?: number; masDe100?: boolean; ultimo?: { mensaje: string; fecha: string; autor: string }; autores?: string[]; error?: string }
+const repoDe = (url: string | null) => url?.match(/^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/)
+// ponytail: caché en memoria de cada instancia (10 min) para no gastar el límite de GitHub sin token (60 peticiones/hora por IP).
+// Si se queda corto, pasar un GITHUB_TOKEN en la cabecera Authorization.
+const cache = new Map<string, { hasta: number; datos: Omit<Actividad, 'equipoId'> }>()
+
+async function actividad(owner: string, repo: string, desde: Date, hasta: Date): Promise<Omit<Actividad, 'equipoId'>> {
+  const nombre = `${owner}/${repo}`
+  const clave = `${nombre}|${desde.toISOString()}|${hasta.toISOString().slice(0, 15)}` // hasta "ahora" cambia: se redondea a 10 min
+  const guardado = cache.get(clave)
+  if (guardado && guardado.hasta > Date.now()) return guardado.datos
+  const res = await fetch(`https://api.github.com/repos/${nombre}/commits?since=${desde.toISOString()}&until=${hasta.toISOString()}&per_page=100`, {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'commit-dawhub' },
+  }).catch(() => null)
+  let datos: Omit<Actividad, 'equipoId'>
+  if (!res?.ok) {
+    datos = { repo: nombre, error: res?.status === 404 ? 'El repo es privado o no existe' : 'GitHub no responde ahora mismo' }
+  } else {
+    const commits = (await res.json()) as { commit: { message: string; author: { name: string; date: string } }; author: { login: string } | null }[]
+    const u = commits[0]
+    datos = {
+      repo: nombre, commits: commits.length, masDe100: commits.length === 100,
+      ultimo: u && { mensaje: u.commit.message.split('\n')[0].slice(0, 100), fecha: u.commit.author.date, autor: u.author?.login ?? u.commit.author.name },
+      autores: [...new Set(commits.map((c) => c.author?.login ?? c.commit.author.name))],
+    }
+  }
+  cache.set(clave, { hasta: Date.now() + 10 * 60_000, datos })
+  return datos
+}
+
+retosRouter.get('/retos/:id/actividad', async (req, res) => {
+  const r = await prisma.reto.findUnique({ where: { id: idDe(req.params.id) }, include: { equipos: { select: { id: true, repoUrl: true } } } })
+  if (!r || !veo(await misClases(req.usuario!), r.claseId)) return error(res, 404, 'Ese reto no existe')
+  const hasta = new Date(Math.min(r.fin.getTime(), Date.now()))
+  const conRepo = r.equipos.flatMap((e) => { const m = repoDe(e.repoUrl); return m ? [{ equipoId: e.id, owner: m[1], repo: m[2] }] : [] })
+  if (Date.now() < r.inicio.getTime()) return void res.json([]) // aún no ha empezado
+  res.json(await Promise.all(conRepo.map(async (e) => ({ equipoId: e.equipoId, ...(await actividad(e.owner, e.repo, r.inicio, hasta)) }))))
+})
