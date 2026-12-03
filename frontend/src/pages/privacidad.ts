@@ -54,7 +54,7 @@ export function privacidadPage() {
       </ul>
 
       <h2>Cómo los protegemos</h2>
-      <p>Todo va cifrado por HTTPS. Las contraseñas se guardan con bcrypt, la sesión va en una cookie a la que no puede acceder JavaScript, y los archivos están en un almacén privado al que solo se llega con enlaces temporales de 5 minutos. El enlace para suscribirte a tu calendario es secreto y lo puedes cambiar cuando quieras: el anterior deja de funcionar.</p>
+      <p>Todo va cifrado por HTTPS. Las contraseñas se guardan con bcrypt. Si alguien falla la contraseña de una cuenta 5 veces seguidas, se bloquean los intentos 15 minutos: para eso guardamos durante un día el email y la hora de cada intento fallido. La sesión va en una cookie a la que no puede acceder JavaScript, y los archivos están en un almacén privado al que solo se llega con enlaces temporales de 5 minutos. El enlace para suscribirte a tu calendario es secreto y lo puedes cambiar cuando quieras: el anterior deja de funcionar.</p>
 
       <h2>Cookies</h2>
       <p><b>Solo usamos cookies técnicas, imprescindibles para que puedas entrar.</b> No hay cookies de analítica, publicidad ni de terceros. Por eso no te pedimos consentimiento ni ves un aviso de cookies: la ley (art. 22.2 de la LSSI) no lo exige para las cookies técnicas.</p>

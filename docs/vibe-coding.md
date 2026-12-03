@@ -392,3 +392,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - La clave es (hora de clase, alumno, día) y la fecha va como texto `AAAA-MM-DD`: un día de clase es un día del calendario, sin horas ni zonas.
 - La API valida que la fecha cae en el día de la semana de esa clase (un lunes para una clase de los lunes).
 - «Pasar lista» lleva a la última vez que tocó esa clase. Desde ahí se navega por semanas para corregir una pasada.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Límite de intentos de login
+
+**Prompt (resumen):** "haz también la 4" (limitar intentos de login contra fuerza bruta).
+
+**Resultado:** con 5 fallos en 15 minutos para un mismo email, el login da 429. 54 tests de API.
+
+**Decisiones de la IA que conviene destacar:**
+- El contador va en la BD (`IntentoLogin`) y no en memoria: en Vercel cada petición puede ir a una instancia distinta, y un contador en memoria no serviría.
+- Por email, también si no existe: el bloqueo no revela qué cuentas hay.
+- El techo está marcado con `ponytail:`: no frena a quien prueba una contraseña en muchas cuentas. Para eso habría que limitar también por IP.
+- La política de privacidad dice qué se guarda (email y hora del intento fallido) y cuánto tiempo (un día).

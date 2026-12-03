@@ -43,6 +43,7 @@ export function usuariosDeTest(dominio: string) {
   /** Borra lo creado por los usuarios de este dominio (sus asignaturas arrastran temas y recursos). */
   async function limpiar() {
     const suyos = { endsWith: `@${dominio}` }
+    await prisma.intentoLogin.deleteMany({ where: { email: suyos } })
     await prisma.mensaje.deleteMany({ where: { OR: [{ de: { email: suyos } }, { para: { email: suyos } }] } })
     await prisma.reto.deleteMany({ where: { creadoPor: { email: suyos } } })
     await prisma.oferta.deleteMany({ where: { autor: { email: suyos } } })

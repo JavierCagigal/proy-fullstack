@@ -351,3 +351,12 @@ model UsoIA {
 
   @@index([usuarioId, creadoEn])
 }
+
+/// Login fallido (contra fuerza bruta): con demasiados seguidos para un email, se bloquea un rato.
+model IntentoLogin {
+  id       Int      @id @default(autoincrement())
+  email    String
+  creadoEn DateTime @default(now())
+
+  @@index([email, creadoEn])
+}
