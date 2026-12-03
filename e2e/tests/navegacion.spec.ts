@@ -3,8 +3,9 @@ import { entrar } from './helpers'
 
 test.beforeEach(({ page }) => entrar(page, 'lucia@dawhub.dev'))
 
-test('la home conecta con la API y la BD', async ({ page }) => {
-  await expect(page.getByText('API y BD conectadas')).toBeVisible()
+test('la web conecta con la API y la BD', async ({ page }) => {
+  // Por el mismo dominio que la web (el rewrite /api/* en producción, el proxy de Vite en local)
+  expect(await (await page.request.get('/api/health')).json()).toEqual({ api: true, db: true })
 })
 
 test('navegar es SPA: cambia la URL sin recargar la página', async ({ page }) => {

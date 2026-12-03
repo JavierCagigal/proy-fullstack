@@ -14,6 +14,7 @@ type Tema = { id: number; titulo: string; orden: number; recursos: Recurso[] }
 type Detalle = {
   id: number; nombre: string; curso: string; profesor: { nombre: string }; editable: boolean; temas: Tema[]
   herramientas: { id: number; nombre: string; url: string; descripcion: string | null; descarga: boolean }[]
+  avisos: { id: number; texto: string; creadoEn: string; autor: { id: number; nombre: string } }[]
 }
 
 const TIPOS: [Tipo, string][] = [['apunte', 'Apunte'], ['video', 'Vídeo'], ['enlace', 'Enlace'], ['proyecto', 'Proyecto']]
@@ -83,6 +84,7 @@ export async function asignaturaPage({ id }: Params) {
       }
       if (accion === 'borrar-tema') await api(`/temas/${bid}`, { method: 'DELETE' }).then(pintar)
       if (accion === 'borrar-recurso') await api(`/recursos/${bid}`, { method: 'DELETE' }).then(pintar)
+      if (accion === 'borrar-aviso') await api(`/avisos/${bid}`, { method: 'DELETE' }).then(pintar)
     } catch (err) {
       b.closest('section, header')?.querySelector('[data-error]')?.replaceChildren((err as Error).message)
     }
@@ -106,6 +108,8 @@ export async function asignaturaPage({ id }: Params) {
         recienPegado = `tema-${t.id}`
       } else if (tipo === 'renombrar-tema') {
         await api(`/temas/${form.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ titulo: f.get('titulo') }) })
+      } else if (tipo === 'aviso') {
+        await api(`/asignaturas/${id}/avisos`, { method: 'POST', body: JSON.stringify({ texto: f.get('texto') }) })
       } else if (tipo === 'recurso') {
         enviar.textContent = 'Guardando…'
         const r = await guardarRecurso(form, f, (texto) => (enviar.textContent = texto))
@@ -163,6 +167,40 @@ async function subirArchivo(recursoId: number, archivo: File) {
 
 // ── Vista ──────────────────────────────────────────────────────────────────
 
+/** Tablón de avisos: el profesor escribe para la clase; los alumnos leen. Los 3 últimos a la vista y el resto plegado. */
+function avisos(a: Detalle) {
+  if (!a.avisos.length && !a.editable) return ''
+  const aviso = (v: Detalle['avisos'][number]) => `
+    <li class="border-t border-line py-3.5 first:border-0">
+      <div class="flex items-center gap-2 text-sm text-muted">
+        <b class="font-semibold text-ink">${esc(v.autor.nombre)}</b><span aria-hidden="true">·</span><time datetime="${v.creadoEn}">${cuando(v.creadoEn)}</time>
+        ${a.editable ? `<button data-accion="borrar-aviso" data-id="${v.id}" data-confirmar="¿Borrar?" class="btn btn-texto ml-auto px-2 py-1 text-xs" aria-label="Borrar el aviso de ${esc(cuando(v.creadoEn))}">${icono('borrar', 'size-3.5')}</button>` : ''}
+      </div>
+      <div class="prosa mt-1">${markdown(v.texto)}</div>
+    </li>`
+  return `
+    <section id="avisos" class="panel p-6" aria-labelledby="titulo-avisos">
+      <h2 id="titulo-avisos" class="flex items-center gap-2 font-display text-xl font-extrabold">${icono('campana', 'size-5')}Avisos</h2>
+      ${a.editable ? `
+        <form data-form="aviso" class="mt-3 space-y-2">
+          <label class="sr-only" for="nuevo-aviso">Nuevo aviso para la clase</label>
+          <textarea id="nuevo-aviso" name="texto" required maxlength="1000" rows="2" class="campo" placeholder="Recordad que el examen es el día 22…"></textarea>
+          <div class="flex flex-wrap items-center gap-3">
+            <button class="btn btn-primario px-4 py-2 text-sm">Publicar aviso</button>
+            <span class="text-sm text-muted">Les llegará como notificación. Admite Markdown.</span>
+            <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden"></p>
+          </div>
+        </form>` : ''}
+      ${a.avisos.length ? `
+        <ul class="mt-3">${a.avisos.slice(0, 3).map(aviso).join('')}</ul>
+        ${a.avisos.length > 3 ? `
+          <details class="mt-1">
+            <summary class="cursor-pointer text-sm font-semibold text-muted hover:text-ink">Avisos anteriores (${a.avisos.length - 3})</summary>
+            <ul class="mt-1">${a.avisos.slice(3).map(aviso).join('')}</ul>
+          </details>` : ''}` : '<p class="mt-3 text-muted">Todavía no has publicado ningún aviso.</p>'}
+    </section>`
+}
+
 function vista(a: Detalle) {
   return `
     <div class="space-y-8">
@@ -189,6 +227,8 @@ function vista(a: Detalle) {
             <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-full"></p>
           </form>` : ''}
       </header>
+
+      ${avisos(a)}
 
       <div class="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside class="lg:sticky lg:top-10 lg:self-start">

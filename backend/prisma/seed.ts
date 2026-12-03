@@ -327,6 +327,35 @@ async function main() {
       : []))),
   })
 
+  // Avisos de los profesores en el tablón de cada asignatura: [asignatura, aviso, hace cuántas horas]
+  const diaLargo = (n: number) => new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' }).format(day(n))
+  const AVISOS: [string, string, number][] = [
+    ['Desarrollo Web en Entorno Cliente', `Recordad que el **Examen T2** es el ${diaLargo(3)}. Entra todo el tema 1: tipos, DOM y eventos.`, 2],
+    ['Desarrollo Web en Entorno Cliente', 'He subido las soluciones de los ejercicios del DOM. Repasadlas antes de empezar la práctica SPA.', 30],
+    ['Desarrollo Web en Entorno Servidor', 'Mañana traed el portátil con **Node 22** instalado: empezamos la API con Express.', 20],
+    ['Despliegue de Aplicaciones Web', 'Para la práctica de despliegue necesitáis una cuenta en Vercel. Creadla con vuestro GitHub antes de la próxima clase.', 50],
+    ['Programación', `El examen de programación orientada a objetos es el ${diaLargo(9)}. Haced los ejercicios del tema antes.`, 5],
+  ]
+  const conProfesor = await prisma.asignatura.findMany({ select: { id: true, nombre: true, profesorId: true } })
+  await prisma.aviso.createMany({
+    data: AVISOS.map(([nombre, texto, horas]) => {
+      const a = conProfesor.find((x) => x.nombre === nombre)!
+      return { asignaturaId: a.id, autorId: a.profesorId, texto, creadoEn: new Date(Date.now() - horas * 3_600_000) }
+    }),
+  })
+
+  // Para que la campana de la demo parezca real: lo del seed es "de hace tiempo" (fuera de los 30 días de las
+  // notificaciones) salvo unas pocas novedades. Los avisos ya van fechados arriba.
+  const antes = day(-40)
+  await prisma.recurso.updateMany({ data: { creadoEn: antes } })
+  await prisma.evaluacion.updateMany({ data: { creadoEn: antes } })
+  await prisma.reto.updateMany({ data: { creadoEn: antes } })
+  await prisma.herramienta.updateMany({ data: { creadoEn: antes } })
+  await prisma.recurso.updateMany({ where: { titulo: 'Qué pasa cuando escribes una URL' }, data: { creadoEn: day(-1) } })
+  await prisma.evaluacion.updateMany({ where: { titulo: 'Práctica SPA' }, data: { creadoEn: day(-3) } })
+  await prisma.reto.updateMany({ where: { titulo: 'Game jam de invierno' }, data: { creadoEn: day(-2) } })
+  await prisma.herramienta.updateMany({ where: { nombre: 'Ollama' }, data: { creadoEn: new Date(Date.now() - 6 * 3_600_000) } })
+
   // Dos solicitudes pendientes en 2º DAW, para enseñar cómo las acepta la tutora
   for (const nombre of ['Rubén', 'Lola']) {
     await prisma.usuario.create({ data: { nombre, email: `${slug(nombre)}@dawhub.dev`, rol: 'alumno', passwordHash, claseId: segundo.id } })

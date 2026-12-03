@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs'
 import { prisma } from '../src/db.js'
 
 // Orden por claves foráneas (Usuario ↔ Clase es un ciclo: claseId se pone al final con UPDATE)
-const TABLAS = ['Usuario', 'Clase', 'ClaseProfesor', 'Asignatura', 'Sesion', 'Tema', 'Recurso', 'Evaluacion', 'Nota', 'Reto', 'Equipo', 'EquipoMiembro', 'Voto', 'Propuesta', 'PropuestaInteres', 'Oferta', 'Herramienta']
+const TABLAS = ['Usuario', 'Clase', 'ClaseProfesor', 'Asignatura', 'Sesion', 'Tema', 'Recurso', 'Evaluacion', 'Nota', 'Reto', 'Equipo', 'EquipoMiembro', 'Voto', 'Propuesta', 'PropuestaInteres', 'Oferta', 'Herramienta', 'Aviso']
 const CON_ID = TABLAS.filter((t) => !['ClaseProfesor', 'Nota', 'EquipoMiembro', 'Voto', 'PropuestaInteres'].includes(t))
 
 const lit = (v: unknown): string => {

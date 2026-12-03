@@ -46,7 +46,7 @@ export function createRouter(routes: Routes, notFound: Page, outlet: HTMLElement
   }
 
   function navigate(path: string) {
-    if (path !== location.pathname + location.search) {
+    if (path !== location.pathname + location.search + location.hash) {
       history.pushState(null, '', path)
       window.scrollTo(0, 0)
     }
@@ -60,7 +60,7 @@ export function createRouter(routes: Routes, notFound: Page, outlet: HTMLElement
     if (a.hash && a.pathname === location.pathname) return // ancla en la misma página: que el navegador haga scroll
     if (a.pathname.startsWith('/api/')) return // descargas: las sirve el backend
     e.preventDefault()
-    navigate(a.pathname + a.search)
+    navigate(a.pathname + a.search + a.hash) // con el #ancla, para que la página pueda llevar a esa parte
   })
   window.addEventListener('popstate', render)
 
