@@ -21,9 +21,11 @@ const lit = (v: unknown): string => {
 const out: string[] = [
   '-- Plan B: datos de demo de Commit (seed) para pegar en el SQL Editor de Supabase.',
   '-- BORRA el contenido y los usuarios de demo (@dawhub.dev) y carga los de demo. Las cuentas reales se conservan.',
-  '-- Antes de pulsar Run, cambia TU-CONTRASEÑA-DE-DEMO (al final).',
+  '-- Los usuarios de demo conservan la contraseña que ya tenían (no hay que escribir ninguna).',
   'BEGIN;',
   '-- Cuentas reales: en qué clase estaban, para devolverlas a la clase nueva que se llame igual',
+  '-- Contraseñas actuales de los usuarios de demo, para dejárselas igual',
+  `CREATE TEMP TABLE claves_demo ON COMMIT DROP AS SELECT "email", "passwordHash" FROM "Usuario" WHERE "email" LIKE '%@dawhub.dev';`,
   `CREATE TEMP TABLE clase_de_reales ON COMMIT DROP AS SELECT u."id", c."nombre", u."aceptado" FROM "Usuario" u JOIN "Clase" c ON c."id" = u."claseId" WHERE u."email" NOT LIKE '%@dawhub.dev';`,
   `CREATE TEMP TABLE profesores_reales ON COMMIT DROP AS SELECT cp."profesorId", c."nombre" FROM "ClaseProfesor" cp JOIN "Clase" c ON c."id" = cp."claseId" JOIN "Usuario" u ON u."id" = cp."profesorId" WHERE u."email" NOT LIKE '%@dawhub.dev';`,
   // DELETE y no TRUNCATE: TRUNCATE … CASCADE vaciaría también "Usuario" (apunta a "Clase")
@@ -57,8 +59,9 @@ out.push(
 out.push('\n-- Los ids siguen después de los del seed')
 for (const t of CON_ID) out.push(`SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), (SELECT COALESCE(MAX("id"), 1) FROM "${t}"));`)
 out.push(
-  '\n-- Contraseña de todos los usuarios de demo (bcrypt, la misma que entiende el backend). CÁMBIALA:',
-  `UPDATE "Usuario" SET "passwordHash" = extensions.crypt('TU-CONTRASEÑA-DE-DEMO', extensions.gen_salt('bf', 10)) WHERE "passwordHash" = 'PENDIENTE';`,
+  '\n-- Cada usuario de demo recupera su contraseña; uno nuevo se queda sin contraseña (se le pone después con SEED_PASSWORD o el admin)',
+  `UPDATE "Usuario" u SET "passwordHash" = c."passwordHash" FROM claves_demo c WHERE u."email" = c."email" AND u."passwordHash" = 'PENDIENTE';`,
+  `UPDATE "Usuario" SET "passwordHash" = NULL WHERE "passwordHash" = 'PENDIENTE';`,
   'COMMIT;',
 )
 writeFileSync(process.argv[2] ?? 'seed-supabase.sql', out.join('\n') + '\n')
