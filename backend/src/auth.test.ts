@@ -105,3 +105,19 @@ describe('errores', () => {
     expect(r400.body.error).toBeTruthy()
   })
 })
+
+describe('límite de intentos de login', () => {
+  it('con 5 contraseñas mal seguidas, el 6.º intento se bloquea aunque la contraseña sea buena; al entrar bien, se reinicia', async () => {
+    const { u } = await conSesion('alumno')
+    const intento = (password: string) => request(app).post('/api/auth/login').send({ email: u.email, password })
+    for (let i = 0; i < 4; i++) await intento('mala').expect(401)
+    await intento(PASSWORD).expect(200) // entrar bien pone el contador a cero
+    for (let i = 0; i < 5; i++) await intento('mala').expect(401)
+    expect((await intento(PASSWORD).expect(429)).body.error).toContain('Demasiados intentos')
+    // También con emails que no existen (no se revela cuáles hay)
+    const nadie = email('nadie')
+    for (let i = 0; i < 5; i++) await request(app).post('/api/auth/login').send({ email: nadie, password: 'x' }).expect(401)
+    await request(app).post('/api/auth/login').send({ email: nadie, password: 'x' }).expect(429)
+    await prisma.intentoLogin.deleteMany({ where: { email: { in: [u.email, nadie] } } })
+  })
+})

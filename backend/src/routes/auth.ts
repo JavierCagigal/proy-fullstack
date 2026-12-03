@@ -31,13 +31,25 @@ authRouter.post('/auth/registro', async (req, res) => {
   res.status(201).json(usuario)
 })
 
+// Contra fuerza bruta: con 5 fallos seguidos para un email en 15 minutos, se bloquea hasta que pasen.
+// ponytail: limita por email (protege cada cuenta); probar una contraseña en muchas cuentas no lo frena: para eso, limitar también por IP.
+const MAX_FALLOS = 5
+const VENTANA = 15 * 60_000
+
 authRouter.post('/auth/login', async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase()
+  const fallos = await prisma.intentoLogin.count({ where: { email, creadoEn: { gte: new Date(Date.now() - VENTANA) } } })
+  if (fallos >= MAX_FALLOS) {
+    return void res.status(429).json({ error: 'Demasiados intentos fallidos. Espera 15 minutos y vuelve a probar.' })
+  }
   const u = await prisma.usuario.findUnique({ where: { email }, select: { ...usuarioPublico, passwordHash: true } })
   // Mismo mensaje si no existe o si la contraseña falla, para no revelar qué emails hay
   if (!u?.passwordHash || !(await compare(String(req.body?.password ?? ''), u.passwordHash))) {
+    await prisma.intentoLogin.create({ data: { email } })
+    await prisma.intentoLogin.deleteMany({ where: { creadoEn: { lt: new Date(Date.now() - 86_400_000) } } }) // limpieza de los de hace más de un día
     return void res.status(401).json({ error: 'Email o contraseña incorrectos' })
   }
+  await prisma.intentoLogin.deleteMany({ where: { email } }) // al entrar bien, el contador vuelve a cero
   const { passwordHash: _, ...usuario } = u
   iniciarSesion(res, usuario.id)
   res.json(usuario)

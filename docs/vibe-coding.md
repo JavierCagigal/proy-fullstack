@@ -318,3 +318,91 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Se avisó de que, sin Storage en producción, los archivos no funcionan: la API responde con un mensaje claro (503) en vez de un 500.
 
 **Qué hubo que corregir:** un E2E del admin se colgaba. Con «Mensajes», el menú del admin ya no cabía en 720 px de alto y «Usuarios» quedaba tapado por el pie. Ahora la lista del menú hace scroll.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Privacidad, cookies y derechos RGPD
+
+**Prompt (resumen):** "¿deberíamos añadir políticas de privacidad y cookies, o temas de compliance?" → "haz lo de privacidad".
+
+**Resultado:** página pública /privacidad (política y cookies), descarga de tus datos en JSON y borrado de tu cuenta desde el perfil. 46 tests de API y 23 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- **Sin banner de cookies**, y justificado: Commit solo usa cookies técnicas (sesión y el `state` del OAuth), exentas de consentimiento por el art. 22.2 de la LSSI. Se informa en la política con una tabla de cada cookie y cada valor de almacenamiento local.
+- Los derechos se pueden ejercer **solos**, sin pedírselo a nadie: acceso y portabilidad (JSON) y supresión. La IA aclaró que no es asesoramiento legal, y la política dice que, si un centro usara Commit, el responsable sería el centro.
+- El borrado no deja nada roto: quien tiene a su nombre cosas que usan otros (clases, asignaturas o retos) recibe un 409 con la explicación, y el último admin no se puede borrar. También se borran de Storage los archivos de sus conversaciones.
+
+**Qué hubo que corregir:** el título de la página salía diminuto, porque el estilo `prosa` no da formato a los `h1`. Y en un E2E, «Cookies» también encajaba con «Privacidad y cookies».
+
+---
+
+## 2026-12-06 · Javier · Claude Code · IA: «Pregúntale a los apuntes» (servidor + local)
+
+**Prompt (resumen):** "empieza con la IA A + B" (A: con nuestra clave en el servidor; B: con el Ollama local del alumno).
+
+**Resultado:** un panel en cada asignatura que responde usando solo los apuntes publicados, con dos modos, servidor (Claude) y local (Ollama). 48 tests de API y 2 E2E nuevos (Ollama simulado en el navegador).
+
+**Decisiones de la IA que conviene destacar:**
+- **Un solo contexto para los dos modos**: el backend arma las instrucciones y los apuntes publicados (`contexto()`). En modo servidor los manda a Claude; en modo local se los da al navegador, que habla directamente con `localhost:11434`. Así la regla «lo oculto nunca llega a la IA» está en un único sitio y tiene test.
+- Modo servidor con el SDK oficial, `claude-opus-5-5` a esfuerzo bajo, **caché de prompt** sobre los apuntes (son los mismos en cada pregunta de la asignatura) y fallback del servidor si el modelo rechaza la pregunta. Además, un límite de 20 preguntas al día por usuario, guardado en la BD porque en Vercel cada petición puede ir a una instancia distinta.
+- Sin la clave, el modo servidor aparece desactivado y la web sigue funcionando: la clave la pone el equipo en Vercel.
+- «Conectar tu ChatGPT o tu Claude» no es posible: no hay un login que deje a una web usar la suscripción del usuario. Por eso la opción local.
+- La política de privacidad se actualizó a la vez: Anthropic como encargado, solo en el modo servidor.
+
+**Qué hubo que corregir:** el formulario del panel de la IA está dentro de la página de la asignatura, y su envío también llegaba al manejador de los formularios de la página, que fallaba al buscar un `[data-error]`. Ahora ese manejador solo atiende formularios con `data-form`.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Calendario en el móvil (iCal)
+
+**Prompt (resumen):** "haz también la 1" (exportar el horario y el calendario al móvil).
+
+**Resultado:** un enlace de suscripción iCal por usuario, con exámenes, retos y el horario semanal, para Google Calendar, el iPhone u Outlook. 51 tests de API y 1 E2E nuevo.
+
+**Decisiones de la IA que conviene destacar:**
+- **Enlace con secreto** (como hacen Google y Outlook): las apps de calendario no mandan cookies. Se puede cambiar, y el viejo deja de funcionar.
+- **Sin librería**: iCalendar es texto con cuatro reglas (escapar `\ ; ,`, CRLF, plegar líneas a 75 octetos y la zona horaria). Va en `src/ical.ts`, con un test de cada regla, incluido el plegado con tildes (octetos, no caracteres).
+- **El horario como evento semanal** (`RRULE:FREQ=WEEKLY` con `TZID=Europe/Madrid`): una clase de las 08:30 sigue siendo a las 08:30 después del cambio de hora.
+- Se reutilizan las mismas reglas de «qué ve cada uno» que en el Calendario y el Horario.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Actividad de GitHub en los retos
+
+**Prompt (resumen):** "haz también la 2" (actividad de GitHub de cada equipo durante el hackathon).
+
+**Resultado:** bajo cada equipo con un repo de GitHub aparecen sus commits durante el reto, el último y los autores. 52 tests de API y 1 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Solo cuentan los commits **entre el inicio y el fin del reto** (`since`/`until` de la API de GitHub): es lo que interesa para juzgar un hackathon.
+- Sin token de GitHub (60 peticiones por hora por IP), con una caché de 10 minutos en memoria. Está marcado con `ponytail:` con su techo: si se queda corto, se añade un token.
+- Un repo privado o GitHub caído dan un aviso en la línea del equipo, nunca un error en la página.
+- El E2E usa GitHub de verdad (el repo de este proyecto) y acepta las dos salidas, actividad o aviso, para no fallar si GitHub no responde.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Pasar lista
+
+**Prompt (resumen):** "haz también la 3" (pasar lista con el horario).
+
+**Resultado:** página Pasar lista, accesible desde Horario y Hoy, y «Tu asistencia» para el alumno. 53 tests de API y 1 E2E nuevo.
+
+**Decisiones de la IA que conviene destacar:**
+- Solo se guardan las ausencias (falta, retraso o justificada). Si no hay fila, el alumno estuvo: la tabla no crece con cada alumno presente.
+- La clave es (hora de clase, alumno, día) y la fecha va como texto `AAAA-MM-DD`: un día de clase es un día del calendario, sin horas ni zonas.
+- La API valida que la fecha cae en el día de la semana de esa clase (un lunes para una clase de los lunes).
+- «Pasar lista» lleva a la última vez que tocó esa clase. Desde ahí se navega por semanas para corregir una pasada.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Límite de intentos de login
+
+**Prompt (resumen):** "haz también la 4" (limitar intentos de login contra fuerza bruta).
+
+**Resultado:** con 5 fallos en 15 minutos para un mismo email, el login da 429. 54 tests de API.
+
+**Decisiones de la IA que conviene destacar:**
+- El contador va en la BD (`IntentoLogin`) y no en memoria: en Vercel cada petición puede ir a una instancia distinta, y un contador en memoria no serviría.
+- Por email, también si no existe: el bloqueo no revela qué cuentas hay.
+- El techo está marcado con `ponytail:`: no frena a quien prueba una contraseña en muchas cuentas. Para eso habría que limitar también por IP.
+- La política de privacidad dice qué se guarda (email y hora del intento fallido) y cuánto tiempo (un día).

@@ -137,7 +137,7 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 
 **Opcional que hacemos seguro:** **login con GitHub (OAuth2)**. Rellena solo el `github_username` y el avatar del alumno.
 
-**Opcional sin decidir: funcionalidad con IA.** Requiere llamar a la API de un modelo (Gemini, OpenAI o Claude) con una clave propia; las de pago cobran por uso, y Gemini tiene capa gratuita. Ideas que encajan:
+**Opcional, hecho el 06/12: funcionalidad con IA** («Pregúntale a los apuntes», ver §12). Requiere llamar a la API de un modelo (Gemini, OpenAI o Claude) con una clave propia; las de pago cobran por uso, y Gemini tiene capa gratuita. Ideas que encajan:
 - "Pregúntale a los apuntes": un chat que responde usando los apuntes visibles de la asignatura (aprovecha nuestro ProyectoRAG).
 - Revisar propuestas de proyecto: sugiere tecnologías y alcance y detecta duplicados.
 - Moderación automática de ofertas.
@@ -186,12 +186,12 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 | Repo | Público, llamado `proy-fullstack` (como la carpeta local) | Lo permite el enunciado y facilita la revisión del profesor |
 | Ramas | `test` (por defecto, donde se integra todo) y `master` (lo que se presenta) | Se trabaja en ramas de funcionalidad con PR a `test`; antes de la exposición, `test` → `master` |
 | BD local | `prisma dev` en vez de Docker | El equipo no tiene Docker; Prisma trae un Postgres local con un comando |
-| IA | Pendiente (ver abajo) | Necesita la API de un proveedor; decidir si merece la pena |
+| IA | «Pregúntale a los apuntes» con dos modos: servidor (Claude, nuestra clave, 20 preguntas al día por usuario) y local (el Ollama del alumno, desde su navegador) (06/12) | El modo local es gratis y privado (nada sale del ordenador); el de servidor funciona para todos sin instalar nada |
 | Nombre | **Commit** (27/11) | Lo que hace un programador cada día y el compromiso que se pide al alumno |
 | Clases | Varias clases con código de invitación y aceptación del tutor (03/12). Desde el 05/12 solo las crea el admin, que asigna tutor y profesores | Antes, cualquiera que se registraba entraba en la única clase. Así un centro puede tener 1º y 2º DAW y nadie de fuera ve nada |
 | Diseño | Mundo "pegatinas del portátil": rail grafito, pegatinas troqueladas por asignatura, Bricolage Grotesque + Figtree | Elegido con la skill de diseño Impeccable entre 4 direcciones; ver `frontend/PRODUCT.md` y `frontend/.impeccable/surfaces/` |
 
-**Pendiente de decidir:** la funcionalidad con IA (§8).
+**Decidido (06/12):** la funcionalidad con IA (§8 y §12).
 
 **Aclaración sobre la IA (pregunta del equipo: "¿los alumnos tendrían que usar su propia IA?"):**
 - Si la integramos, **los alumnos no necesitan nada**: la plataforma llama al modelo con **nuestra** clave de API, guardada en el backend. El coste lo pone la plataforma (con la capa gratuita de Gemini, 0 € para una clase) y se limita el número de mensajes por usuario.
@@ -291,7 +291,37 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Las reglas de los archivos (tamaño, extensiones y nombre seguro) se movieron a `storage.ts` para compartirlas.
 - Arreglo: el menú del admin no cabía en pantallas de 720 px de alto y «Usuarios» quedaba tapado. Ahora la lista hace scroll y el pie se queda abajo.
 
+**Hecho (05/12): privacidad y cookies (RGPD y LSSI), rama `feat/privacidad`:**
+- Página pública **/privacidad**: qué datos se guardan y para qué, quién los ve, encargados (Supabase en la UE, Vercel y GitHub), conservación, derechos y seguridad. Enlazada desde el login, el registro y el menú.
+- **Cookies**: solo técnicas (`token` de sesión y `oauth_state` del login con GitHub) y dos valores de almacenamiento local de la interfaz. No hay analítica ni terceros, así que **no hace falta banner** (art. 22.2 LSSI), solo informar.
+- **Derechos en el perfil**: «Descargar mis datos» (`GET /api/me/datos`, un JSON con perfil, notas, mensajes, retos, propuestas, ofertas, skills y avisos) y «Borrar mi cuenta» (`DELETE /api/me`, en dos pasos). El borrado se lleva lo del usuario y los archivos de sus conversaciones. Quien tiene clases, asignaturas o retos a su nombre tiene que pasarlos antes a otro profesor, y el último admin no se puede borrar.
+- Storage ya funciona en producción: el bucket `recursos` se creó el 05/12.
+
+**Hecho (06/12): «Pregúntale a los apuntes», rama `feat/ia-apuntes`:**
+- En cada asignatura, un panel donde la IA contesta **solo con los apuntes publicados** (los ocultos nunca llegan a la IA) y cita en cuáles se basa.
+- **Modo servidor**: Claude (`claude-opus-5-5`, esfuerzo bajo) con la clave de la plataforma (`ANTHROPIC_API_KEY` en Vercel). Los apuntes van en el `system` con **caché de prompt**. Tiene el fallback del servidor si el modelo rechaza, y un límite de **20 preguntas al día** por usuario (tabla `UsoIA`). Sin la clave, este modo aparece desactivado.
+- **Modo local**: el navegador pide a Commit el contexto (`/ia/contexto`) y se lo pasa al **Ollama del alumno** (`localhost:11434`). La conversación no pasa por nuestro servidor. Si no lo encuentra, el panel explica cómo prepararlo (`OLLAMA_ORIGINS`).
+- La política de privacidad añade a Anthropic como encargado (solo en el modo servidor) y las claves `ia-modo` e `ia-modelo` del almacenamiento local.
+
+**Hecho (06/12): calendario en el móvil (iCal), rama `feat/calendario-ical`:**
+- «Añadir a tu calendario», en Calendario: un enlace privado de suscripción (`/api/calendario/<secreto>.ics`) con exámenes y entregas (con su %), retos y el **horario semanal** (repetido cada semana hasta el 30 de junio, en hora de Madrid). Sirve para Google Calendar, el iPhone u Outlook.
+- Las apps de calendario no mandan cookies: el secreto va en `Usuario.calendarioToken` y se puede cambiar, con lo que el anterior deja de valer.
+- iCal generado a mano (`src/ical.ts`, unas 60 líneas, con test): escapado, líneas plegadas a 75 octetos, CRLF y zona horaria de Madrid.
+
+**Hecho (06/12): actividad de GitHub en los retos, rama `feat/retos-github`:**
+- Bajo cada equipo con un repo público de GitHub: commits **durante el reto** (entre su inicio y su fin), el último (cuándo, qué y quién) y un enlace a los commits. `GET /api/retos/:id/actividad` consulta la API de GitHub sin token, con 10 minutos de caché en memoria. Un repo privado o un GitHub caído dan un aviso, no un error.
+- En el seed, el equipo «Los Commits» lleva el repo de este proyecto: en la demo se ve actividad real.
+
+**Hecho (06/12): pasar lista, rama `feat/asistencia`:**
+- Desde Horario o Hoy, «Pasar lista» en cada clase tuya: los alumnos de esa clase con **Presente / Falta / Retraso / Justificada**, que se guarda al pulsar, y navegación por semanas. Tabla `Falta` (sesión, alumno, fecha y tipo). Si no hay fila, el alumno estuvo.
+- La API comprueba que el día cae en el día de la semana de esa clase y que el alumno es de esa clase. Solo pasa lista el profesor de la asignatura (o el admin).
+- El alumno ve **«Tu asistencia»** en Horario: por asignatura, faltas, retrasos y justificadas, con los días.
+
+**Hecho (06/12): límite de intentos de login, rama `feat/limite-login`:**
+- Con 5 contraseñas incorrectas seguidas para un email en 15 minutos, el login responde 429 hasta que pasen, aunque la contraseña sea buena. Al entrar bien, el contador vuelve a cero.
+- Tabla `IntentoLogin` (email y fecha), que se limpia de lo que tiene más de un día. Cuenta igual para emails que no existen, para no revelar cuáles hay.
+
 **Siguiente:**
-1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
+1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
 4. Decidir si se hace la funcionalidad con IA (§8).

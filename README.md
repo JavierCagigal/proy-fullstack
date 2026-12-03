@@ -25,19 +25,22 @@ Los permisos se comprueban **siempre en el backend**. El rol se lee de la base d
 - **Hoy.** Tus clases de hoy, con la que está pasando ahora y la siguiente, y lo próximo: exámenes, entregas y el reto abierto.
 - **Notificaciones.** Una campana con lo nuevo que han añadido tus profesores: avisos, apuntes, exámenes, retos y herramientas.
 - **Avisos.** Cada asignatura tiene un tablón donde su profesor deja recordatorios y notas para la clase («el examen es el día 22»).
+- **Pregúntale a los apuntes (IA).** En cada asignatura, una IA contesta usando solo sus apuntes publicados: en el servidor (Claude) o **en tu propio ordenador** con Ollama, sin que nada salga de él.
 - **Mensajes privados.** Chat con cualquiera de tus clases, compañeros o profesores, con texto y archivos y la marca de leído.
 - **Horario.** El de tu clase (alumno) o el tuyo en todos tus grupos (profesor): hoy y la semana entera. No permite choques de horario.
+- **Pasar lista.** El profesor marca falta, retraso o justificada en cada hora de clase, y el alumno ve su asistencia por asignatura.
 - **Clases con código y QR.** Cada clase (1º DAW, 2º DAW…) la crea el admin, con su tutor y sus profesores, y tiene un código de 6 caracteres. Con el código, el alumno queda pendiente hasta que el tutor lo acepta. Con el QR (se proyecta a pantalla completa), entra directamente. Cada clase solo ve lo suyo.
 - **Asignaturas → temas → recursos.** Apuntes en Markdown, vídeos, enlaces, proyectos y archivos (PDF, ZIP, código…). Cada recurso está **visible**, **oculto** o **programado** para una fecha. El alumno solo ve lo publicado, y un archivo oculto no se puede descargar aunque se conozca su ruta.
-- **Calendario.** Exámenes, entregas y retos de todas tus asignaturas, en lista o en cuadrícula por meses.
+- **Calendario.** Exámenes, entregas y retos de todas tus asignaturas, en lista o en cuadrícula por meses. Con un enlace privado puedes **suscribirte desde Google Calendar o el iPhone** (horario incluido), y se actualiza solo.
 - **Notas.** Cada evaluación vale un % de la nota final. El alumno ve cuánto le aporta cada nota y su total («con el 30 % evaluado llevas 2,4 de 3 puntos»). El profesor tiene un cuaderno por asignatura donde la nota se guarda al salir de la casilla.
-- **Retos y hackathons.** El profesor publica el reto con fechas. Los alumnos forman equipos, entregan el repo y la demo, y votan al mejor equipo (nunca al suyo). Los votos se ven al cerrar el reto.
+- **Retos y hackathons.** El profesor publica el reto con fechas. Los alumnos forman equipos, entregan el repo y la demo, y votan al mejor equipo (nunca al suyo). Los votos se ven al cerrar el reto. Bajo cada equipo se ve su **actividad en GitHub durante el reto** (commits, el último y quién).
 - **La clase.** Cada persona tiene un perfil con su GitHub, su bio y «su portátil», con las pegatinas que ha ganado: asignaturas, retos en los que ha participado y tecnologías de sus propuestas.
 - **Propuestas de proyectos.** Un alumno propone una idea con sus tecnologías, los demás se apuntan y el profesor la aprueba o la descarta.
 - **Herramientas.** Los programas y webs que pide cada asignatura (VS Code, DBeaver, Ollama, la consola de AWS…), con su botón de descargar o abrir.
 - **Skills para agentes de IA.** Las de [skills.sh](https://skills.sh) por categoría, cada una con su comando `npx skills add …`.
 - **Ofertas de trabajo y prácticas.** Las propone cualquiera. Las de los alumnos esperan la aprobación de un profesor.
 - **Login con GitHub (OAuth2).** Además de email y contraseña. Rellena el usuario y la foto de GitHub.
+- **Privacidad (RGPD).** Política de privacidad y de cookies pública. Solo se usan cookies técnicas, así que no hay banner. Cada usuario puede **descargar sus datos** y **borrar su cuenta** desde su perfil.
 
 ### Cómo está hecho
 

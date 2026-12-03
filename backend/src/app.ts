@@ -4,6 +4,7 @@ import { cargarUsuario } from './auth.js'
 import { prisma } from './db.js'
 import { adminRouter } from './routes/admin.js'
 import { asignaturasRouter } from './routes/asignaturas.js'
+import { calendarioRouter } from './routes/calendario.js'
 import { avisosRouter } from './routes/avisos.js'
 import { authRouter } from './routes/auth.js'
 import { claseRouter } from './routes/clase.js'
@@ -13,7 +14,9 @@ import { evaluacionesRouter } from './routes/evaluaciones.js'
 import { githubRouter } from './routes/github.js'
 import { herramientasRouter } from './routes/herramientas.js'
 import { horarioRouter } from './routes/horario.js'
+import { iaRouter } from './routes/ia.js'
 import { mensajesRouter } from './routes/mensajes.js'
+import { privacidadRouter } from './routes/privacidad.js'
 import { panelRouter } from './routes/panel.js'
 import { retosRouter } from './routes/retos.js'
 
@@ -28,7 +31,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ api: true, db })
 })
 
-app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter, avisosRouter, mensajesRouter)
+app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter, avisosRouter, mensajesRouter, privacidadRouter, iaRouter, calendarioRouter)
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' })

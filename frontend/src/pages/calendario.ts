@@ -1,6 +1,6 @@
 import { api } from '../api'
 import { esc, html } from '../html'
-import { chip, cuando, fechaCorta, icono } from '../ui'
+import { chip, confirmado, cuando, fechaCorta, icono } from '../ui'
 
 type Evaluacion = { id: number; titulo: string; tipo: 'examen' | 'practica' | 'proyecto'; fecha: string; peso: number; asignatura: { id: number; nombre: string } }
 type Reto = { id: number; titulo: string; inicio: string; fin: string; estado: string }
@@ -31,19 +31,63 @@ export async function calendarioPage() {
   localStorage.setItem('calendario', vista)
   const enMes = vista === 'mes'
 
-  return html(`
+  const el = html(`
     <div class="space-y-8">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display text-4xl font-extrabold tracking-tight">Calendario</h1>
           <p class="mt-2 text-lg text-muted">Exámenes, entregas y retos de todas las asignaturas.</p>
         </div>
-        <nav aria-label="Vista del calendario" class="flex rounded-full border border-line bg-white p-1">
-          ${[['lista', 'Lista'], ['mes', 'Mes']].map(([v, l]) => `<a href="/calendario?vista=${v}" ${v === vista ? 'aria-current="page"' : ''} class="rounded-full px-4 py-1.5 font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">${l}</a>`).join('')}
-        </nav>
+        <div class="flex flex-wrap items-center gap-3">
+          <button data-suscribir class="btn btn-secundario" aria-expanded="false" aria-controls="suscribir">${icono('calendario', 'size-4')}Añadir a tu calendario</button>
+          <nav aria-label="Vista del calendario" class="flex rounded-full border border-line bg-white p-1">
+            ${[['lista', 'Lista'], ['mes', 'Mes']].map(([v, l]) => `<a href="/calendario?vista=${v}" ${v === vista ? 'aria-current="page"' : ''} class="rounded-full px-4 py-1.5 font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">${l}</a>`).join('')}
+          </nav>
+        </div>
       </header>
+      <section id="suscribir" hidden class="panel p-6" aria-labelledby="titulo-suscribir"></section>
       ${enMes ? vistaMes(items, q.get('mes')) : vistaLista(items.filter((i) => i.tipo !== 'inicio'))}
     </div>`)
+
+  // Suscripción (iCal): tus exámenes, retos y horario en Google Calendar o en el iPhone, y se actualizan solos
+  const panel = el.querySelector<HTMLElement>('#suscribir')!
+  const pintarSuscripcion = (token: string) => {
+    const url = `${location.origin}/api/calendario/${token}.ics`
+    const webcal = url.replace(/^https?:/, 'webcal:')
+    panel.innerHTML = `
+      <h2 id="titulo-suscribir" class="font-display text-xl font-extrabold">Tu calendario en el móvil o en Google</h2>
+      <p class="mt-1 text-muted">Suscríbete una vez y tus exámenes, entregas, retos y tu horario de clase aparecerán en tu app de calendario. Se actualizan solos.</p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a href="${webcal}" class="btn btn-primario">${icono('calendario', 'size-4')}Abrir en tu app de calendario</a>
+        <a href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener" class="btn btn-secundario">Añadir a Google Calendar</a>
+        <button data-copiar class="btn btn-secundario">Copiar enlace</button>
+      </div>
+      <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        <span>El enlace es privado: quien lo tenga ve tu calendario.</span>
+        <button data-cambiar data-confirmar="¿Seguro? El enlace actual dejará de funcionar" class="font-semibold text-ink underline">Cambiar enlace</button>
+        <span data-estado-suscribir role="status" class="font-semibold text-ok"></span>
+      </p>
+      <input data-url readonly value="${url}" aria-label="Enlace de tu calendario" class="campo mt-3 font-mono text-sm">`
+  }
+  el.addEventListener('click', async (e) => {
+    const t = e.target as Element
+    const abrir = t.closest<HTMLButtonElement>('[data-suscribir]')
+    if (abrir) {
+      panel.hidden = !panel.hidden
+      abrir.setAttribute('aria-expanded', String(!panel.hidden))
+      if (!panel.hidden && !panel.innerHTML) pintarSuscripcion((await api<{ token: string }>('/me/calendario')).token)
+    }
+    if (t.closest('[data-copiar]')) {
+      await navigator.clipboard.writeText(panel.querySelector<HTMLInputElement>('[data-url]')!.value)
+      panel.querySelector('[data-estado-suscribir]')!.textContent = 'Copiado'
+    }
+    const cambiar = t.closest<HTMLButtonElement>('[data-cambiar]')
+    if (cambiar && confirmado(cambiar)) {
+      pintarSuscripcion((await api<{ token: string }>('/me/calendario', { method: 'POST' })).token)
+      panel.querySelector('[data-estado-suscribir]')!.textContent = 'Enlace nuevo: el anterior ya no funciona'
+    }
+  })
+  return el
 }
 
 // ── Lista ──────────────────────────────────────────────────────────────────

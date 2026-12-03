@@ -39,6 +39,7 @@ function authPage(titulo: string, boton: string, endpoint: string, campos: strin
             <button class="btn btn-primario w-full py-3 text-base">${boton}</button>
           </form>
           <p class="mt-6 text-muted">${pie}</p>
+          <p class="mt-3 text-sm text-muted"><a href="/privacidad" class="underline hover:text-ink">Privacidad y cookies</a></p>
         </div>
       </section>
     </div>`)
@@ -53,6 +54,10 @@ function authPage(titulo: string, boton: string, endpoint: string, campos: strin
   }, () => {})
   if (new URLSearchParams(location.search).get('error') === 'github') {
     error.textContent = 'No se pudo entrar con GitHub. Inténtalo otra vez o entra con tu email.'
+  }
+  if (new URLSearchParams(location.search).get('cuenta') === 'borrada') {
+    error.className = 'min-h-5 text-sm font-medium text-ok'
+    error.textContent = 'Tu cuenta y tus datos se han borrado.'
   }
   const enviar = form.querySelector('button')!
   form.addEventListener('submit', async (e) => {
@@ -96,6 +101,7 @@ export const registroPage = () =>
       campo('Email', 'name="email" type="email" required autocomplete="email"') +
       campo('Contraseña', 'name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="pista"') +
       '<p id="pista" class="-mt-2 text-sm text-muted">Mínimo 8 caracteres.</p>' +
+      '<p class="text-sm text-muted">Al crear tu cuenta, tratamos tus datos como explica la <a href="/privacidad" class="font-semibold text-ink underline">política de privacidad</a>.</p>' +
       // Si viene del QR del tutor, no hace falta código: entra directamente en su clase
       (sessionStorage.getItem('invitacion')
         ? `<input type="hidden" name="invitacion" value="${esc(sessionStorage.getItem('invitacion')!)}"><p class="flex items-center gap-2 rounded-xl bg-white p-3.5 text-sm shadow-[0_1px_0_#d9dde3]">${icono('check', 'size-4 shrink-0')}Vienes del QR de tu tutor: entrarás directamente en su clase.</p>`
