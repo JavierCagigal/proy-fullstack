@@ -6,7 +6,9 @@ import { borrarArchivo } from './storage.js'
 import { usuariosDeTest } from './test-helpers.js'
 
 // Supabase Storage no se toca en los tests: devolvemos URLs falsas
-vi.mock('./storage.js', () => ({
+vi.mock('./storage.js', async (original) => ({
+  ...(await original<typeof import('./storage.js')>()),
+  hayStorage: () => true,
   urlDeSubida: vi.fn(async (path: string) => `https://storage.test/subir/${path}`),
   urlDeDescarga: vi.fn(async (path: string) => `https://storage.test/bajar/${path}`),
   borrarArchivo: vi.fn(async () => {}),

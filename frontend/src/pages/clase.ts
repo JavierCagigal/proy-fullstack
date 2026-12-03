@@ -162,6 +162,7 @@ function vista(p: Perfil, esMio: boolean) {
           <p class="mt-1.5 text-lg text-muted">${p.rol === 'profesor' ? 'Profesor' : 'Alumno'}${p.githubUsername ? ` · ${github(p.githubUsername)}` : ''}</p>
           ${p.bio ? `<p class="mt-3 max-w-prose text-lg">${esc(p.bio)}</p>` : esMio ? '<p class="mt-3 text-muted">Aún no has escrito tu bio.</p>' : ''}
         </div>
+        ${!esMio ? `<a href="/mensajes/${p.id}" class="btn btn-secundario">${icono('mensajes', 'size-4')}Enviar mensaje</a>` : ''}
         ${esMio ? `
           <div class="flex flex-wrap gap-2">
             ${usuario()!.githubId ? '' : `<a href="/api/auth/github" class="btn btn-secundario">${icono('github', 'size-4')}Conectar con GitHub</a>`}

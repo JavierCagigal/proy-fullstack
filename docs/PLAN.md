@@ -74,6 +74,7 @@ clase_profesores   clase_id, profesor_id   ← qué profesores dan clase en cada
 sesiones           id, asignatura_id, dia (1-5), inicio, fin ('08:30'), aula   ← el horario semanal
 avisos             id, asignatura_id, autor_id, texto (Markdown), creado_en   ← tablón de cada asignatura (solo escribe su profesor)
 (usuarios.notificaciones_vistas_en, evaluaciones.creado_en y retos.creado_en sirven para las notificaciones)
+mensajes           id, de_id, para_id, texto, archivo_path, archivo_nombre, archivo_bytes, creado_en, leido_en   ← privados, entre gente de la misma clase
 asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
@@ -282,6 +283,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - **Campana de notificaciones** arriba del menú, con un número de pendientes. Avisa de lo nuevo de los últimos 30 días en tus clases que han añadido otros: avisos, apuntes publicados (los programados cuentan desde que se publican), evaluaciones, retos y herramientas. No hay tabla de notificaciones: se calculan de lo que ya existe. Al abrir la campana todo pasa a visto (`notificacionesVistasEn`).
 - Fuera el indicador «API y BD conectadas» del menú, que no aporta nada al usuario (el E2E comprueba `/api/health` directamente).
 - Arreglo: el router perdía el `#ancla` al navegar dentro de la app (afectaba a «ir al recurso» desde Hoy y a «ir al aviso»).
+
+**Hecho (05/12): mensajes privados, rama `feat/mensajes`:**
+- **Mensajes** (`/mensajes`): chat privado con cualquiera de tus clases (alumnos aceptados y profesores; el admin, con todos). Admite texto y archivos, que se suben a Storage con URL firmada y solo descargan los dos de la conversación. Tiene marca de leído y un contador de no leídos en el menú. Desde el perfil de alguien hay un botón «Enviar mensaje».
+- Sin tiempo real: la conversación abierta se refresca cada 8 s mientras la pestaña está a la vista.
+- Si Storage no está configurado, adjuntar un archivo (en mensajes o en recursos) da un aviso claro (503) en vez de un error 500.
+- Las reglas de los archivos (tamaño, extensiones y nombre seguro) se movieron a `storage.ts` para compartirlas.
+- Arreglo: el menú del admin no cabía en pantallas de 720 px de alto y «Usuarios» quedaba tapado. Ahora la lista hace scroll y el pie se queda abajo.
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
