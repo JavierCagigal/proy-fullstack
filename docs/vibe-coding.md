@@ -350,3 +350,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - La política de privacidad se actualizó a la vez: Anthropic como encargado, solo en el modo servidor.
 
 **Qué hubo que corregir:** el formulario del panel de la IA está dentro de la página de la asignatura, y su envío también llegaba al manejador de los formularios de la página, que fallaba al buscar un `[data-error]`. Ahora ese manejador solo atiende formularios con `data-form`.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Calendario en el móvil (iCal)
+
+**Prompt (resumen):** "haz también la 1" (exportar el horario y el calendario al móvil).
+
+**Resultado:** un enlace de suscripción iCal por usuario, con exámenes, retos y el horario semanal, para Google Calendar, el iPhone u Outlook. 51 tests de API y 1 E2E nuevo.
+
+**Decisiones de la IA que conviene destacar:**
+- **Enlace con secreto** (como hacen Google y Outlook): las apps de calendario no mandan cookies. Se puede cambiar, y el viejo deja de funcionar.
+- **Sin librería**: iCalendar es texto con cuatro reglas (escapar `\ ; ,`, CRLF, plegar líneas a 75 octetos y la zona horaria). Va en `src/ical.ts`, con un test de cada regla, incluido el plegado con tildes (octetos, no caracteres).
+- **El horario como evento semanal** (`RRULE:FREQ=WEEKLY` con `TZID=Europe/Madrid`): una clase de las 08:30 sigue siendo a las 08:30 después del cambio de hora.
+- Se reutilizan las mismas reglas de «qué ve cada uno» que en el Calendario y el Horario.

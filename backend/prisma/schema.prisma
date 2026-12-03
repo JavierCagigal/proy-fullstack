@@ -59,6 +59,8 @@ model Usuario {
   aceptado       Boolean  @default(false)
   // Hasta cuándo ha visto las notificaciones (lo posterior cuenta como "nuevo")
   notificacionesVistasEn DateTime?
+  // Secreto del enlace de suscripción al calendario (iCal): las apps de calendario no mandan cookies
+  calendarioToken String? @unique
 
   tutorDe      Clase[]      @relation("Tutor")
   profesorEn   ClaseProfesor[]
