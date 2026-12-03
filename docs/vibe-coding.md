@@ -243,3 +243,13 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El calendario mensual reutiliza los datos que ya cargaba la página. La vista va en la URL (`?vista=mes&mes=2026-12`) y se recuerda en `localStorage`. En el móvil, una cuadrícula de 7 columnas con texto no se lee, así que solo marca los días con puntos y debajo pone la lista del mes.
 
 **Qué hubo que corregir:** el calendario hace dos peticiones a la vez y `prisma dev` (la BD local) cerraba la conexión. En lugar de quitar el paralelismo de la página, el backend usa una sola conexión cuando la BD está en `localhost`. Con eso desaparecieron también los `ConnectionClosed` que salían de vez en cuando en los tests.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · README: descripción y características
+
+**Prompt (resumen):** "haz el README sección 1".
+
+**Resultado:** la sección 1 del README explica qué es Commit, qué puede hacer cada rol, todas las funcionalidades, cómo está hecho (stack) y cómo probarlo con los datos de demo.
+
+**Decisiones de la IA que conviene destacar:** la sección se escribió para quien evalúa el proyecto. Cada funcionalidad cuenta lo que hace hoy el código (por ejemplo, las propuestas se aprueban o se descartan, pero no se convierten en reto) y no lo que decía el plan inicial. La contraseña de demo de producción no aparece, porque el repo es público.
