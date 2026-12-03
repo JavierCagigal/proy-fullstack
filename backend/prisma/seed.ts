@@ -95,7 +95,7 @@ async function main() {
           },
         ],
       },
-      evaluaciones: { create: [{ titulo: 'Examen T1', tipo: 'examen', fecha: day(-10) }, { titulo: 'Examen T2 · TypeScript y el DOM', tipo: 'examen', fecha: day(3) }, { titulo: 'Práctica SPA', tipo: 'practica', fecha: day(7) }] },
+      evaluaciones: { create: [{ titulo: 'Examen T1', tipo: 'examen', fecha: day(-10), peso: 30 }, { titulo: 'Examen T2 · TypeScript y el DOM', tipo: 'examen', fecha: day(3), peso: 30 }, { titulo: 'Práctica SPA', tipo: 'practica', fecha: day(7), peso: 40 }] },
     },
     include: { evaluaciones: true },
   })
@@ -104,7 +104,7 @@ async function main() {
     data: {
       nombre: 'Desarrollo Web en Entorno Servidor', curso: '2º DAW', claseId: segundo.id, profesorId: luis.id,
       temas: { create: [{ titulo: 'APIs REST con Express', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'Guía de Express', url: 'https://expressjs.com/es/', visible: true, autorId: luis.id }] } }] },
-      evaluaciones: { create: [{ titulo: 'Examen API REST', tipo: 'examen', fecha: day(14) }] },
+      evaluaciones: { create: [{ titulo: 'Examen API REST', tipo: 'examen', fecha: day(14), peso: 100 }] },
     },
   })
 
@@ -123,7 +123,7 @@ async function main() {
           ] } },
         ],
       },
-      evaluaciones: { create: [{ titulo: 'Proyecto · Despliegue en Vercel', tipo: 'proyecto', fecha: day(15) }] },
+      evaluaciones: { create: [{ titulo: 'Proyecto · Despliegue en Vercel', tipo: 'proyecto', fecha: day(15), peso: 100 }] },
     },
   })
 
@@ -240,7 +240,7 @@ async function main() {
       temas: { create: [{ titulo: 'Variables, bucles y funciones', orden: 1, recursos: { create: [
         { tipo: 'apunte', titulo: 'Tu primer programa', contenidoMd: '## Hola, mundo\n\nTodo programa empieza igual:\n\n```java\nSystem.out.println("Hola, mundo");\n```', visible: true, autorId: luis.id },
       ] } }] },
-      evaluaciones: { create: [{ titulo: 'Examen T1 · Fundamentos', tipo: 'examen', fecha: day(-12) }, { titulo: 'Examen T2 · Programación orientada a objetos', tipo: 'examen', fecha: day(9) }] },
+      evaluaciones: { create: [{ titulo: 'Examen T1 · Fundamentos', tipo: 'examen', fecha: day(-12), peso: 40 }, { titulo: 'Examen T2 · Programación orientada a objetos', tipo: 'examen', fecha: day(9), peso: 60 }] },
     },
     include: { evaluaciones: true },
   })
@@ -248,7 +248,7 @@ async function main() {
     data: {
       nombre: 'Bases de Datos', curso: '1º DAW', claseId: primero.id, profesorId: luis.id,
       temas: { create: [{ titulo: 'SQL desde cero', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'SQLBolt: SQL con ejercicios', url: 'https://sqlbolt.com/', visible: true, autorId: luis.id }] } }] },
-      evaluaciones: { create: [{ titulo: 'Práctica · Modelo entidad-relación', tipo: 'practica', fecha: day(5) }] },
+      evaluaciones: { create: [{ titulo: 'Práctica · Modelo entidad-relación', tipo: 'practica', fecha: day(5), peso: 100 }] },
     },
   })
   await prisma.asignatura.create({

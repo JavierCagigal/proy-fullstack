@@ -76,7 +76,8 @@ recursos           id, tema_id (null = skill/recurso general), tipo (apunte|vide
                    categoria (para skills: diseño|frontend|backend|calidad|flujo de trabajo|multimedia|herramientas), titulo, contenido_md, url,
                    archivo_path, archivo_nombre, archivo_bytes, visible (bool),
                    visible_desde (fecha, opcional), autor_id
-evaluaciones       id, asignatura_id, titulo, tipo (examen|practica|proyecto), fecha, peso
+evaluaciones       id, asignatura_id, titulo, tipo (examen|practica|proyecto), fecha,
+                   peso (% de la nota final; entre todas las de una asignatura, como mucho 100 %)
 notas              evaluacion_id + alumno_id (PK), nota, comentario
 retos              id, titulo, descripcion_md, inicio, fin, max_miembros, clase_id → clases, asignatura_id (null), creado_por
 equipos            id, reto_id, nombre, repo_url, demo_url, entregado_en
@@ -253,6 +254,12 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - No hay lector de QR dentro de la app: lo lee la cámara del móvil (iOS no tiene `BarcodeDetector`). El QR se dibuja con `uqr` (SVG, sin dependencias).
 - **Herramientas** (`/herramientas` y en cada asignatura): el profesor de la asignatura añade webs o programas para descargar (VS Code, DBeaver, Ollama, AWS…). La clase las ve agrupadas por asignatura. Seed con 15 herramientas reales.
 - Los profesores no pueden unirse a equipos de un reto (ya era así en la API y en la interfaz): organizan y ven los votos en todo momento.
+
+**Hecho (04/12): notas con porcentaje, rama `feat/notas-porcentaje`:**
+- El peso de cada evaluación es el **% de la nota final** (antes era un peso relativo, «×2»). La API lo pide al crear y no deja que una asignatura pase del 100 %.
+- El alumno ve, en cada evaluación, cuánto vale, su nota y **cuántos puntos le aporta** (nota × %), más un total y «con el 30 % evaluado llevas 0,9 de 3 puntos». Si todo está evaluado, pone «Nota final».
+- El profesor ve en el cuaderno cuánto ha repartido y cuánto le queda, y el formulario propone por defecto lo que falta.
+- No hay migración: es el mismo campo con otro significado. En producción se actualizaron los porcentajes con un `UPDATE` en el SQL Editor, sin volver a cargar el seed.
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
