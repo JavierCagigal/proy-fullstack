@@ -37,6 +37,12 @@ enum EstadoPropuesta {
   descartada
 }
 
+enum TipoFalta {
+  falta
+  retraso
+  justificada
+}
+
 enum TipoOferta {
   empleo
   practicas
@@ -74,6 +80,7 @@ model Usuario {
   interesEn    PropuestaInteres[]
   avisos       Aviso[]
   usosIA       UsoIA[]
+  faltas       Falta[]
   enviados     Mensaje[]          @relation("Enviados")
   recibidos    Mensaje[]          @relation("Recibidos")
   ofertas      Oferta[]
@@ -143,6 +150,21 @@ model Sesion {
   inicio       String // "08:30" (texto HH:MM: se ordena bien y no depende de la zona horaria)
   fin          String
   aula         String?
+
+  faltas Falta[]
+}
+
+/// Falta o retraso de un alumno en una hora de clase de un día concreto. Si no hay fila, estuvo.
+model Falta {
+  sesionId Int
+  sesion   Sesion    @relation(fields: [sesionId], references: [id], onDelete: Cascade)
+  alumnoId Int
+  alumno   Usuario   @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  fecha    String // "2026-12-07": el día de esa clase
+  tipo     TipoFalta
+  creadoEn DateTime  @default(now())
+
+  @@id([sesionId, alumnoId, fecha])
 }
 
 /// Enlaces útiles de una asignatura: webs (AWS, Figma…) o programas que descargar (VS Code, DBeaver, Ollama…).

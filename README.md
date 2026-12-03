@@ -28,6 +28,7 @@ Los permisos se comprueban **siempre en el backend**. El rol se lee de la base d
 - **Pregúntale a los apuntes (IA).** En cada asignatura, una IA contesta usando solo sus apuntes publicados: en el servidor (Claude) o **en tu propio ordenador** con Ollama, sin que nada salga de él.
 - **Mensajes privados.** Chat con cualquiera de tus clases, compañeros o profesores, con texto y archivos y la marca de leído.
 - **Horario.** El de tu clase (alumno) o el tuyo en todos tus grupos (profesor): hoy y la semana entera. No permite choques de horario.
+- **Pasar lista.** El profesor marca falta, retraso o justificada en cada hora de clase, y el alumno ve su asistencia por asignatura.
 - **Clases con código y QR.** Cada clase (1º DAW, 2º DAW…) la crea el admin, con su tutor y sus profesores, y tiene un código de 6 caracteres. Con el código, el alumno queda pendiente hasta que el tutor lo acepta. Con el QR (se proyecta a pantalla completa), entra directamente. Cada clase solo ve lo suyo.
 - **Asignaturas → temas → recursos.** Apuntes en Markdown, vídeos, enlaces, proyectos y archivos (PDF, ZIP, código…). Cada recurso está **visible**, **oculto** o **programado** para una fecha. El alumno solo ve lo publicado, y un archivo oculto no se puede descargar aunque se conozca su ruta.
 - **Calendario.** Exámenes, entregas y retos de todas tus asignaturas, en lista o en cuadrícula por meses. Con un enlace privado puedes **suscribirte desde Google Calendar o el iPhone** (horario incluido), y se actualiza solo.
