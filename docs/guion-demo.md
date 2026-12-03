@@ -72,7 +72,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 
 ## 4. Cierre (2 min)
 - **Tests**: unos 60 unitarios y de API (Vitest + Supertest) y 23 E2E (Playwright), en verde antes de cada merge.
-- **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Unos 40 PRs.
+- **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 30 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
 ## Preguntas que pueden caer
