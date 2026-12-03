@@ -20,14 +20,19 @@ Más en la [documentación oficial](https://www.typescriptlang.org/docs/).`
 const day = (n: number) => new Date(Date.now() + n * 86_400_000)
 
 async function main() {
-  // Vacía todo en orden inverso a las FK (las relaciones con cascade arrastran el resto)
+  // Las cuentas reales (las que no son @dawhub.dev, como quien entró con GitHub) se conservan con su rol.
+  // Se apunta en qué clase estaban para devolverlas a la clase nueva que se llame igual.
+  const DEMO = { email: { endsWith: '@dawhub.dev' } }
+  const reales = await prisma.usuario.findMany({ where: { NOT: DEMO, clase: { isNot: null } }, select: { id: true, aceptado: true, clase: { select: { nombre: true } } } })
+
+  // Vacía el contenido en orden inverso a las FK (las relaciones con cascade arrastran el resto) y los usuarios de demo
   await prisma.oferta.deleteMany()
   await prisma.propuesta.deleteMany()
   await prisma.reto.deleteMany()
   await prisma.asignatura.deleteMany()
   await prisma.recurso.deleteMany()
   await prisma.clase.deleteMany()
-  await prisma.usuario.deleteMany()
+  await prisma.usuario.deleteMany({ where: DEMO })
 
   const password = process.env.SEED_PASSWORD ?? 'dawhub123'
   const passwordHash = await hash(password, 10)
@@ -41,6 +46,10 @@ async function main() {
   // Dos clases, cada una con su tutor y su código para unirse. Ana da asignaturas en las dos.
   const segundo = await prisma.clase.create({ data: { nombre: '2º DAW 2026/27', codigo: 'DAW226', tutorId: ana.id } })
   const primero = await prisma.clase.create({ data: { nombre: '1º DAW 2026/27', codigo: 'DAW126', tutorId: luis.id } })
+  for (const r of reales) {
+    const nueva = [segundo, primero].find((c) => c.nombre === r.clase!.nombre)
+    if (nueva) await prisma.usuario.update({ where: { id: r.id }, data: { claseId: nueva.id, aceptado: r.aceptado } })
+  }
 
   // 2º DAW: 20 alumnos. Unos tienen GitHub puesto y otros no, como en una clase de verdad.
   const ALUMNOS: [string, string][] = [
@@ -305,6 +314,7 @@ async function main() {
     ],
   })
 
+  console.log(`Cuentas reales conservadas: ${await prisma.usuario.count({ where: { NOT: DEMO } })}`)
   console.log(`Seed OK. Usuarios: admin@dawhub.dev, ana@dawhub.dev (tutora de 2º), luis@dawhub.dev (tutor de 1º), lucia@ (2º), alba@ (1º)… (contraseña: ${process.env.SEED_PASSWORD ? 'la de SEED_PASSWORD' : password}). Códigos de clase: DAW226 (2º) y DAW126 (1º)`)
 }
 
