@@ -63,7 +63,12 @@ test('notas: la profe pone una nota en el cuaderno y la alumna la ve en las suya
 
   await entrar(page, 'lucia@dawhub.dev')
   await page.getByRole('link', { name: 'Notas', exact: true }).click()
-  await expect(page.getByRole('row', { name: /Práctica SPA/ }).getByText(valor.replace('.', ','))).toBeVisible()
+  const fila = page.getByRole('row', { name: /Práctica SPA/ })
+  await expect(fila.getByText(valor.replace('.', ','), { exact: true })).toBeVisible()
+  // Vale el 40 % de la nota final: un 7,3 aporta 2,92 puntos de 4
+  const puntos = (Math.round(Number(valor) * 40) / 100).toLocaleString('es', { maximumFractionDigits: 2 })
+  await expect(fila).toContainText('40 %')
+  await expect(fila).toContainText(`${puntos} de 4`)
   await salir(page)
 
   // Limpieza: la profe quita la nota

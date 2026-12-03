@@ -211,3 +211,19 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - La contraseña de demo no pasa por la IA: el SQL lleva un hueco y la cifra Supabase con `extensions.crypt` (bcrypt, el formato del backend).
 
 **Qué hubo que corregir:** un primer intento de poner un tiempo máximo de conexión en la URL no servía: `pg` ignora `connect_timeout` en la cadena de conexión, así que se quitó. La prueba del SQL partía mal las sentencias (un apunte tenía `;` y un salto de línea dentro), así que ahora cada sentencia va en una línea, con los saltos escapados (`E'…\n…'`).
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Notas con porcentaje
+
+**Prompt (resumen):** "en las notas, ¿el peso qué simboliza? Es mejor poner % y así los alumnos saben exactamente de dónde sale su nota final".
+
+**Resultado:** cada evaluación vale un % de la nota final. El alumno ve lo que vale, su nota, los puntos que le aporta y el total. El profesor ve cuánto ha repartido. 41 tests de API y 15 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- La IA explicó que el peso era **relativo** (un ×2 cuenta el doble que un ×1). Con porcentajes la media ponderada es la misma fórmula, así que solo cambiaron las reglas y la interfaz, y no hizo falta migración.
+- La regla «entre todas, como mucho 100 %» va en la API (al crear y al editar, sin contar la propia evaluación), no solo en el formulario.
+- Con la nota a medias, el número principal sigue siendo la media de lo evaluado, y debajo se explica: «con el 30 % evaluado llevas 0,9 de 3 puntos». Así un 3 en el primer examen no aparece como un 0,9 de nota.
+- Para producción se dio un `UPDATE` que pone los porcentajes en el SQL Editor, en lugar de recargar el seed, que borra todas las cuentas (le pasó a Javier con su cuenta de GitHub).
+
+**Qué hubo que corregir:** en una asignatura sin ninguna nota, el total ponía «0 de 10», que parece un cero de verdad. Ahora pone «—».
