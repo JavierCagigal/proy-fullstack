@@ -26,8 +26,16 @@ describe('evaluaciones y notas', () => {
     const a = await prisma.asignatura.create({ data: { nombre: 'Notas de test', curso: '2º DAW', profesorId: profe.u.id, claseId: (await clase()).id } })
 
     await ana.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'X', tipo: 'examen', fecha: dia(1) }).expect(403)
-    const ev = await profe.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'Examen T1', tipo: 'examen', fecha: dia(1), peso: 2 }).expect(201)
+    const ev = await profe.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'Examen T1', tipo: 'examen', fecha: dia(1), peso: 40 }).expect(201)
     const e = ev.body.id
+
+    // El peso es el % de la nota final: obligatorio, y entre todas no pasan del 100 %
+    const crear = (peso?: number) => profe.agent.post(`/api/asignaturas/${a.id}/evaluaciones`).send({ titulo: 'Práctica', tipo: 'practica', fecha: dia(2), peso })
+    await crear().expect(400)
+    expect((await crear(70).expect(400)).body.error).toContain('como mucho un 60 %')
+    const practica = (await crear(60).expect(201)).body.id
+    await profe.agent.patch(`/api/evaluaciones/${e}`).send({ peso: 50 }).expect(400)
+    await profe.agent.patch(`/api/evaluaciones/${practica}`).send({ peso: 50 }).expect(200) // se compara sin contarse a sí misma
 
     await otroProfe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 10 }).expect(403)
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 11 }).expect(400)

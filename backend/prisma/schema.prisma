@@ -149,7 +149,7 @@ model Evaluacion {
   titulo       String
   tipo         TipoEvaluacion
   fecha        DateTime
-  peso         Float          @default(1)
+  peso         Float          @default(1) // % de la nota final (la API lo pide siempre y no deja pasar del 100 %)
 
   notas Nota[]
 }

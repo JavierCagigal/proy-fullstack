@@ -7,12 +7,16 @@ type Tipo = 'examen' | 'practica' | 'proyecto'
 type Evaluacion = { id: number; titulo: string; tipo: Tipo; fecha: string; peso: number }
 const TIPO: Record<Tipo, string> = { examen: 'Examen', practica: 'Práctica', proyecto: 'Proyecto' }
 
-/** Media ponderada de las notas puestas (la misma regla que el backend). */
+/** Media de las notas puestas, cada una por su % (la misma regla que el backend). */
 function media(items: { nota: number | null; peso: number }[]) {
   const puestas = items.filter((i) => i.nota !== null)
   const pesos = puestas.reduce((s, i) => s + i.peso, 0)
   return pesos ? puestas.reduce((s, i) => s + i.nota! * i.peso, 0) / pesos : null
 }
+
+const pct = (n: number) => `${nota(n)} %`
+/** Lo que aporta una nota a la final: un 8 en algo que vale el 30 % son 2,4 puntos. */
+const aporta = (e: { nota: number | null; peso: number }) => (e.nota === null ? null : (e.nota * e.peso) / 100)
 
 export const notasPage = () => (usuario()!.rol === 'alumno' ? misNotas() : cuaderno())
 
@@ -26,30 +30,49 @@ async function misNotas() {
     <div class="space-y-8">
       <header>
         <h1 class="font-display text-4xl font-extrabold tracking-tight">Mis notas</h1>
-        <p class="mt-2 text-lg text-muted">Solo tú ves estas notas. La media pondera cada evaluación por su peso.</p>
+        <p class="mt-2 text-lg text-muted">Solo tú ves estas notas. Cada evaluación vale un % de la nota final: un 8 en algo que vale el 30 % te aporta 2,4 puntos.</p>
       </header>
-      ${asignaturas.length ? asignaturas.map((a) => `
+      ${asignaturas.length ? asignaturas.map((a) => {
+        const evaluado = a.evaluaciones.filter((e) => e.nota !== null).reduce((s, e) => s + e.peso, 0)
+        const puntos = a.evaluaciones.reduce((s, e) => s + (aporta(e) ?? 0), 0)
+        const vale = a.evaluaciones.reduce((s, e) => s + e.peso, 0)
+        const completa = evaluado >= 99.99
+        return `
         <section class="panel p-6" aria-labelledby="asig-${a.id}">
           <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
             ${pegatina(a)}
             <h2 id="asig-${a.id}" class="min-w-0 flex-1 font-display text-xl font-extrabold">${esc(a.nombre)}</h2>
-            <p class="text-muted">Media <b class="tabular ml-1 font-display text-2xl font-extrabold text-ink">${a.media === null ? '—' : nota(a.media)}</b></p>
+            <div class="text-right">
+              <p class="text-muted">${completa ? 'Nota final' : 'Media'} <b class="tabular ml-1 font-display text-2xl font-extrabold text-ink">${a.media === null ? '—' : nota(a.media)}</b></p>
+              ${a.media !== null && !completa ? `<p class="text-sm text-muted">Con el ${pct(evaluado)} evaluado llevas ${nota(Math.round(puntos * 100) / 100)} de ${nota(evaluado / 10)} puntos</p>` : ''}
+            </div>
           </div>
           <div class="mt-4 overflow-x-auto">
             <table class="w-full text-left">
-              <thead class="text-sm text-muted"><tr><th class="py-2 pr-4 font-semibold">Evaluación</th><th class="py-2 pr-4 font-semibold">Fecha</th><th class="py-2 pr-4 font-semibold">Peso</th><th class="py-2 text-right font-semibold">Nota</th></tr></thead>
+              <thead class="text-sm text-muted"><tr><th class="py-2 pr-4 font-semibold">Evaluación</th><th class="py-2 pr-4 font-semibold">Fecha</th><th class="py-2 pr-4 text-right font-semibold">Vale</th><th class="py-2 pr-4 text-right font-semibold">Nota</th><th class="py-2 text-right font-semibold">Aporta</th></tr></thead>
               <tbody>
                 ${a.evaluaciones.map((e) => `
                   <tr class="border-t border-line align-top">
                     <td class="py-3 pr-4"><span class="font-semibold">${esc(e.titulo)}</span> <span class="text-muted">· ${TIPO[e.tipo]}</span>${e.comentario ? `<p class="mt-1 text-sm text-muted">«${esc(e.comentario)}»</p>` : ''}</td>
                     <td class="whitespace-nowrap py-3 pr-4 text-muted">${fechaCorta(e.fecha)}</td>
-                    <td class="tabular py-3 pr-4 text-muted">×${nota(e.peso)}</td>
-                    <td class="tabular py-3 text-right font-display text-lg font-extrabold ${e.nota !== null && e.nota < 5 ? 'text-danger' : ''}">${e.nota === null ? '<span class="font-sans text-sm font-medium text-muted">Sin nota</span>' : nota(e.nota)}</td>
+                    <td class="tabular whitespace-nowrap py-3 pr-4 text-right text-muted">${pct(e.peso)}</td>
+                    <td class="tabular py-3 pr-4 text-right font-display text-lg font-extrabold ${e.nota !== null && e.nota < 5 ? 'text-danger' : ''}">${e.nota === null ? '<span class="font-sans text-sm font-medium text-muted">Sin nota</span>' : nota(e.nota)}</td>
+                    <td class="tabular whitespace-nowrap py-3 text-right font-semibold">${aporta(e) === null ? '<span class="font-normal text-muted">—</span>' : `${nota(Math.round(aporta(e)! * 100) / 100)} <span class="font-normal text-muted">de ${nota(e.peso / 10)}</span>`}</td>
                   </tr>`).join('')}
               </tbody>
+              <tfoot class="border-t-2 border-ink">
+                <tr>
+                  <th scope="row" colspan="2" class="py-3 pr-4 font-semibold">Total</th>
+                  <td class="tabular py-3 pr-4 text-right font-semibold ${Math.abs(vale - 100) > 0.01 ? 'text-muted' : ''}">${pct(vale)}</td>
+                  <td></td>
+                  <td class="tabular whitespace-nowrap py-3 text-right font-display text-lg font-extrabold">${evaluado ? `${nota(Math.round(puntos * 100) / 100)} <span class="font-sans text-sm font-normal text-muted">de 10</span>` : '<span class="font-sans text-sm font-medium text-muted">—</span>'}</td>
+                </tr>
+              </tfoot>
             </table>
           </div>
-        </section>`).join('') : '<p class="panel p-6 text-muted">Aún no hay evaluaciones en tus asignaturas.</p>'}
+          ${Math.abs(vale - 100) > 0.01 ? `<p class="mt-3 text-sm text-muted">Tu profesor aún no ha repartido el ${pct(100 - vale)} restante de la nota.</p>` : ''}
+        </section>`
+      }).join('') : '<p class="panel p-6 text-muted">Aún no hay evaluaciones en tus asignaturas.</p>'}
     </div>`)
 }
 
@@ -81,7 +104,7 @@ async function cuaderno() {
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display text-4xl font-extrabold tracking-tight">Notas</h1>
-          <p class="mt-2 text-lg text-muted">Escribe la nota y sal de la casilla: se guarda sola.</p>
+          <p class="mt-2 text-lg text-muted">Escribe la nota y sal de la casilla: se guarda sola. Cada evaluación vale un % de la nota final.</p>
         </div>
         <label class="font-semibold">Asignatura
           <select data-asignatura class="campo w-72 max-w-full">${mias.map((a) => `<option value="${a.id}" ${a.id === actual ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select>
@@ -94,6 +117,7 @@ async function cuaderno() {
           <h2 id="titulo-cuaderno" class="font-display text-xl font-extrabold">${esc(c.asignatura.nombre)}</h2>
           <p data-estado role="status" class="ml-auto text-sm font-medium text-muted"></p>
         </div>
+        <p class="mt-2 text-sm ${Math.abs(repartido(c) - 100) > 0.01 ? 'font-medium text-ink' : 'text-muted'}">Has repartido el ${pct(repartido(c))} de la nota${repartido(c) < 99.99 ? `: queda un ${pct(100 - repartido(c))} por asignar` : '.'}</p>
         ${c.evaluaciones.length ? `
           <div class="mt-4 overflow-x-auto">
             <table class="w-full text-left">
@@ -103,7 +127,7 @@ async function cuaderno() {
                   ${c.evaluaciones.map((e) => `
                     <th class="min-w-28 px-2 py-2 font-semibold">
                       <span class="block">${esc(e.titulo)}</span>
-                      <span class="block font-normal text-muted">${fechaCorta(e.fecha)} · ×${nota(e.peso)}</span>
+                      <span class="block font-normal text-muted">${fechaCorta(e.fecha)} · ${pct(e.peso)}</span>
                       <button data-borrar-eval="${e.id}" data-confirmar="¿Borrar?" class="btn btn-texto -ml-2 mt-1 px-2 py-1 text-xs" aria-label="Borrar la evaluación ${esc(e.titulo)} y sus notas">${icono('borrar', 'size-3.5')}</button>
                     </th>`).join('')}
                   <th class="py-2 pl-2 text-right font-semibold text-muted">Media</th>
@@ -127,13 +151,14 @@ async function cuaderno() {
         <label class="block font-semibold">Título<input name="titulo" required class="campo" placeholder="Examen T3"></label>
         <label class="block font-semibold">Tipo<select name="tipo" class="campo">${Object.entries(TIPO).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
         <label class="block font-semibold">Fecha<input name="fecha" type="datetime-local" required value="${fechaLocal(new Date(Date.now() + 7 * 86_400_000)).slice(0, 11)}09:00" class="campo"></label>
-        <label class="block font-semibold">Peso<input name="peso" type="number" min="0.1" max="100" step="0.1" value="1" class="campo tabular"></label>
+        <label class="block font-semibold">Vale (%)<input name="peso" type="number" required min="0.1" max="${Math.max(0.1, 100 - repartido(c))}" step="0.1" value="${100 - repartido(c) > 0 ? nota(100 - repartido(c)).replace(',', '.') : ''}" class="campo tabular"></label>
         <button class="btn btn-primario">${icono('mas', 'size-4')}Añadir</button>
         <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-full"></p>
       </form>`
     datos = c
   }
   let datos: Cuaderno
+  const repartido = (c: Cuaderno) => Math.round(c.evaluaciones.reduce((s, e) => s + e.peso, 0) * 100) / 100
   const fmtMedia = (c: Cuaderno, alumnoId: number) => {
     const m = media(c.evaluaciones.map((e) => ({ peso: e.peso, nota: c.notas.find((n) => n.evaluacionId === e.id && n.alumnoId === alumnoId)?.nota ?? null })))
     return m === null ? '<span class="font-sans text-sm font-medium text-muted">—</span>' : nota(Math.round(m * 100) / 100)

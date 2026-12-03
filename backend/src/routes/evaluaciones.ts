@@ -13,7 +13,10 @@ evaluacionesRouter.use(['/evaluaciones', '/notas'], requireRol())
 
 const evaluacionPublica = { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { id: true, nombre: true } } } as const
 
-/** Media ponderada de las notas puestas (null si aún no hay ninguna). */
+/**
+ * Media de las notas puestas, cada una por lo que vale (peso = % de la nota final). Con todo evaluado es la nota final;
+ * antes, es la nota que llevas en lo evaluado. null si aún no hay ninguna.
+ */
 export function media(items: { nota: number | null; peso: number }[]) {
   const puestas = items.filter((i) => i.nota !== null)
   const pesos = puestas.reduce((s, i) => s + i.peso, 0)
@@ -35,9 +38,10 @@ function datosEvaluacion(body: any, crear: boolean) {
     if (!f) return 'Pon una fecha válida'
     data.fecha = f
   }
-  if (body?.peso !== undefined && body.peso !== '') {
-    const peso = Number(body.peso)
-    if (!(peso > 0 && peso <= 100)) return 'El peso tiene que estar entre 0 y 100'
+  // peso = cuánto vale sobre la nota final, en %
+  if (crear || (body?.peso !== undefined && body.peso !== '')) {
+    const peso = Number(body?.peso)
+    if (!(peso > 0 && peso <= 100)) return 'Pon cuánto vale sobre la nota final: entre 1 y 100 %'
     data.peso = peso
   }
   return data
@@ -64,6 +68,14 @@ function comprobar<T>(res: Response, item: T | null, permitido: boolean | null, 
   return item
 }
 
+/** Si la evaluación cabe en lo que queda por repartir de la nota (100 %), null; si no, el mensaje de error. */
+async function cabe(asignaturaId: number, peso: number | undefined, sinContar?: number) {
+  if (peso === undefined) return null
+  const { _sum } = await prisma.evaluacion.aggregate({ where: { asignaturaId, id: { not: sinContar } }, _sum: { peso: true } })
+  const repartido = _sum.peso ?? 0
+  return repartido + peso > 100.001 ? `Ya has repartido el ${repartido} % de la nota: esta evaluación puede valer como mucho un ${Math.max(0, 100 - repartido)} %` : null
+}
+
 // ── Calendario ─────────────────────────────────────────────────────────────
 
 evaluacionesRouter.get('/evaluaciones', async (req, res) => {
@@ -75,6 +87,8 @@ evaluacionesRouter.post('/asignaturas/:id/evaluaciones', requireRol(), async (re
   if (!a) return
   const data = datosEvaluacion(req.body, true)
   if (typeof data === 'string') return void res.status(400).json({ error: data })
+  const noCabe = await cabe(a.id, data.peso)
+  if (noCabe) return void res.status(400).json({ error: noCabe })
   res.status(201).json(await prisma.evaluacion.create({ data: { ...(data as Required<typeof data>), asignaturaId: a.id }, select: evaluacionPublica }))
 })
 
@@ -83,6 +97,8 @@ evaluacionesRouter.patch('/evaluaciones/:id', async (req, res) => {
   if (!e) return
   const data = datosEvaluacion(req.body, false)
   if (typeof data === 'string') return void res.status(400).json({ error: data })
+  const noCabe = await cabe(e.asignaturaId, data.peso, e.id)
+  if (noCabe) return void res.status(400).json({ error: noCabe })
   res.json(await prisma.evaluacion.update({ where: { id: e.id }, data, select: evaluacionPublica }))
 })
 
