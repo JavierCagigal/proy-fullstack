@@ -64,6 +64,8 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
     }),
     prisma.usuario.findUnique({ where: { id: u.id }, select: { notificacionesVistasEn: true } }),
   ])
+  // Los mensajes privados sin leer van aparte (los marca la pestaña Mensajes, no la campana)
+  const mensajesSinLeer = await prisma.mensaje.count({ where: { paraId: u.id, leidoEn: null } })
 
   const items: Notificacion[] = [
     ...avisos.map((a) => ({ tipo: 'aviso' as const, titulo: `${a.autor.nombre} en ${a.asignatura.nombre}`, texto: a.texto, fecha: a.creadoEn, href: `/asignaturas/${a.asignatura.id}#avisos` })),
@@ -77,7 +79,7 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
   ].sort((a, b) => b.fecha.getTime() - a.fecha.getTime()).slice(0, 20)
 
   const vistas = yo?.notificacionesVistasEn ?? new Date(0)
-  res.json({ noLeidas: items.filter((i) => i.fecha > vistas).length, vistasEn: yo?.notificacionesVistasEn ?? null, items })
+  res.json({ noLeidas: items.filter((i) => i.fecha > vistas).length, vistasEn: yo?.notificacionesVistasEn ?? null, items, mensajesSinLeer })
 })
 
 /** Al abrir la campana: todo lo de hasta ahora pasa a visto. */

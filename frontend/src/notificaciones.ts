@@ -5,7 +5,7 @@ import { esc, html } from './html'
 import { cuando, fechaCorta, icono, type Icono } from './ui'
 
 type Notificacion = { tipo: 'aviso' | 'recurso' | 'evaluacion' | 'reto' | 'herramienta'; titulo: string; texto: string; fecha: string; href: string; cuando?: string }
-type Datos = { noLeidas: number; vistasEn: string | null; items: Notificacion[] }
+type Datos = { noLeidas: number; vistasEn: string | null; items: Notificacion[]; mensajesSinLeer: number }
 
 const ICONO: Record<Notificacion['tipo'], Icono> = { aviso: 'campana', recurso: 'apunte', evaluacion: 'calendario', reto: 'retos', herramienta: 'herramientas' }
 
@@ -33,6 +33,13 @@ export async function actualizarNotificaciones() {
 }
 
 function pintarNumero() {
+  // Mensajes sin leer: en su enlace del menú
+  const m = datos?.mensajesSinLeer ?? 0
+  for (const b of document.querySelectorAll<HTMLElement>('[data-sin-leer]')) {
+    b.hidden = !m
+    b.textContent = m > 9 ? '9+' : String(m)
+    b.closest('a')!.title = m ? `${m} sin leer` : ''
+  }
   const n = datos?.noLeidas ?? 0
   for (const b of document.querySelectorAll<HTMLElement>('[data-campana]')) {
     const badge = b.querySelector<HTMLElement>('[data-badge]')!

@@ -71,6 +71,8 @@ model Usuario {
   propuestas   Propuesta[]
   interesEn    PropuestaInteres[]
   avisos       Aviso[]
+  enviados     Mensaje[]          @relation("Enviados")
+  recibidos    Mensaje[]          @relation("Recibidos")
   ofertas      Oferta[]
 }
 
@@ -295,4 +297,22 @@ model Oferta {
   autor     Usuario    @relation(fields: [autorId], references: [id], onDelete: Cascade)
   aprobada  Boolean    @default(false)
   creadoEn  DateTime   @default(now())
+}
+
+/// Mensaje privado entre dos personas que comparten clase: texto, un archivo o las dos cosas.
+model Mensaje {
+  id            Int       @id @default(autoincrement())
+  deId          Int
+  de            Usuario   @relation("Enviados", fields: [deId], references: [id], onDelete: Cascade)
+  paraId        Int
+  para          Usuario   @relation("Recibidos", fields: [paraId], references: [id], onDelete: Cascade)
+  texto         String?
+  archivoPath   String? // ruta en Supabase Storage; el archivo NO va en la BD
+  archivoNombre String?
+  archivoBytes  Int?
+  creadoEn      DateTime  @default(now())
+  leidoEn       DateTime?
+
+  @@index([deId, paraId])
+  @@index([paraId, leidoEn])
 }

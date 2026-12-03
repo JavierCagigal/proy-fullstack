@@ -301,3 +301,20 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Qué hubo que corregir:**
 - El E2E destapó un fallo antiguo del router: al navegar perdía el `#ancla`, y «ir al aviso» o «ir al recurso» no llevaban a su sitio. Ahora tiene un test, que falla con la versión antigua.
 - El texto del aviso salía en la notificación con el Markdown en bruto (`**Examen**`): ahora va limpio (`sinMarkdown`, con test).
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Mensajes privados
+
+**Prompt (resumen):** "pon que puedas crear un chat privado con cualquiera de tu clase, profesor o alumno, y le puedas pasar archivos o texto".
+
+**Resultado:** página Mensajes con conversaciones, texto y archivos, marca de leído, contador en el menú y botón «Enviar mensaje» en cada perfil. 44 tests de API y 21 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Una sola tabla `Mensaje` (de, para), sin tabla de conversaciones: una conversación es el par de personas. Es lo más simple para chats de dos.
+- «De tu clase» se comprueba en la API con las mismas reglas que el resto (`misClases`): alumnos aceptados y profesores asignados. A alguien de otra clase no se le puede escribir ni ver su conversación.
+- Los archivos van como los de los recursos: URL firmada, el navegador sube directo a Supabase y la descarga solo la ven los dos de la conversación.
+- Sin WebSockets: la conversación abierta se refresca cada 8 s y solo si la pestaña está a la vista. Es suficiente para una clase y no necesita más servidor.
+- Se avisó de que, sin Storage en producción, los archivos no funcionan: la API responde con un mensaje claro (503) en vez de un 500.
+
+**Qué hubo que corregir:** un E2E del admin se colgaba. Con «Mensajes», el menú del admin ya no cabía en 720 px de alto y «Usuarios» quedaba tapado por el pie. Ahora la lista del menú hace scroll.

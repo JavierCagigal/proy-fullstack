@@ -1,10 +1,9 @@
 // Bloque B: asignaturas → temas → recursos, con visibilidad y archivos (docs/PLAN.md §2 y §3).
-import { randomUUID } from 'node:crypto'
 import { Router, type Request, type Response } from 'express'
 import { requireRol, type UsuarioSesion } from '../auth.js'
 import { prisma } from '../db.js'
 import type { Prisma } from '../generated/prisma/client.js'
-import { borrarArchivo, urlDeDescarga, urlDeSubida } from '../storage.js'
+import { archivoNoValido, borrarArchivo, hayStorage, rutaArchivo, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esUrl, idDe, texto } from '../validar.js'
 import { asignarProfesor, daClaseEn, enClases, misClases, veo } from './clases.js'
 
@@ -213,20 +212,17 @@ asignaturasRouter.delete('/recursos/:id', async (req, res) => {
 
 // ── Archivos ───────────────────────────────────────────────────────────────
 
-const MAX_BYTES = 20 * 1024 * 1024
-// PDF, imágenes, ZIP y código. Sin SVG ni HTML ejecutable fuera de un ZIP.
-const EXTENSIONES = /\.(pdf|png|jpe?g|gif|webp|zip|txt|md|json|ts|js|css|html|java|py|sql|php|c|cpp|cs|kt|xml|ya?ml)$/i
-
 /** Paso 1 de la subida: el back valida y devuelve una URL firmada; el navegador sube el archivo directamente a Supabase. */
 asignaturasRouter.post('/recursos/:id/archivo', async (req, res) => {
   const r = await recursoEditable(req, res)
   if (!r) return
   const nombre = texto(req.body?.nombre).slice(-120)
   const bytes = Number(req.body?.bytes)
-  if (!EXTENSIONES.test(nombre)) return void res.status(400).json({ error: 'Solo se aceptan PDF, imágenes, ZIP y archivos de código' })
-  if (!(bytes > 0 && bytes <= MAX_BYTES)) return void res.status(400).json({ error: 'El archivo tiene que pesar menos de 20 MB' })
+  const noValido = archivoNoValido(nombre, bytes)
+  if (noValido) return void res.status(400).json({ error: noValido })
+  if (!hayStorage()) return void res.status(503).json({ error: 'Los archivos todavía no están activados en el servidor' })
 
-  const path = `${r.id}/${randomUUID()}-${nombre.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w.-]/g, '_')}`
+  const path = rutaArchivo(String(r.id), nombre)
   const uploadUrl = await urlDeSubida(path)
   // ponytail: la ruta se guarda antes de que termine la subida; si el navegador falla, la descarga dará 404 hasta que se vuelva a subir.
   await prisma.recurso.update({ where: { id: r.id }, data: { archivoPath: path, archivoNombre: nombre, archivoBytes: bytes } })
