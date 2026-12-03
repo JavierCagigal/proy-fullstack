@@ -15,6 +15,7 @@ import { herramientasPage } from './pages/herramientas'
 import { homePage } from './pages/home'
 import { horarioPage } from './pages/horario'
 import { notFoundPage } from './pages/not-found'
+import { mensajesPage } from './pages/mensajes'
 import { notasPage } from './pages/notas'
 import { retoPage, retosPage } from './pages/retos'
 import { unirsePage } from './pages/unirse'
@@ -40,6 +41,8 @@ const routes: Routes = {
   '/ofertas': ofertasPage,
   '/clase': clasePage,
   '/clase/:id': perfilPage,
+  '/mensajes': mensajesPage,
+  '/mensajes/:id': mensajesPage,
   '/skills': skillsPage,
   '/herramientas': herramientasPage,
   '/admin/usuarios': adminUsuariosPage,
@@ -67,6 +70,7 @@ const NAV: [string, string, Icono][] = [
   ['/retos', 'Retos', 'retos'],
   ['/propuestas', 'Propuestas', 'propuestas'],
   ['/clase', 'La clase', 'usuarios'],
+  ['/mensajes', 'Mensajes', 'mensajes'],
   ['/herramientas', 'Herramientas', 'herramientas'],
   ['/skills', 'Skills', 'skills'],
   ['/ofertas', 'Ofertas', 'ofertas'],
@@ -94,14 +98,15 @@ function pintarRail() {
   if (!u || !dentro) return
   const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/clases', 'Clases', 'clases'], ['/admin/usuarios', 'Usuarios', 'usuarios']] as [string, string, Icono][] : [])]
   rail.innerHTML = `
-    <div class="flex items-center gap-3 px-4 py-3 lg:block lg:px-4 lg:pt-6">
+    <div class="flex items-center gap-3 px-4 py-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch lg:px-4 lg:pt-6">
       <div class="flex shrink-0 items-center justify-between">
         <a href="/" aria-label="Commit, ir a Hoy" class="sticker -rotate-3 shrink-0 bg-lemon px-3 py-1.5 text-lg lg:ml-1 lg:px-3.5 lg:py-2 lg:text-xl">commit</a>
         ${botonCampana('hidden lg:block')}
       </div>
-      <ul class="flex min-w-0 gap-1 overflow-x-auto lg:mt-8 lg:flex-col">
+      <!-- Si el menú no cabe (pantallas bajas, admin con más secciones), la lista hace scroll y el pie se queda abajo -->
+      <ul class="flex min-w-0 gap-1 overflow-x-auto lg:mt-6 lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
         ${links.map(([href, label, ico]) => `
-          <li><a href="${href}" data-nav class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'hidden size-[18px] lg:block')}${label}</a></li>`).join('')}
+          <li><a href="${href}" data-nav class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-medium lg:py-2 transition-colors hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'hidden size-[18px] lg:block')}${label}${href === '/mensajes' ? '<span data-sin-leer hidden aria-hidden="true" class="tabular ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-lemon px-1 text-xs font-bold text-ink"></span>' : ''}</a></li>`).join('')}
       </ul>
       ${botonCampana('ml-auto lg:hidden')}
       <button data-logout class="shrink-0 rounded-lg p-2 text-rail-text hover:bg-rail-2 hover:text-white lg:hidden" aria-label="Salir">${icono('salir')}</button>
