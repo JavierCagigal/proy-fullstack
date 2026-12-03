@@ -14,15 +14,17 @@ Portal de clase para profesores y alumnos de informática: apuntes y archivos co
 
 | Rol | Qué puede hacer |
 |---|---|
-| **Alumno** | Se une a su clase con un código o escaneando el QR del tutor. Ve los apuntes publicados, su calendario y sus notas (solo las suyas). Forma equipo en los retos, entrega y vota. Propone proyectos, ofertas y skills. |
-| **Profesor** | Gestiona sus asignaturas: temas, recursos con visibilidad, evaluaciones y notas. Lanza retos, aprueba ofertas y skills, y comparte herramientas. Si es tutor de una clase, acepta a los alumnos que piden entrar. |
-| **Admin** | Lo puede todo. Además gestiona usuarios y roles. |
+| **Alumno** | Se une a su clase con un código o escaneando el QR del tutor. Ve su horario, los apuntes publicados, su calendario y sus notas (solo las suyas). Forma equipo en los retos, entrega y vota. Propone proyectos, ofertas y skills. |
+| **Profesor** | Da clase en los grupos que le asigna el admin. Gestiona sus asignaturas: horario, temas, recursos con visibilidad, evaluaciones y notas. Lanza retos, aprueba ofertas y skills, y comparte herramientas. Si es tutor de una clase, acepta a los alumnos que piden entrar. |
+| **Admin** | Lo puede todo. Además crea las clases (con su tutor), asigna los profesores de cada una y gestiona usuarios y roles. |
 
 Los permisos se comprueban **siempre en el backend**. El rol se lee de la base de datos en cada petición, así que un cambio de rol se aplica al momento.
 
 ### Funcionalidades
 
-- **Clases con código y QR.** Cada clase (1º DAW, 2º DAW…) tiene un tutor y un código de 6 caracteres. Con el código, el alumno queda pendiente hasta que el tutor lo acepta. Con el QR (se proyecta a pantalla completa), entra directamente. Cada clase solo ve lo suyo.
+- **Hoy.** Tus clases de hoy, con la que está pasando ahora y la siguiente, y lo próximo: exámenes, entregas y el reto abierto.
+- **Horario.** El de tu clase (alumno) o el tuyo en todos tus grupos (profesor): hoy y la semana entera. No permite choques de horario.
+- **Clases con código y QR.** Cada clase (1º DAW, 2º DAW…) la crea el admin, con su tutor y sus profesores, y tiene un código de 6 caracteres. Con el código, el alumno queda pendiente hasta que el tutor lo acepta. Con el QR (se proyecta a pantalla completa), entra directamente. Cada clase solo ve lo suyo.
 - **Asignaturas → temas → recursos.** Apuntes en Markdown, vídeos, enlaces, proyectos y archivos (PDF, ZIP, código…). Cada recurso está **visible**, **oculto** o **programado** para una fecha. El alumno solo ve lo publicado, y un archivo oculto no se puede descargar aunque se conozca su ruta.
 - **Calendario.** Exámenes, entregas y retos de todas tus asignaturas, en lista o en cuadrícula por meses.
 - **Notas.** Cada evaluación vale un % de la nota final. El alumno ve cuánto le aporta cada nota y su total («con el 30 % evaluado llevas 2,4 de 3 puntos»). El profesor tiene un cuaderno por asignatura donde la nota se guarda al salir de la casilla.

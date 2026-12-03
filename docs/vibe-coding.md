@@ -253,3 +253,23 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Resultado:** la sección 1 del README explica qué es Commit, qué puede hacer cada rol, todas las funcionalidades, cómo está hecho (stack) y cómo probarlo con los datos de demo.
 
 **Decisiones de la IA que conviene destacar:** la sección se escribió para quien evalúa el proyecto. Cada funcionalidad cuenta lo que hace hoy el código (por ejemplo, las propuestas se aprueban o se descartan, pero no se convierten en reto) y no lo que decía el plan inicial. La contraseña de demo de producción no aparece, porque el repo es público.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Horario, Hoy rediseñado, clases desde admin y La clase en lista
+
+**Prompt (resumen):** "en Hoy, con una cuenta de profesor me salen todas las asignaturas: deberían salir las clases que tienes hoy. Hagamos un horario (el alumno ve el de su clase, hoy y la semana; el profesor, el suyo). Los profesores no podrán crear clases: solo el admin, que asigna los profesores a cada clase. Mejoremos Hoy, que es poco intuitiva. En La clase, profesores y alumnos en vertical, y para ver a qué está apuntado cada uno, que haya que pulsar su nombre".
+
+**Resultado:** modelos `Sesion` y `ClaseProfesor` (migración con relleno), página Horario, Hoy centrada en «tus clases de hoy», página de admin Clases y La clase en listas. 42 tests de API y 18 E2E (2 nuevos).
+
+**Decisiones de la IA que conviene destacar:**
+- Las horas se guardan como texto `"08:30"`: se ordenan bien, se comparan como texto y no dependen de la zona horaria (una clase de las 08:30 lo es siempre).
+- La API impide los choques de horario (misma clase o mismo profesor a la misma hora) y explica con qué choca.
+- La migración rellena `ClaseProfesor` con lo que ya había (tutores y quien daba alguna asignatura), para no dejar a nadie fuera de sus clases.
+- El horario del seed está cuadrado a mano para que Ana y Luis, que dan clase en las dos clases, nunca estén en dos sitios a la vez.
+- «Hoy» y «Horario» comparten la misma pieza (`clasesDeHoy`): la clase de ahora y la siguiente se marcan igual en las dos páginas.
+
+**Qué hubo que corregir:**
+- Dos tests de API asumían que cualquier profesor podía crear clases o ver una clase en la que no está. El helper de tests ahora asigna los profesores a la clase del test, salvo `{ fuera: true }`.
+- Un E2E encontraba DWEC dos veces porque en Hoy salen las dos horas del jueves: ahora espera al título de la página de asignaturas.
+- Otro E2E buscaba el desplegable «Tutor» por su etiqueta, y el texto de la etiqueta incluye las opciones: ahora lo busca por su rol.

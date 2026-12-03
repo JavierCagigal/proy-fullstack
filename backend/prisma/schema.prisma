@@ -59,6 +59,7 @@ model Usuario {
   aceptado       Boolean  @default(false)
 
   tutorDe      Clase[]      @relation("Tutor")
+  profesorEn   ClaseProfesor[]
   asignaturas  Asignatura[]
   recursos     Recurso[]
   notas        Nota[]
@@ -82,8 +83,19 @@ model Clase {
   creadoEn DateTime @default(now())
 
   alumnos     Usuario[]    @relation("Alumnos")
+  profesores  ClaseProfesor[]
   asignaturas Asignatura[]
   retos       Reto[]
+}
+
+/// Profesores que dan clase en cada grupo. Los asigna el admin (el tutor también está aquí).
+model ClaseProfesor {
+  claseId    Int
+  clase      Clase   @relation(fields: [claseId], references: [id], onDelete: Cascade)
+  profesorId Int
+  profesor   Usuario @relation(fields: [profesorId], references: [id], onDelete: Cascade)
+
+  @@id([claseId, profesorId])
 }
 
 model Asignatura {
@@ -99,6 +111,18 @@ model Asignatura {
   evaluaciones Evaluacion[]
   retos        Reto[]
   herramientas Herramienta[]
+  sesiones     Sesion[]
+}
+
+/// Una hora de clase de una asignatura en el horario semanal (se repite cada semana).
+model Sesion {
+  id           Int        @id @default(autoincrement())
+  asignaturaId Int
+  asignatura   Asignatura @relation(fields: [asignaturaId], references: [id], onDelete: Cascade)
+  dia          Int // 1 = lunes … 5 = viernes
+  inicio       String // "08:30" (texto HH:MM: se ordena bien y no depende de la zona horaria)
+  fin          String
+  aula         String?
 }
 
 /// Enlaces útiles de una asignatura: webs (AWS, Figma…) o programas que descargar (VS Code, DBeaver, Ollama…).

@@ -25,21 +25,20 @@ type VistaClase = {
 export async function clasePage() {
   const u = usuario()!
   const { clases, clase, personas, solicitudes } = await api<VistaClase>(`/clase${location.search}`)
+  // Una lista vertical por grupo: se pulsa el nombre para ver su perfil (y a qué está apuntado)
   const grupo = (titulo: string, lista: Persona[]) => lista.length ? `
     <section aria-labelledby="g-${titulo}">
       <h2 id="g-${titulo}" class="font-display text-2xl font-extrabold">${titulo} <span class="font-sans text-base font-normal text-muted">(${lista.length})</span></h2>
-      <ul class="mt-4 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+      <ul class="panel mt-4 divide-y divide-line">
         ${lista.map((p) => `
           <li>
-            <a href="/clase/${p.id}" class="group block">
-              ${tapa([...p.retos, ...p.tecnologias], { max: 5, asignaturas: p.asignaturas })}
-              <span class="mt-3 flex items-center gap-3">
-                ${avatar(p.nombre, 'size-9 text-base', p.avatarUrl)}
-                <span class="min-w-0">
-                  <span class="block truncate font-semibold group-hover:underline">${esc(p.nombre)}${clase && p.id === clase.tutor.id ? ' <span class="font-normal text-muted">· tutor</span>' : ''}</span>
-                  <span class="block truncate text-sm text-muted">${p.githubUsername ? `@${esc(p.githubUsername)}` : p.rol}</span>
-                </span>
+            <a href="/clase/${p.id}" class="group flex items-center gap-4 px-5 py-3.5 hover:bg-[#f7f8fa]">
+              ${avatar(p.nombre, 'size-10 text-base', p.avatarUrl)}
+              <span class="min-w-0 flex-1">
+                <span class="block truncate font-semibold group-hover:underline">${esc(p.nombre)}${clase && p.id === clase.tutor.id ? ' <span class="font-normal text-muted">· tutor</span>' : ''}</span>
+                <span class="block truncate text-sm text-muted">${p.githubUsername ? `@${esc(p.githubUsername)}` : p.rol}${p.asignaturas.length ? ` · ${p.asignaturas.map((a) => esc(a.nombre)).join(', ')}` : ''}</span>
               </span>
+              <span class="text-muted transition-transform group-hover:translate-x-1">${icono('flecha', 'size-4')}</span>
             </a>
           </li>`).join('')}
       </ul>
@@ -52,17 +51,9 @@ export async function clasePage() {
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display text-4xl font-extrabold tracking-tight">La clase</h1>
-          <p class="mt-2 text-lg text-muted">${clase ? `${esc(clase.nombre)} · tutor: ${esc(clase.tutor.nombre)}. ` : ''}Cada portátil lleva sus pegatinas: las asignaturas que imparte, los retos en los que ha participado y las tecnologías de sus propuestas.</p>
+          <p class="mt-2 text-lg text-muted">${clase ? `${esc(clase.nombre)} · tutor: ${esc(clase.tutor.nombre)}. ` : ''}Pulsa en alguien para ver su perfil: su GitHub, sus retos y sus propuestas.</p>
         </div>
-        ${profe ? `<button data-abrir class="btn btn-secundario" aria-expanded="false" aria-controls="nueva-clase">${icono('mas', 'size-4')}Nueva clase</button>` : ''}
       </header>
-
-      ${profe ? `
-        <form id="nueva-clase" hidden class="panel flex flex-wrap items-end gap-4 p-6">
-          <label class="block min-w-[min(100%,18rem)] flex-1 font-semibold">Nombre de la clase<input name="nombre" required maxlength="60" class="campo" placeholder="1º DAW 2027/28"></label>
-          <button class="btn btn-primario">Crear y ver su código</button>
-          <p data-error role="alert" class="w-full text-sm font-medium text-danger empty:hidden"></p>
-        </form>` : ''}
 
       ${clases.length > 1 ? `
         <nav aria-label="Clases" class="flex flex-wrap gap-2">
@@ -109,25 +100,9 @@ export async function clasePage() {
 
       ${grupo('Profesores', personas.filter((p) => p.rol === 'profesor'))}
       ${grupo('Alumnos', alumnos)}
-      ${!clase ? `<p class="panel p-6 text-muted">${profe ? 'Aún no das clase en ningún grupo. Crea una clase o una asignatura para empezar.' : 'Todavía no hay nadie en la clase.'}</p>` : !alumnos.length ? '<p class="panel p-6 text-muted">Aún no hay alumnos. Comparte el código para que se unan.</p>' : ''}
+      ${!clase ? `<p class="panel p-6 text-muted">${profe ? 'Aún no das clase en ningún grupo. Pídele al admin que te asigne a una clase.' : 'Todavía no hay nadie en la clase.'}</p>` : !alumnos.length ? '<p class="panel p-6 text-muted">Aún no hay alumnos. Comparte el código para que se unan.</p>' : ''}
     </div>`)
 
-  const form = el.querySelector<HTMLFormElement>('#nueva-clase')
-  const abrir = el.querySelector<HTMLButtonElement>('[data-abrir]')
-  abrir?.addEventListener('click', () => {
-    form!.hidden = !form!.hidden
-    abrir.setAttribute('aria-expanded', String(!form!.hidden))
-    if (!form!.hidden) form!.querySelector('input')!.focus()
-  })
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault()
-    try {
-      const nueva = await api<{ id: number }>('/clases', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(form))) })
-      navigate(`/clase?id=${nueva.id}`)
-    } catch (err) {
-      form.querySelector('[data-error]')!.textContent = (err as Error).message
-    }
-  })
   el.addEventListener('click', async (e) => {
     // A pantalla completa, para proyectarlo en clase
     if ((e.target as Element).closest('[data-ampliar]')) return void el.querySelector('[data-qr]')!.requestFullscreen()

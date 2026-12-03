@@ -4,8 +4,8 @@ import { writeFileSync } from 'node:fs'
 import { prisma } from '../src/db.js'
 
 // Orden por claves foráneas (Usuario ↔ Clase es un ciclo: claseId se pone al final con UPDATE)
-const TABLAS = ['Usuario', 'Clase', 'Asignatura', 'Tema', 'Recurso', 'Evaluacion', 'Nota', 'Reto', 'Equipo', 'EquipoMiembro', 'Voto', 'Propuesta', 'PropuestaInteres', 'Oferta', 'Herramienta']
-const CON_ID = TABLAS.filter((t) => !['Nota', 'EquipoMiembro', 'Voto', 'PropuestaInteres'].includes(t))
+const TABLAS = ['Usuario', 'Clase', 'ClaseProfesor', 'Asignatura', 'Sesion', 'Tema', 'Recurso', 'Evaluacion', 'Nota', 'Reto', 'Equipo', 'EquipoMiembro', 'Voto', 'Propuesta', 'PropuestaInteres', 'Oferta', 'Herramienta']
+const CON_ID = TABLAS.filter((t) => !['ClaseProfesor', 'Nota', 'EquipoMiembro', 'Voto', 'PropuestaInteres'].includes(t))
 
 const lit = (v: unknown): string => {
   if (v === null || v === undefined) return 'NULL'
@@ -25,6 +25,7 @@ const out: string[] = [
   'BEGIN;',
   '-- Cuentas reales: en qué clase estaban, para devolverlas a la clase nueva que se llame igual',
   `CREATE TEMP TABLE clase_de_reales ON COMMIT DROP AS SELECT u."id", c."nombre", u."aceptado" FROM "Usuario" u JOIN "Clase" c ON c."id" = u."claseId" WHERE u."email" NOT LIKE '%@dawhub.dev';`,
+  `CREATE TEMP TABLE profesores_reales ON COMMIT DROP AS SELECT cp."profesorId", c."nombre" FROM "ClaseProfesor" cp JOIN "Clase" c ON c."id" = cp."claseId" JOIN "Usuario" u ON u."id" = cp."profesorId" WHERE u."email" NOT LIKE '%@dawhub.dev';`,
   // DELETE y no TRUNCATE: TRUNCATE … CASCADE vaciaría también "Usuario" (apunta a "Clase")
   ...['Oferta', 'Propuesta', 'Reto', 'Asignatura', 'Recurso', 'Clase'].map((t) => `DELETE FROM "${t}";`),
   `DELETE FROM "Usuario" WHERE "email" LIKE '%@dawhub.dev';`,
@@ -32,7 +33,8 @@ const out: string[] = [
 const claseDe: [number, number][] = []
 for (const t of TABLAS) {
   // Solo los usuarios de demo: las cuentas reales del destino no se tocan
-  const filas = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${t}"${t === 'Usuario' ? ` WHERE "email" LIKE '%@dawhub.dev'` : ''} ORDER BY 1`)
+  const soloDemo = t === 'Usuario' ? ` WHERE "email" LIKE '%@dawhub.dev'` : t === 'ClaseProfesor' ? ` WHERE "profesorId" IN (SELECT "id" FROM "Usuario" WHERE "email" LIKE '%@dawhub.dev')` : ''
+  const filas = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${t}"${soloDemo} ORDER BY 1`)
   if (!filas.length) continue
   const cols = Object.keys(filas[0])
   out.push(`\n-- ${t} (${filas.length})`)
@@ -47,7 +49,11 @@ for (const t of TABLAS) {
 }
 out.push('\n-- La clase de cada alumno')
 for (const [id, claseId] of claseDe) out.push(`UPDATE "Usuario" SET "claseId" = ${claseId} WHERE "id" = ${id};`)
-out.push('\n-- Las cuentas reales vuelven a su clase', `UPDATE "Usuario" u SET "claseId" = c."id", "aceptado" = t."aceptado" FROM clase_de_reales t JOIN "Clase" c ON c."nombre" = t."nombre" WHERE u."id" = t."id";`)
+out.push(
+  '\n-- Las cuentas reales vuelven a su clase (alumnos) y a las clases donde daban clase (profesores)',
+  `UPDATE "Usuario" u SET "claseId" = c."id", "aceptado" = t."aceptado" FROM clase_de_reales t JOIN "Clase" c ON c."nombre" = t."nombre" WHERE u."id" = t."id";`,
+  `INSERT INTO "ClaseProfesor" ("claseId", "profesorId") SELECT c."id", t."profesorId" FROM profesores_reales t JOIN "Clase" c ON c."nombre" = t."nombre" ON CONFLICT DO NOTHING;`,
+)
 out.push('\n-- Los ids siguen después de los del seed')
 for (const t of CON_ID) out.push(`SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), (SELECT COALESCE(MAX("id"), 1) FROM "${t}"));`)
 out.push(

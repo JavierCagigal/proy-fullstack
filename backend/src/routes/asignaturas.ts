@@ -6,7 +6,7 @@ import { prisma } from '../db.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { borrarArchivo, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esUrl, idDe, texto } from '../validar.js'
-import { enClases, misClases, veo } from './clases.js'
+import { asignarProfesor, daClaseEn, enClases, misClases, veo } from './clases.js'
 
 export const asignaturasRouter = Router()
 asignaturasRouter.use(['/asignaturas', '/temas', '/recursos'], requireRol())
@@ -72,6 +72,7 @@ asignaturasRouter.post('/asignaturas', requireRol('profesor', 'admin'), async (r
   // Un profesor puede dar clase en cualquier grupo: al crear la asignatura, esa clase pasa a ser "suya"
   const clase = await prisma.clase.findUnique({ where: { id: idDe(req.body?.claseId) } })
   if (!clase) return void res.status(400).json({ error: 'Elige la clase' })
+  if (!(await daClaseEn(req.usuario!, clase.id))) return void res.status(403).json({ error: 'Solo puedes crear asignaturas en las clases que te ha asignado el admin' })
   const curso = texto(req.body?.curso) || clase.nombre
 
   // Un profesor crea asignaturas suyas; un admin puede asignarlas a otro profesor
@@ -81,6 +82,7 @@ asignaturasRouter.post('/asignaturas', requireRol('profesor', 'admin'), async (r
     if (!p || p.rol === 'alumno') return void res.status(400).json({ error: 'Ese profesor no existe' })
     profesorId = p.id
   }
+  if (profesorId !== req.usuario!.id || req.usuario!.rol === 'profesor') await asignarProfesor(clase.id, profesorId) // si el admin se la da a un profesor, ese profesor pasa a dar clase allí
   res.status(201).json(await prisma.asignatura.create({ data: { nombre, curso, profesorId, claseId: clase.id } }))
 })
 
