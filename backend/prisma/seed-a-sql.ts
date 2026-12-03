@@ -20,13 +20,19 @@ const lit = (v: unknown): string => {
 
 const out: string[] = [
   '-- Plan B: datos de demo de Commit (seed) para pegar en el SQL Editor de Supabase.',
-  '-- BORRA los datos actuales y carga los de demo. Antes de pulsar Run, cambia TU-CONTRASEÑA-DE-DEMO (al final).',
+  '-- BORRA el contenido y los usuarios de demo (@dawhub.dev) y carga los de demo. Las cuentas reales se conservan.',
+  '-- Antes de pulsar Run, cambia TU-CONTRASEÑA-DE-DEMO (al final).',
   'BEGIN;',
-  `TRUNCATE ${TABLAS.map((t) => `"${t}"`).join(', ')} RESTART IDENTITY CASCADE;`,
+  '-- Cuentas reales: en qué clase estaban, para devolverlas a la clase nueva que se llame igual',
+  `CREATE TEMP TABLE clase_de_reales ON COMMIT DROP AS SELECT u."id", c."nombre", u."aceptado" FROM "Usuario" u JOIN "Clase" c ON c."id" = u."claseId" WHERE u."email" NOT LIKE '%@dawhub.dev';`,
+  // DELETE y no TRUNCATE: TRUNCATE … CASCADE vaciaría también "Usuario" (apunta a "Clase")
+  ...['Oferta', 'Propuesta', 'Reto', 'Asignatura', 'Recurso', 'Clase'].map((t) => `DELETE FROM "${t}";`),
+  `DELETE FROM "Usuario" WHERE "email" LIKE '%@dawhub.dev';`,
 ]
 const claseDe: [number, number][] = []
 for (const t of TABLAS) {
-  const filas = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${t}" ORDER BY 1`)
+  // Solo los usuarios de demo: las cuentas reales del destino no se tocan
+  const filas = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(`SELECT * FROM "${t}"${t === 'Usuario' ? ` WHERE "email" LIKE '%@dawhub.dev'` : ''} ORDER BY 1`)
   if (!filas.length) continue
   const cols = Object.keys(filas[0])
   out.push(`\n-- ${t} (${filas.length})`)
@@ -41,6 +47,7 @@ for (const t of TABLAS) {
 }
 out.push('\n-- La clase de cada alumno')
 for (const [id, claseId] of claseDe) out.push(`UPDATE "Usuario" SET "claseId" = ${claseId} WHERE "id" = ${id};`)
+out.push('\n-- Las cuentas reales vuelven a su clase', `UPDATE "Usuario" u SET "claseId" = c."id", "aceptado" = t."aceptado" FROM clase_de_reales t JOIN "Clase" c ON c."nombre" = t."nombre" WHERE u."id" = t."id";`)
 out.push('\n-- Los ids siguen después de los del seed')
 for (const t of CON_ID) out.push(`SELECT setval(pg_get_serial_sequence('"${t}"', 'id'), (SELECT COALESCE(MAX("id"), 1) FROM "${t}"));`)
 out.push(

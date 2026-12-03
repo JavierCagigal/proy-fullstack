@@ -17,3 +17,22 @@ test('navegar es SPA: cambia la URL sin recargar la página', async ({ page }) =
   await page.goBack()
   await expect(page).toHaveURL('/')
 })
+
+test('calendario: se cambia a la vista de mes, se ve el examen en su día y la vista se recuerda', async ({ page }) => {
+  // (ya ha entrado Lucía en el beforeEach)
+  await page.getByRole('link', { name: 'Calendario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Vista del calendario' }).getByRole('link', { name: 'Mes' }).click()
+  await expect(page).toHaveURL('/calendario?vista=mes')
+
+  // El Examen T2 del seed es dentro de 3 días: se va a su mes (puede ser el siguiente)
+  const dia = new Date(Date.now() + 3 * 86_400_000)
+  await page.goto(`/calendario?vista=mes&mes=${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}`)
+  await expect(page.getByRole('link', { name: /Examen: Examen T2/ }).first()).toBeVisible()
+  await page.getByRole('link', { name: 'Mes siguiente' }).click()
+  await expect(page).toHaveURL(/mes=\d{4}-\d{2}/)
+
+  // Al volver al calendario sigue en la vista de mes
+  await page.getByRole('link', { name: 'Hoy', exact: true }).first().click()
+  await page.getByRole('link', { name: 'Calendario', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date())) // la mayúscula la pone el CSS
+})

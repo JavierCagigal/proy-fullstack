@@ -261,6 +261,11 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - El profesor ve en el cuaderno cuánto ha repartido y cuánto le queda, y el formulario propone por defecto lo que falta.
 - No hay migración: es el mismo campo con otro significado. En producción se actualizaron los porcentajes con un `UPDATE` en el SQL Editor, sin volver a cargar el seed.
 
+**Hecho (04/12): el seed respeta las cuentas reales y calendario por meses, rama `feat/seed-cuentas-calendario-mes`:**
+- El seed (y su SQL del plan B) solo borra los usuarios de demo (`@dawhub.dev`). Las cuentas reales se conservan con su rol y su GitHub, y vuelven a la clase nueva que se llame igual. Antes, cada carga borraba todas las cuentas.
+- Calendario: botón **Lista / Mes**. La vista de mes es una cuadrícula de lunes a domingo con las evaluaciones (examen en rojo), el inicio y el cierre de los retos y el día de hoy, y permite ir al mes anterior o siguiente. La vista elegida se recuerda. En el móvil, la cuadrícula marca los días con puntos y debajo va la lista del mes.
+- En local el backend usa una sola conexión a la BD, porque `prisma dev` cerraba conexiones con varias peticiones a la vez (el calendario hace dos).
+
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
