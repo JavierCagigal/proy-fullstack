@@ -31,7 +31,17 @@ export function createRouter(routes: Routes, notFound: Page, outlet: HTMLElement
     const redirect = guard(location.pathname)
     if (redirect && redirect !== location.pathname) history.replaceState(null, '', redirect)
     const found = match(routes, location.pathname)
-    outlet.replaceChildren(await (found ? found.page(found.params) : notFound({})))
+    try {
+      outlet.replaceChildren(await (found ? found.page(found.params) : notFound({})))
+    } catch (err) {
+      // Si la página no carga (la API falla, un error 500…), se dice en vez de dejar la anterior a medias
+      const aviso = Object.assign(document.createElement('p'), {
+        className: 'panel p-6 font-medium text-danger',
+        textContent: `No se ha podido cargar esta página (${(err as Error).message}). Prueba a recargar en un momento.`,
+      })
+      aviso.setAttribute('role', 'alert')
+      outlet.replaceChildren(aviso)
+    }
     window.dispatchEvent(new Event('ruta')) // para marcar el enlace activo del menú
   }
 

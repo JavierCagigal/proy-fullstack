@@ -68,4 +68,10 @@ describe('createRouter', () => {
     await router.navigate('/inexistente')
     expect(outlet.textContent).toBe('404')
   })
+
+  it('si una página falla al cargar, lo dice en vez de quedarse colgada', async () => {
+    const router = createRouter({ '/': () => Promise.reject(new Error('Error interno')) }, () => el('404'), outlet)
+    await router.render()
+    expect(outlet.querySelector('[role=alert]')?.textContent).toContain('No se ha podido cargar esta página (Error interno)')
+  })
 })

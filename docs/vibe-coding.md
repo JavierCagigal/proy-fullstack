@@ -273,3 +273,13 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Dos tests de API asumían que cualquier profesor podía crear clases o ver una clase en la que no está. El helper de tests ahora asigna los profesores a la clase del test, salvo `{ fuera: true }`.
 - Un E2E encontraba DWEC dos veces porque en Hoy salen las dos horas del jueves: ahora espera al título de la página de asignaturas.
 - Otro E2E buscaba el desplegable «Tutor» por su etiqueta, y el texto de la etiqueta incluye las opciones: ahora lo busca por su rol.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · La página no se queda colgada si falla la API
+
+**Prompt (resumen):** "no me deja entrar al horario, se me quedó pillado".
+
+**Resultado:** al revisar con su sesión en Chrome, `/api/horario` y `/api/clase` daban 500: en Supabase no se había aplicado la migración de las tablas nuevas, y el SQL del seed, al ir en una transacción, tampoco se había cargado. Además, el router ahora muestra un aviso cuando una página no carga, en vez de dejar la anterior a medias (con test).
+
+**Decisiones de la IA que conviene destacar:** primero se diagnosticó qué respondía cada ruta con la sesión real (desde la consola del navegador, solo con peticiones de lectura). Las rutas que fallaban eran justo las que usan las tablas nuevas, y eso señalaba la migración, no el código. El arreglo del router es genérico: vale para cualquier página que falle, no solo para el horario.
