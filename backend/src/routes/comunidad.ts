@@ -110,10 +110,10 @@ comunidadRouter.delete('/ofertas/:id', async (req, res) => {
 })
 
 // ── Skills ─────────────────────────────────────────────────────────────────
-// Son recursos sin tema (tipo = skill). La de un alumno queda oculta (visible = false) hasta que la aprueba un profesor.
+// Skills para agentes de IA (las de skills.sh). Son recursos sin tema (tipo = skill).
+// La de un alumno queda oculta (visible = false) hasta que la aprueba un profesor.
 
-export const CATEGORIAS = ['frontend', 'backend', 'bases de datos', 'devops', 'ia', 'diseño', 'herramientas'] as const
-
+export const CATEGORIAS = ['diseño', 'frontend', 'backend', 'calidad', 'flujo de trabajo', 'multimedia', 'herramientas'] as const
 
 const skillPublica = {
   id: true, titulo: true, url: true, categoria: true, contenidoMd: true, visible: true, creadoEn: true,

@@ -139,3 +139,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Los tests simulan GitHub con un `fetch` falso y cubren: `state` falso, cuenta nueva, enlace solo con email verificado, conectar con sesión iniciada y sin claves.
 
 **Qué hubo que corregir:** el botón del registro decía "Entra con GitHub" porque comparaba con el título en vez de con el texto del botón.
+
+---
+
+## 2026-12-03 · Javier · Claude Code · Skills de IA y seed para simular una clase
+
+**Prompt (resumen):** "agrega más usuarios estilo alumnos para ver una simulación, la zona de skills deben ser skills para IA (de skills.sh: las más comunes, impeccable, code-review, las de Matt Pocock…) y más hackathons con fechas más lejanas".
+
+**Resultado:** 20 alumnos, 21 skills reales de skills.sh con su comando de instalación, un reto cerrado con votos y 4 retos próximos.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de meter cada skill se comprobó que su página existe en skills.sh. Esa web devuelve 200 incluso para páginas que no existen, así que se buscó en cada una el comando `npx skills add`.
+- El comando de instalación no se guarda en la BD: se deriva del enlace (`instalarSkill()`), y si el enlace no es de skills.sh no se muestra.
+- Las categorías cambian (fuera "ia", porque ahora todas lo son) sin migración: son texto validado en la API.
+
+**Qué hubo que corregir:** un E2E contaba exactamente "Alumnos (6)" y se rompió al ampliar el seed. Ahora comprueba el formato y no el número. Las capturas mostraron los retos próximos del más lejano al más cercano y se cambió el orden.

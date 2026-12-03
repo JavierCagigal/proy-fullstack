@@ -156,3 +156,15 @@ export function confirmado(b: HTMLButtonElement) {
   }, 4000)
   return false
 }
+
+/** Comando para instalar una skill a partir de su página en skills.sh (null si el enlace no es de ahí). */
+export function instalarSkill(url: string) {
+  try {
+    const u = new URL(url)
+    const [owner, repo, skill] = u.pathname.split('/').filter(Boolean)
+    if (u.hostname.replace(/^www\./, '') !== 'skills.sh' || !owner || !repo || owner === 'site') return null
+    return `npx skills add ${owner}/${repo}${skill ? ` --skill ${skill}` : ''}`
+  } catch {
+    return null
+  }
+}
