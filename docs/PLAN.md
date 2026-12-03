@@ -28,7 +28,9 @@ Así se cumple el enunciado: **Administrador** (`admin`) y **Usuario estándar**
 
 > ¿Por qué no dos columnas (`rol_principal` + `rol_usuario`)? Porque permiten combinaciones sin sentido (admin + alumno) y obligan a comprobar dos campos en cada permiso. Con un enum, la base de datos solo admite valores válidos.
 
-Cualquiera que se registre entra como **alumno**. Solo un admin puede ascender a alguien a profesor o a admin. El primer admin se crea con el seed.
+Cualquiera que se registre entra como **alumno**, con el **código de su clase**, y no ve nada hasta que el **tutor** de esa clase lo acepta. Solo un admin puede ascender a alguien a profesor o a admin. El primer admin se crea con el seed.
+
+**Clases (grupos):** cada clase tiene un tutor y un código. El alumno ve solo lo de su clase: asignaturas (con sus temas, recursos, evaluaciones y notas), retos y compañeros. El profesor ve las clases en las que es tutor o da alguna asignatura, y el admin todas. Skills, ofertas y propuestas son de todo el centro.
 
 | Acción | Alumno | Profesor | Admin |
 |---|---|---|---|
@@ -63,8 +65,10 @@ No pesa para la base de datos, porque **los archivos no se guardan en ella**:
 ```
 usuarios           id, nombre, email (único), password_hash (null si entra con GitHub),
                    rol (admin|profesor|alumno), github_id (único, null), github_username,
-                   avatar_url, bio, creado_en
-asignaturas        id, nombre, curso, profesor_id → usuarios
+                   avatar_url, bio, creado_en,
+                   clase_id → clases (null), aceptado (bool)   ← alumnos: su clase y si el tutor ya lo aceptó
+clases             id, nombre ("2º DAW 2026/27"), codigo (único, 6 caracteres), tutor_id → usuarios
+asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
                    categoria (para skills: diseño|frontend|backend|calidad|flujo de trabajo|multimedia|herramientas), titulo, contenido_md, url,
@@ -72,7 +76,7 @@ recursos           id, tema_id (null = skill/recurso general), tipo (apunte|vide
                    visible_desde (fecha, opcional), autor_id
 evaluaciones       id, asignatura_id, titulo, tipo (examen|practica|proyecto), fecha, peso
 notas              evaluacion_id + alumno_id (PK), nota, comentario
-retos              id, titulo, descripcion_md, inicio, fin, max_miembros, asignatura_id (null), creado_por
+retos              id, titulo, descripcion_md, inicio, fin, max_miembros, clase_id → clases, asignatura_id (null), creado_por
 equipos            id, reto_id, nombre, repo_url, demo_url, entregado_en
 equipo_miembros    equipo_id, reto_id, usuario_id    UNIQUE(reto_id, usuario_id) → un alumno, un equipo por reto
 votos              reto_id, equipo_id, usuario_id    UNIQUE(reto_id, usuario_id) → un voto por reto, nunca a tu equipo
@@ -176,6 +180,7 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 | BD local | `prisma dev` en vez de Docker | El equipo no tiene Docker; Prisma trae un Postgres local con un comando |
 | IA | Pendiente (ver abajo) | Necesita la API de un proveedor; decidir si merece la pena |
 | Nombre | **Commit** (27/11) | Lo que hace un programador cada día y el compromiso que se pide al alumno |
+| Clases | Varias clases con código de invitación y aceptación del tutor (03/12) | Antes, cualquiera que se registraba entraba en la única clase. Así un centro puede tener 1º y 2º DAW y nadie de fuera ve nada |
 | Diseño | Mundo "pegatinas del portátil": rail grafito, pegatinas troqueladas por asignatura, Bricolage Grotesque + Figtree | Elegido con la skill de diseño Impeccable entre 4 direcciones; ver `frontend/PRODUCT.md` y `frontend/.impeccable/surfaces/` |
 
 **Pendiente de decidir:** la funcionalidad con IA (§8).
@@ -233,6 +238,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Seed: 20 alumnos (unos con GitHub y otros sin él), 21 skills reales (impeccable, las de Matt Pocock, las de Anthropic, Vercel, Supabase…) más 2 pendientes, un reto cerrado con entregas y votos y 4 retos próximos (12, 40, 75 y 110 días).
 - Los retos próximos se ordenan del más cercano al más lejano.
 - Login con GitHub activo en producción.
+
+**Hecho (03/12): varias clases con código, rama `feat/clases`:**
+- Tabla `clases` (nombre, código único, tutor). Alumnos con `clase_id` + `aceptado`; asignaturas y retos con `clase_id`. La migración pasa lo que ya hubiera a una primera clase ("Mi clase", código `CLASE1`).
+- Registro con código de clase. El alumno sin aceptar solo ve `/unirse` ("Ya casi estás"); la API le responde 403 en todo salvo `/me` y `/clases/unirse`. Con GitHub, se pide el código después.
+- El tutor ve en La clase el código y las solicitudes (Aceptar / Rechazar). Un profesor con varias clases cambia con pestañas y puede crear una clase nueva (se genera el código).
+- Todo filtrado por clase en la API: asignaturas, archivos, panel, calendario, notas, cuaderno, retos (y equipos, entregas y votos) y La clase.
+- Seed: 2º DAW (tutora Ana, código `DAW226`, 20 alumnos + 2 solicitudes) y 1º DAW (tutor Luis, código `DAW126`, 8 alumnos, 3 asignaturas y un reto).
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

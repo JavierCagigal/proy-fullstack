@@ -6,6 +6,7 @@ import { prisma } from '../db.js'
 import { TipoEvaluacion } from '../generated/prisma/enums.js'
 import { fecha, idDe, texto } from '../validar.js'
 import { puedeEditar } from './asignaturas.js'
+import { enClases, misClases } from './clases.js'
 
 export const evaluacionesRouter = Router()
 evaluacionesRouter.use(['/evaluaciones', '/notas'], requireRol())
@@ -65,8 +66,8 @@ function comprobar<T>(res: Response, item: T | null, permitido: boolean | null, 
 
 // ── Calendario ─────────────────────────────────────────────────────────────
 
-evaluacionesRouter.get('/evaluaciones', async (_req, res) => {
-  res.json(await prisma.evaluacion.findMany({ orderBy: { fecha: 'asc' }, select: evaluacionPublica }))
+evaluacionesRouter.get('/evaluaciones', async (req, res) => {
+  res.json(await prisma.evaluacion.findMany({ where: { asignatura: enClases(await misClases(req.usuario!)) }, orderBy: { fecha: 'asc' }, select: evaluacionPublica }))
 })
 
 evaluacionesRouter.post('/asignaturas/:id/evaluaciones', requireRol(), async (req, res) => {
@@ -97,7 +98,7 @@ evaluacionesRouter.delete('/evaluaciones/:id', async (req, res) => {
 /** Las notas del alumno con sesión, por asignatura, con su media ponderada. */
 evaluacionesRouter.get('/notas', requireRol('alumno'), async (req, res) => {
   const asignaturas = await prisma.asignatura.findMany({
-    where: { evaluaciones: { some: {} } },
+    where: { claseId: req.usuario!.claseId!, evaluaciones: { some: {} } },
     orderBy: { nombre: 'asc' },
     select: {
       id: true, nombre: true,
@@ -119,7 +120,7 @@ evaluacionesRouter.get('/asignaturas/:id/notas', requireRol(), async (req, res) 
   if (!a) return
   const [evaluaciones, alumnos, notas] = await Promise.all([
     prisma.evaluacion.findMany({ where: { asignaturaId: a.id }, orderBy: { fecha: 'asc' }, select: { id: true, titulo: true, tipo: true, fecha: true, peso: true } }),
-    prisma.usuario.findMany({ where: { rol: 'alumno' }, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true } }),
+    prisma.usuario.findMany({ where: { rol: 'alumno', claseId: a.claseId, aceptado: true }, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true } }),
     prisma.nota.findMany({ where: { evaluacion: { asignaturaId: a.id } }, select: { evaluacionId: true, alumnoId: true, nota: true, comentario: true } }),
   ])
   res.json({ asignatura: { id: a.id, nombre: a.nombre }, evaluaciones, alumnos, notas })
@@ -130,7 +131,7 @@ evaluacionesRouter.put('/evaluaciones/:id/notas/:alumnoId', async (req, res) => 
   const e = await evaluacionEditable(req, res)
   if (!e) return
   const alumno = await prisma.usuario.findUnique({ where: { id: idDe(req.params.alumnoId) } })
-  if (alumno?.rol !== 'alumno') return void res.status(404).json({ error: 'Ese alumno no existe' })
+  if (alumno?.rol !== 'alumno' || alumno.claseId !== e.asignatura.claseId) return void res.status(404).json({ error: 'Ese alumno no está en esta clase' })
   const clave = { evaluacionId_alumnoId: { evaluacionId: e.id, alumnoId: alumno.id } }
 
   if (req.body?.nota === null || req.body?.nota === '') {

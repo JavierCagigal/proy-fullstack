@@ -14,8 +14,9 @@ import { homePage } from './pages/home'
 import { notFoundPage } from './pages/not-found'
 import { notasPage } from './pages/notas'
 import { retoPage, retosPage } from './pages/retos'
+import { unirsePage } from './pages/unirse'
 import { createRouter, navigate, type Routes } from './router'
-import { cargarSesion, setUsuario, usuario } from './session'
+import { cargarSesion, pendiente, setUsuario, usuario } from './session'
 import { avatar, icono, type Icono } from './ui'
 
 // Rutas de la SPA (ver docs/PLAN.md §7). Cada página es una función que devuelve un HTMLElement.
@@ -23,6 +24,7 @@ const routes: Routes = {
   '/': homePage,
   '/login': loginPage,
   '/registro': registroPage,
+  '/unirse': unirsePage,
   '/asignaturas': asignaturasPage,
   '/asignaturas/:id': asignaturaPage,
   '/calendario': calendarioPage,
@@ -39,9 +41,12 @@ const routes: Routes = {
 
 // Sin sesión solo se puede ver esto; con sesión, no tiene sentido volver aquí.
 const PUBLICAS = ['/login', '/registro']
+// Un alumno sin clase (o sin aceptar) solo ve la página para unirse.
 const guard = (path: string) => {
-  if (!usuario()) return PUBLICAS.includes(path) ? null : '/login'
-  return PUBLICAS.includes(path) ? '/' : null
+  const u = usuario()
+  if (!u) return PUBLICAS.includes(path) ? null : '/login'
+  if (pendiente(u)) return path === '/unirse' ? null : '/unirse'
+  return PUBLICAS.includes(path) || path === '/unirse' ? '/' : null
 }
 
 // Solo lo que ya existe: cada bloque añade aquí su página cuando la termina.
@@ -71,11 +76,12 @@ const main = layout.querySelector('main')!
 // El rail depende de la sesión: se vuelve a pintar cada vez que cambia
 function pintarRail() {
   const u = usuario()
-  rail.hidden = !u
-  // Sin sesión (login y registro) la página ocupa toda la pantalla
-  layout.classList.toggle('lg:grid', !!u)
-  main.className = u ? 'mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10' : ''
-  if (!u) return
+  const dentro = !!u && !pendiente(u)
+  rail.hidden = !dentro
+  // Sin sesión (login y registro) o esperando a entrar en una clase, la página ocupa toda la pantalla
+  layout.classList.toggle('lg:grid', dentro)
+  main.className = dentro ? 'mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10' : ''
+  if (!u || !dentro) return
   const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/usuarios', 'Usuarios', 'usuarios'] as [string, string, Icono]] : [])]
   rail.innerHTML = `
     <div class="flex items-center gap-3 px-4 py-3 lg:block lg:px-4 lg:pt-6">

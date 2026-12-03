@@ -26,6 +26,7 @@ async function main() {
   await prisma.reto.deleteMany()
   await prisma.asignatura.deleteMany()
   await prisma.recurso.deleteMany()
+  await prisma.clase.deleteMany()
   await prisma.usuario.deleteMany()
 
   const password = process.env.SEED_PASSWORD ?? 'dawhub123'
@@ -36,7 +37,12 @@ async function main() {
   await u('Admin', 'admin@dawhub.dev', 'admin')
   const ana = await u('Ana Profesora', 'ana@dawhub.dev', 'profesor')
   const luis = await u('Luis Profesor', 'luis@dawhub.dev', 'profesor')
-  // 20 alumnos. Unos tienen GitHub puesto y otros no, como en una clase de verdad.
+
+  // Dos clases, cada una con su tutor y su código para unirse. Ana da asignaturas en las dos.
+  const segundo = await prisma.clase.create({ data: { nombre: '2º DAW 2026/27', codigo: 'DAW226', tutorId: ana.id } })
+  const primero = await prisma.clase.create({ data: { nombre: '1º DAW 2026/27', codigo: 'DAW126', tutorId: luis.id } })
+
+  // 2º DAW: 20 alumnos. Unos tienen GitHub puesto y otros no, como en una clase de verdad.
   const ALUMNOS: [string, string][] = [
     ['Lucía', 'Frontend y accesibilidad. Siempre con el inspector abierto.'],
     ['Pablo', 'Me pierdo en las bases de datos (para bien).'],
@@ -63,12 +69,12 @@ async function main() {
   const alumnos: { id: number }[] = []
   for (const [i, [nombre, bio]] of ALUMNOS.entries()) {
     const a = await u(nombre, `${slug(nombre)}@dawhub.dev`, 'alumno', i % 4 === 3 ? undefined : `${slug(nombre)}-dev`)
-    alumnos.push(await prisma.usuario.update({ where: { id: a.id }, data: { bio } }))
+    alumnos.push(await prisma.usuario.update({ where: { id: a.id }, data: { bio, claseId: segundo.id, aceptado: true } }))
   }
 
   const dwec = await prisma.asignatura.create({
     data: {
-      nombre: 'Desarrollo Web en Entorno Cliente', curso: '2º DAW', profesorId: ana.id,
+      nombre: 'Desarrollo Web en Entorno Cliente', curso: '2º DAW', claseId: segundo.id, profesorId: ana.id,
       temas: {
         create: [
           {
@@ -96,7 +102,7 @@ async function main() {
 
   const dwes = await prisma.asignatura.create({
     data: {
-      nombre: 'Desarrollo Web en Entorno Servidor', curso: '2º DAW', profesorId: luis.id,
+      nombre: 'Desarrollo Web en Entorno Servidor', curso: '2º DAW', claseId: segundo.id, profesorId: luis.id,
       temas: { create: [{ titulo: 'APIs REST con Express', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'Guía de Express', url: 'https://expressjs.com/es/', visible: true, autorId: luis.id }] } }] },
       evaluaciones: { create: [{ titulo: 'Examen API REST', tipo: 'examen', fecha: day(14) }] },
     },
@@ -104,7 +110,7 @@ async function main() {
 
   await prisma.asignatura.create({
     data: {
-      nombre: 'Despliegue de Aplicaciones Web', curso: '2º DAW', profesorId: luis.id,
+      nombre: 'Despliegue de Aplicaciones Web', curso: '2º DAW', claseId: segundo.id, profesorId: luis.id,
       temas: {
         create: [
           { titulo: 'Servidores web y HTTP', orden: 1, recursos: { create: [
@@ -123,7 +129,7 @@ async function main() {
 
   const diw = await prisma.asignatura.create({
     data: {
-      nombre: 'Diseño de Interfaces Web', curso: '2º DAW', profesorId: ana.id,
+      nombre: 'Diseño de Interfaces Web', curso: '2º DAW', claseId: segundo.id, profesorId: ana.id,
       temas: { create: [
         { titulo: 'Color, tipografía y contraste', orden: 1, recursos: { create: [
           { tipo: 'apunte', titulo: 'Contraste accesible (WCAG AA)', contenidoMd: '## La regla\n\nTexto normal: contraste de **4,5:1**. Texto grande: **3:1**.\n\nComprueba tus colores antes de entregar.', visible: true, autorId: ana.id },
@@ -134,7 +140,7 @@ async function main() {
   })
 
   await prisma.asignatura.create({
-    data: { nombre: 'Empresa e Iniciativa Emprendedora', curso: '2º DAW', profesorId: luis.id, temas: { create: [{ titulo: 'La idea de negocio', orden: 1 }] } },
+    data: { nombre: 'Empresa e Iniciativa Emprendedora', curso: '2º DAW', claseId: segundo.id, profesorId: luis.id, temas: { create: [{ titulo: 'La idea de negocio', orden: 1 }] } },
   })
 
   await prisma.nota.createMany({
@@ -180,7 +186,7 @@ async function main() {
   const reto = await prisma.reto.create({
     data: {
       titulo: 'Hackathon: app para tu barrio', descripcionMd: 'Construid en 48 h una app útil para vuestro barrio.',
-      inicio: day(-1), fin: day(1), maxMiembros: 3, asignaturaId: dwec.id, creadoPorId: ana.id,
+      inicio: day(-1), fin: day(1), maxMiembros: 3, claseId: segundo.id, asignaturaId: dwec.id, creadoPorId: ana.id,
       equipos: { create: [{ nombre: 'Los Commits' }, { nombre: 'Null Pointers' }] },
     },
     include: { equipos: true },
@@ -193,7 +199,7 @@ async function main() {
   const cerrado = await prisma.reto.create({
     data: {
       titulo: 'Reto relámpago: CSS sin frameworks', descripcionMd: 'Maquetad una landing **solo con CSS**: nada de Tailwind ni Bootstrap. Gana la más votada.',
-      inicio: day(-35), fin: day(-33), maxMiembros: 3, asignaturaId: diw.id, creadoPorId: ana.id,
+      inicio: day(-35), fin: day(-33), maxMiembros: 3, claseId: segundo.id, asignaturaId: diw.id, creadoPorId: ana.id,
       equipos: { create: ['Flexbox Fans', 'Grid Lock', 'Cascada'].map((nombre) => ({ nombre, entregadoEn: day(-33.2) })) },
     },
     include: { equipos: true },
@@ -217,10 +223,48 @@ async function main() {
     { titulo: 'Reto API abierta: datos de tu ciudad', descripcionMd: 'Una semana para montar una API y una web con datos abiertos de vuestra ciudad: transporte, calidad del aire, eventos…', inicio: day(110), fin: day(117), maxMiembros: 4, asignaturaId: dwes.id, creadoPorId: luis.id, equipos: [] as const },
   ]
   for (const { equipos, ...data } of proximos) {
-    const r = await prisma.reto.create({ data: { ...data, equipos: { create: equipos.map(([nombre]) => ({ nombre })) } }, include: { equipos: true } })
+    const r = await prisma.reto.create({ data: { ...data, claseId: segundo.id, equipos: { create: equipos.map(([nombre]) => ({ nombre })) } }, include: { equipos: true } })
     await prisma.equipoMiembro.createMany({
       data: equipos.flatMap(([, miembros], e) => miembros.map((i) => ({ equipoId: r.equipos[e].id, retoId: r.id, usuarioId: alumnos[i].id }))),
     })
+  }
+
+  // 1º DAW: otra clase con sus alumnos, asignaturas, notas y un reto
+  const dePrimero: { id: number }[] = []
+  for (const [i, nombre] of ['Alba', 'Bruno', 'Celia', 'Dani', 'Eva', 'Fran', 'Gema', 'Héctor'].entries()) {
+    dePrimero.push(await prisma.usuario.create({ data: { nombre, email: `${slug(nombre)}@dawhub.dev`, rol: 'alumno', passwordHash, githubUsername: i % 3 ? `${slug(nombre)}-dev` : null, claseId: primero.id, aceptado: true } }))
+  }
+  const prog = await prisma.asignatura.create({
+    data: {
+      nombre: 'Programación', curso: '1º DAW', claseId: primero.id, profesorId: luis.id,
+      temas: { create: [{ titulo: 'Variables, bucles y funciones', orden: 1, recursos: { create: [
+        { tipo: 'apunte', titulo: 'Tu primer programa', contenidoMd: '## Hola, mundo\n\nTodo programa empieza igual:\n\n```java\nSystem.out.println("Hola, mundo");\n```', visible: true, autorId: luis.id },
+      ] } }] },
+      evaluaciones: { create: [{ titulo: 'Examen T1 · Fundamentos', tipo: 'examen', fecha: day(-12) }, { titulo: 'Examen T2 · Programación orientada a objetos', tipo: 'examen', fecha: day(9) }] },
+    },
+    include: { evaluaciones: true },
+  })
+  await prisma.asignatura.create({
+    data: {
+      nombre: 'Bases de Datos', curso: '1º DAW', claseId: primero.id, profesorId: luis.id,
+      temas: { create: [{ titulo: 'SQL desde cero', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'SQLBolt: SQL con ejercicios', url: 'https://sqlbolt.com/', visible: true, autorId: luis.id }] } }] },
+      evaluaciones: { create: [{ titulo: 'Práctica · Modelo entidad-relación', tipo: 'practica', fecha: day(5) }] },
+    },
+  })
+  await prisma.asignatura.create({
+    data: {
+      nombre: 'Lenguajes de Marcas', curso: '1º DAW', claseId: primero.id, profesorId: ana.id,
+      temas: { create: [{ titulo: 'HTML semántico', orden: 1, recursos: { create: [{ tipo: 'enlace', titulo: 'MDN: aprende HTML', url: 'https://developer.mozilla.org/es/docs/Learn/HTML', visible: true, autorId: ana.id }] } }] },
+    },
+  })
+  await prisma.nota.createMany({ data: dePrimero.map((a, i) => ({ evaluacionId: prog.evaluaciones[0].id, alumnoId: a.id, nota: 4 + ((i * 29) % 60) / 10 })) })
+  await prisma.reto.create({
+    data: { titulo: 'Reto de bienvenida: tu primera web', descripcionMd: 'Una página personal con HTML y CSS, publicada en GitHub Pages. Por parejas.', inicio: day(18), fin: day(20), maxMiembros: 2, claseId: primero.id, creadoPorId: luis.id },
+  })
+
+  // Dos solicitudes pendientes en 2º DAW, para enseñar cómo las acepta la tutora
+  for (const nombre of ['Rubén', 'Lola']) {
+    await prisma.usuario.create({ data: { nombre, email: `${slug(nombre)}@dawhub.dev`, rol: 'alumno', passwordHash, claseId: segundo.id } })
   }
 
   await prisma.propuesta.create({
@@ -238,7 +282,7 @@ async function main() {
     ],
   })
 
-  console.log(`Seed OK. Usuarios: admin@dawhub.dev, ana@dawhub.dev, lucia@dawhub.dev… (contraseña: ${process.env.SEED_PASSWORD ? 'la de SEED_PASSWORD' : password})`)
+  console.log(`Seed OK. Usuarios: admin@dawhub.dev, ana@dawhub.dev (tutora de 2º), luis@dawhub.dev (tutor de 1º), lucia@ (2º), alba@ (1º)… (contraseña: ${process.env.SEED_PASSWORD ? 'la de SEED_PASSWORD' : password}). Códigos de clase: DAW226 (2º) y DAW126 (1º)`)
 }
 
 main().finally(() => prisma.$disconnect())

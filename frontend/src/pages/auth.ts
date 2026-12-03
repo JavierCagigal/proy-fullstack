@@ -94,6 +94,8 @@ export const registroPage = () =>
     campo('Nombre', 'name="nombre" required autocomplete="name"') +
       campo('Email', 'name="email" type="email" required autocomplete="email"') +
       campo('Contraseña', 'name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="pista"') +
-      '<p id="pista" class="-mt-2 text-sm text-muted">Mínimo 8 caracteres.</p>',
+      '<p id="pista" class="-mt-2 text-sm text-muted">Mínimo 8 caracteres.</p>' +
+      campo('Código de clase', 'name="codigo" required maxlength="6" autocomplete="off" spellcheck="false" aria-describedby="pista-codigo"') +
+      '<p id="pista-codigo" class="-mt-2 text-sm text-muted">Te lo da tu tutor. Entrarás cuando te acepte.</p>',
     '¿Ya tienes cuenta? <a href="/login" class="font-semibold text-ink underline">Entra</a>',
   )

@@ -7,9 +7,16 @@ import type { Rol } from './generated/prisma/enums.js'
 /** Campos de un usuario que se pueden enviar al frontend (nunca el hash). */
 export const usuarioPublico = {
   id: true, nombre: true, email: true, rol: true, githubId: true, githubUsername: true, avatarUrl: true, bio: true,
+  claseId: true, aceptado: true, clase: { select: { id: true, nombre: true, tutor: { select: { nombre: true } } } },
 } as const
 
-export type UsuarioSesion = { id: number; nombre: string; email: string; rol: Rol; githubId: string | null; githubUsername: string | null; avatarUrl: string | null; bio: string | null }
+export type UsuarioSesion = {
+  id: number; nombre: string; email: string; rol: Rol; githubId: string | null; githubUsername: string | null; avatarUrl: string | null; bio: string | null
+  claseId: number | null; aceptado: boolean; clase: { id: number; nombre: string; tutor: { nombre: string } } | null
+}
+
+/** Un alumno solo usa la app cuando su tutor lo ha aceptado en una clase. */
+export const pendiente = (u: UsuarioSesion) => u.rol === 'alumno' && !(u.claseId && u.aceptado)
 
 declare global {
   namespace Express {
@@ -51,9 +58,16 @@ export async function cargarUsuario(req: Request, _res: Response, next: NextFunc
   next()
 }
 
-/** 401 sin sesión, 403 si el rol no está permitido. Sin argumentos = cualquier usuario con sesión. */
+/** 401 sin sesión. Para lo poco que puede hacer un alumno aún sin clase: ver su sesión y unirse. */
+export const requireSesion = (req: Request, res: Response, next: NextFunction) => {
+  if (!req.usuario) return void res.status(401).json({ error: 'Inicia sesión' })
+  next()
+}
+
+/** 401 sin sesión, 403 si el rol no está permitido o es un alumno sin aceptar. Sin argumentos = cualquier rol. */
 export const requireRol = (...roles: Rol[]) => (req: Request, res: Response, next: NextFunction) => {
   if (!req.usuario) return void res.status(401).json({ error: 'Inicia sesión' })
+  if (pendiente(req.usuario)) return void res.status(403).json({ error: 'Tu tutor todavía no te ha aceptado en la clase' })
   if (roles.length && !roles.includes(req.usuario.rol)) return void res.status(403).json({ error: 'No tienes permiso' })
   next()
 }

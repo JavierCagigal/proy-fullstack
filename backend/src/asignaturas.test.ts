@@ -12,7 +12,7 @@ vi.mock('./storage.js', () => ({
   borrarArchivo: vi.fn(async () => {}),
 }))
 
-const { conSesion, limpiar } = usuariosDeTest('test-recursos.dawhub')
+const { clase, conSesion, limpiar } = usuariosDeTest('test-recursos.dawhub')
 beforeAll(limpiar)
 afterAll(limpiar)
 
@@ -21,7 +21,7 @@ const dia = (n: number) => new Date(Date.now() + n * 86_400_000)
 /** Asignatura de un profesor con un tema y un recurso en cada estado de visibilidad. */
 async function asignaturaConRecursos() {
   const profe = await conSesion('profesor')
-  const a = await prisma.asignatura.create({ data: { nombre: 'Asignatura de test', curso: '2º DAW', profesorId: profe.u.id } })
+  const a = await prisma.asignatura.create({ data: { nombre: 'Asignatura de test', curso: '2º DAW', profesorId: profe.u.id, claseId: (await clase()).id } })
   const tema = await prisma.tema.create({ data: { asignaturaId: a.id, titulo: 'Tema 1' } })
   const recurso = (titulo: string, visible: boolean, visibleDesde: Date | null = null) =>
     prisma.recurso.create({ data: { temaId: tema.id, tipo: 'apunte', titulo, visible, visibleDesde, autorId: profe.u.id } })
@@ -45,6 +45,9 @@ describe('visibilidad', () => {
     expect(titulos(comoAlumno)).toEqual(['visible', 'ya publicado'])
     expect(comoAlumno.body.editable).toBe(false)
 
+    // Un profesor de fuera de la clase ni la ve; uno que da otra asignatura en ella, solo lo publicado
+    await otroProfe.agent.get(`/api/asignaturas/${a.id}`).expect(404)
+    await prisma.asignatura.create({ data: { nombre: 'Otra', curso: 'x', profesorId: otroProfe.u.id, claseId: (await clase()).id } })
     expect(titulos(await otroProfe.agent.get(`/api/asignaturas/${a.id}`))).toEqual(['visible', 'ya publicado'])
 
     const comoProfe = await profe.agent.get(`/api/asignaturas/${a.id}`)
@@ -71,7 +74,7 @@ describe('permisos de edición', () => {
   it('un alumno no crea asignaturas; un profesor sí, y quedan a su nombre', async () => {
     await (await conSesion('alumno')).agent.post('/api/asignaturas').send({ nombre: 'X', curso: '1º' }).expect(403)
     const profe = await conSesion('profesor')
-    const res = await profe.agent.post('/api/asignaturas').send({ nombre: 'Nueva', curso: '1º DAW', profesorId: 1 }).expect(201)
+    const res = await profe.agent.post('/api/asignaturas').send({ nombre: 'Nueva', curso: '1º DAW', profesorId: 1, claseId: (await clase()).id }).expect(201)
     expect(res.body.profesorId).toBe(profe.u.id)
   })
 
