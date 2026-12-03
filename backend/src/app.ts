@@ -4,6 +4,7 @@ import { cargarUsuario } from './auth.js'
 import { prisma } from './db.js'
 import { adminRouter } from './routes/admin.js'
 import { asignaturasRouter } from './routes/asignaturas.js'
+import { avisosRouter } from './routes/avisos.js'
 import { authRouter } from './routes/auth.js'
 import { claseRouter } from './routes/clase.js'
 import { clasesRouter } from './routes/clases.js'
@@ -26,7 +27,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ api: true, db })
 })
 
-app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter)
+app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter, avisosRouter)
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' })

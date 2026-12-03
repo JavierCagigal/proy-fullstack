@@ -283,3 +283,21 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Resultado:** al revisar con su sesión en Chrome, `/api/horario` y `/api/clase` daban 500: en Supabase no se había aplicado la migración de las tablas nuevas, y el SQL del seed, al ir en una transacción, tampoco se había cargado. Además, el router ahora muestra un aviso cuando una página no carga, en vez de dejar la anterior a medias (con test).
 
 **Decisiones de la IA que conviene destacar:** primero se diagnosticó qué respondía cada ruta con la sesión real (desde la consola del navegador, solo con peticiones de lectura). Las rutas que fallaban eran justo las que usan las tablas nuevas, y eso señalaba la migración, no el código. El arreglo del router es genérico: vale para cualquier página que falle, no solo para el horario.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Avisos por asignatura y campana de notificaciones
+
+**Prompt (resumen):** "quita lo de API y BD de abajo, que no es relevante para el usuario; añade un botón arriba de notificaciones con las cosas nuevas que van añadiendo los profesores; y en cada asignatura un chat donde el profesor escriba notas para los alumnos, como «recordad que tenemos examen el día 22»".
+
+**Resultado:** tablón de avisos en cada asignatura (solo escribe el profesor, decidido con el equipo), campana con las novedades de tus clases y fuera el indicador de salud. 43 tests de API, 14 de frontend y 19 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de construir el «chat», la IA preguntó quién podía escribir. Con el ejemplo del enunciado encajaba un tablón del profesor, que además no necesita moderación, y así se hizo.
+- Las notificaciones no tienen tabla propia: se calculan de lo que ya existe, con una sola fecha por usuario («visto hasta»). Sin tablas que sincronizar ni trabajos en segundo plano.
+- No hay tiempo real (estaba fuera del alcance del plan): la campana se refresca al cambiar de página.
+- Para que la demo parezca real, el contenido del seed se fecha hace 40 días, salvo unas pocas novedades. Si no, la campana se llenaba de las 15 herramientas «recién creadas».
+
+**Qué hubo que corregir:**
+- El E2E destapó un fallo antiguo del router: al navegar perdía el `#ancla`, y «ir al aviso» o «ir al recurso» no llevaban a su sitio. Ahora tiene un test, que falla con la versión antigua.
+- El texto del aviso salía en la notificación con el Markdown en bruto (`**Examen**`): ahora va limpio (`sinMarkdown`, con test).

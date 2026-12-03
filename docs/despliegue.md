@@ -93,7 +93,7 @@ En local, todo esto va en `backend/.env` (está en `.gitignore`). La plantilla e
 2. **Project Name:** `proy-fullstack` (URL `https://proy-fullstack.vercel.app`). **Root Directory:** `frontend`. **Framework Preset:** Vite.
 3. **Sin variables de entorno.**
 4. **Deploy.** Después, **Settings → Environments → Production → Branch Tracking:** `master`.
-5. Abre `https://proy-fullstack.vercel.app`: la home debe decir **API ✅ · BD ✅**. Esa línea prueba la cadena entera: navegador → frontend → rewrite → backend → Supabase.
+5. Abre `https://proy-fullstack.vercel.app/api/health`: debe responder `{"api":true,"db":true}`. Pasa por el dominio del frontend, así que prueba la cadena entera: navegador → frontend → rewrite → backend → Supabase.
 
 ## 6. Ramas y despliegues
 

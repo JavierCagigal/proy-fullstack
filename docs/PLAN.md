@@ -72,6 +72,8 @@ clases             id, nombre ("2º DAW 2026/27"), codigo (único, 6 caracteres)
 herramientas       id, asignatura_id, nombre, url, descripcion, descarga (bool)   ← webs y programas de cada asignatura
 clase_profesores   clase_id, profesor_id   ← qué profesores dan clase en cada grupo (los asigna el admin)
 sesiones           id, asignatura_id, dia (1-5), inicio, fin ('08:30'), aula   ← el horario semanal
+avisos             id, asignatura_id, autor_id, texto (Markdown), creado_en   ← tablón de cada asignatura (solo escribe su profesor)
+(usuarios.notificaciones_vistas_en, evaluaciones.creado_en y retos.creado_en sirven para las notificaciones)
 asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
@@ -139,7 +141,7 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 - Revisar propuestas de proyecto: sugiere tecnologías y alcance y detecta duplicados.
 - Moderación automática de ofertas.
 
-**Fuera:** foro, notificaciones y chat en tiempo real.
+**Fuera:** foro y todo lo que sea en tiempo real. Las notificaciones y los avisos (05/12) se actualizan al cambiar de página, sin WebSockets.
 
 ## 9. Reparto (alineado con los deep-dives de 5 min)
 
@@ -274,6 +276,12 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - **Clases** solo desde admin (`/admin/clases`): crear, elegir tutor, asignar y quitar profesores, y borrar. Un profesor solo crea asignaturas y retos en las clases que tiene asignadas. Ya no puede crear clases.
 - **La clase**: profesores y alumnos en listas verticales. Al pulsar un nombre se abre su perfil, con «su portátil».
 - Seed: horario de 28 horas en 2º y 24 en 1º, sin choques entre Ana y Luis, que dan clase en las dos clases. Si se recarga el seed, los profesores reales vuelven a sus clases.
+
+**Hecho (05/12): avisos y notificaciones, rama `feat/avisos-notificaciones`:**
+- **Avisos** en cada asignatura: es un tablón donde solo escribe su profesor («Recordad que el examen es el día 22»). Admite Markdown y muestra los 3 últimos a la vista y el resto plegado.
+- **Campana de notificaciones** arriba del menú, con un número de pendientes. Avisa de lo nuevo de los últimos 30 días en tus clases que han añadido otros: avisos, apuntes publicados (los programados cuentan desde que se publican), evaluaciones, retos y herramientas. No hay tabla de notificaciones: se calculan de lo que ya existe. Al abrir la campana todo pasa a visto (`notificacionesVistasEn`).
+- Fuera el indicador «API y BD conectadas» del menú, que no aporta nada al usuario (el E2E comprueba `/api/health` directamente).
+- Arreglo: el router perdía el `#ancla` al navegar dentro de la app (afectaba a «ir al recurso» desde Hoy y a «ir al aviso»).
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

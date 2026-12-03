@@ -102,7 +102,8 @@ asignaturasRouter.get('/asignaturas/:id', async (req, res) => {
     select: { id: true, titulo: true, orden: true, recursos: { where: editable ? {} : publicados(), orderBy: { creadoEn: 'asc' }, select: recursoPublico } },
   })
   const herramientas = await prisma.herramienta.findMany({ where: { asignaturaId: a.id }, orderBy: { nombre: 'asc' }, select: herramientaPublica })
-  res.json({ ...a, editable, temas, herramientas })
+  const avisos = await prisma.aviso.findMany({ where: { asignaturaId: a.id }, orderBy: { creadoEn: 'desc' }, take: 20, select: { id: true, texto: true, creadoEn: true, autor: { select: { id: true, nombre: true } } } })
+  res.json({ ...a, editable, temas, herramientas, avisos })
 })
 
 asignaturasRouter.patch('/asignaturas/:id', async (req, res) => {

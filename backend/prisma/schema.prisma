@@ -57,6 +57,8 @@ model Usuario {
   claseId        Int?
   clase          Clase?   @relation("Alumnos", fields: [claseId], references: [id], onDelete: SetNull)
   aceptado       Boolean  @default(false)
+  // Hasta cuándo ha visto las notificaciones (lo posterior cuenta como "nuevo")
+  notificacionesVistasEn DateTime?
 
   tutorDe      Clase[]      @relation("Tutor")
   profesorEn   ClaseProfesor[]
@@ -68,6 +70,7 @@ model Usuario {
   votos        Voto[]
   propuestas   Propuesta[]
   interesEn    PropuestaInteres[]
+  avisos       Aviso[]
   ofertas      Oferta[]
 }
 
@@ -112,6 +115,18 @@ model Asignatura {
   retos        Reto[]
   herramientas Herramienta[]
   sesiones     Sesion[]
+  avisos       Aviso[]
+}
+
+/// Tablón de avisos de una asignatura: solo escribe su profesor ("Recordad que el examen es el día 22").
+model Aviso {
+  id           Int        @id @default(autoincrement())
+  asignaturaId Int
+  asignatura   Asignatura @relation(fields: [asignaturaId], references: [id], onDelete: Cascade)
+  autorId      Int
+  autor        Usuario    @relation(fields: [autorId], references: [id], onDelete: Cascade)
+  texto        String
+  creadoEn     DateTime   @default(now())
 }
 
 /// Una hora de clase de una asignatura en el horario semanal (se repite cada semana).
@@ -173,6 +188,7 @@ model Evaluacion {
   titulo       String
   tipo         TipoEvaluacion
   fecha        DateTime
+  creadoEn     DateTime       @default(now())
   peso         Float          @default(1) // % de la nota final (la API lo pide siempre y no deja pasar del 100 %)
 
   notas Nota[]
@@ -196,6 +212,7 @@ model Reto {
   inicio        DateTime
   fin           DateTime
   maxMiembros   Int         @default(4)
+  creadoEn      DateTime    @default(now())
   claseId       Int
   clase         Clase       @relation(fields: [claseId], references: [id], onDelete: Cascade)
   asignaturaId  Int?
