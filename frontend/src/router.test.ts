@@ -74,4 +74,15 @@ describe('createRouter', () => {
     await router.render()
     expect(outlet.querySelector('[role=alert]')?.textContent).toContain('No se ha podido cargar esta página (Error interno)')
   })
+
+  it('al pulsar un enlace con #ancla, la URL la conserva', async () => {
+    document.body.innerHTML = '<a href="/b#avisos">b</a><main></main>'
+    outlet = document.querySelector('main')!
+    createRouter({ '/': () => el('A'), '/b': () => el('B') }, () => el('404'), outlet)
+    document.querySelector('a')!.click()
+    await new Promise((r) => setTimeout(r))
+    // Antes se perdía el #ancla (la URL quedaba en /b). El contenido no se comprueba aquí: los routers de los
+    // tests anteriores siguen escuchando clics en el mismo documento (en la app solo hay uno).
+    expect(location.pathname + location.hash).toBe('/b#avisos')
+  })
 })

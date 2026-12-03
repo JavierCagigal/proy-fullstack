@@ -18,6 +18,7 @@ import { notFoundPage } from './pages/not-found'
 import { notasPage } from './pages/notas'
 import { retoPage, retosPage } from './pages/retos'
 import { unirsePage } from './pages/unirse'
+import { actualizarNotificaciones, botonCampana } from './notificaciones'
 import { createRouter, navigate, type Routes } from './router'
 import { cargarSesion, pendiente, setUsuario, usuario } from './session'
 import { avatar, icono, type Icono } from './ui'
@@ -94,12 +95,16 @@ function pintarRail() {
   const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/clases', 'Clases', 'clases'], ['/admin/usuarios', 'Usuarios', 'usuarios']] as [string, string, Icono][] : [])]
   rail.innerHTML = `
     <div class="flex items-center gap-3 px-4 py-3 lg:block lg:px-4 lg:pt-6">
-      <a href="/" aria-label="Commit, ir a Hoy" class="sticker -rotate-3 shrink-0 bg-lemon px-3 py-1.5 text-lg lg:ml-1 lg:px-3.5 lg:py-2 lg:text-xl">commit</a>
+      <div class="flex shrink-0 items-center justify-between">
+        <a href="/" aria-label="Commit, ir a Hoy" class="sticker -rotate-3 shrink-0 bg-lemon px-3 py-1.5 text-lg lg:ml-1 lg:px-3.5 lg:py-2 lg:text-xl">commit</a>
+        ${botonCampana('hidden lg:block')}
+      </div>
       <ul class="flex min-w-0 gap-1 overflow-x-auto lg:mt-8 lg:flex-col">
         ${links.map(([href, label, ico]) => `
           <li><a href="${href}" data-nav class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-medium transition-colors hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'hidden size-[18px] lg:block')}${label}</a></li>`).join('')}
       </ul>
-      <button data-logout class="ml-auto shrink-0 rounded-lg p-2 text-rail-text hover:bg-rail-2 hover:text-white lg:hidden" aria-label="Salir">${icono('salir')}</button>
+      ${botonCampana('ml-auto lg:hidden')}
+      <button data-logout class="shrink-0 rounded-lg p-2 text-rail-text hover:bg-rail-2 hover:text-white lg:hidden" aria-label="Salir">${icono('salir')}</button>
     </div>
     <div class="hidden border-t border-rail-2 p-4 lg:mt-auto lg:block">
       <div class="flex items-center gap-3">
@@ -110,11 +115,10 @@ function pintarRail() {
         </div>
         <button data-logout class="rounded-lg p-2 text-rail-muted hover:bg-rail-2 hover:text-white" aria-label="Salir">${icono('salir')}</button>
       </div>
-      <p data-salud class="mt-4 flex items-center gap-2 text-xs text-rail-muted"><span class="size-2 rounded-full bg-rail-muted"></span>Comprobando conexión…</p>
     </div>
 `
   marcarActivo()
-  comprobarSalud()
+  actualizarNotificaciones()
 }
 
 function marcarActivo() {
@@ -125,17 +129,13 @@ function marcarActivo() {
   }
 }
 
-// Front → API → BD: el punto verde demuestra que las tres capas están conectadas
-function comprobarSalud() {
-  const p = rail.querySelector<HTMLElement>('[data-salud]')!
-  api<{ db: boolean }>('/health').then(
-    (h) => (p.innerHTML = h.db ? '<span class="size-2 rounded-full bg-[#3fb68b]"></span>API y BD conectadas' : '<span class="size-2 rounded-full bg-danger"></span>La BD no responde'),
-    () => (p.innerHTML = '<span class="size-2 rounded-full bg-danger"></span>La API no responde'),
-  )
-}
-
 document.addEventListener('sesion', pintarRail)
-window.addEventListener('ruta', marcarActivo)
+window.addEventListener('ruta', () => {
+  marcarActivo()
+  // Lo nuevo se comprueba al cambiar de página (sin tiempo real)
+  const u = usuario()
+  if (u && !pendiente(u)) actualizarNotificaciones()
+})
 
 rail.addEventListener('click', async (e) => {
   if (!(e.target as Element).closest('[data-logout]')) return
