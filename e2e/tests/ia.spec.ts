@@ -38,3 +38,24 @@ test('si no hay Ollama, el panel explica cómo prepararlo', async ({ page }) => 
   await expect(ia.getByText('No encuentro tu Ollama.')).toBeVisible()
   await expect(ia.getByText('ollama pull llama3.2')).toBeVisible()
 })
+
+test('el asistente de Hoy conoce tu agenda y tus notas (modo local, con Ollama simulado)', async ({ page }) => {
+  let recibido: any = null
+  await page.route('http://localhost:11434/api/tags', (r) => r.fulfill({ json: { models: [{ name: 'llama3.2' }] } }))
+  await page.route('http://localhost:11434/api/chat', async (r) => {
+    recibido = r.request().postDataJSON()
+    await r.fulfill({ json: { message: { content: 'Tienes el **Examen T2** de DWEC el domingo.' } } })
+  })
+  await entrar(page, 'lucia@dawhub.dev')
+  const asistente = page.getByRole('region', { name: 'Pregúntale a tu asistente' })
+  await asistente.getByRole('radio', { name: 'En tu ordenador' }).click()
+  await expect(asistente.getByLabel('Modelo')).toHaveValue('llama3.2')
+  await asistente.getByLabel('Tu pregunta para el asistente').fill('¿Qué exámenes tengo esta semana?')
+  await asistente.getByRole('button', { name: 'Preguntar' }).click()
+  await expect(asistente.getByText('Examen T2')).toBeVisible()
+  const sistema = recibido.messages[0].content
+  expect(sistema).toContain('TU AGENDA')
+  expect(sistema).toContain('Examen T2 · TypeScript y el DOM')
+  expect(sistema).toContain('TUS NOTAS') // Lucía es alumna: van sus notas
+  expect(sistema).not.toContain('Solución del examen') // ni rastro de lo oculto
+})

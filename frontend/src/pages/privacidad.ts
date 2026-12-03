@@ -39,7 +39,7 @@ export function privacidadPage() {
         <li><b>Supabase:</b> base de datos y archivos, en servidores de la Unión Europea (Fráncfort).</li>
         <li><b>Vercel:</b> aloja la web y la API. Puede procesar datos fuera de la UE con las garantías del RGPD (cláusulas contractuales tipo).</li>
         <li><b>GitHub:</b> solo si eliges entrar con GitHub.</li>
-        <li><b>Anthropic (Claude):</b> solo si usas «Pregúntale a los apuntes» en modo servidor. Recibe tu pregunta y los apuntes de esa asignatura, no tu nombre ni tu email. No guardamos tus preguntas: solo contamos cuántas haces al día, por el límite. En el modo «En tu ordenador» la IA es tu propio Ollama y nada sale de tu equipo.</li>
+        <li><b>Anthropic (Claude):</b> solo si usas la IA en modo servidor. Con «Pregúntale a los apuntes» recibe tu pregunta y los apuntes de esa asignatura. Con el asistente de Hoy recibe además tu agenda: horario, exámenes, avisos y, si eres alumno, tus notas y tu asistencia. Nunca recibe tu email. No guardamos tus preguntas: solo contamos cuántas haces al día, por el límite. En el modo «En tu ordenador» la IA es tu propio Ollama y nada sale de tu equipo.</li>
       </ul>
 
       <h2>Cuánto tiempo</h2>

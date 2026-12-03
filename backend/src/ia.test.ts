@@ -10,10 +10,11 @@ vi.mock('@anthropic-ai/sdk', () => {
     static APIError = APIError
     static RateLimitError = class extends APIError {}
     static AuthenticationError = class extends APIError {}
-    beta = { messages: { create: async (params: any) => {
+    messages = { create: async (params: any) => {
       llamada.ultima = params
-      return { stop_reason: llamada.stop, content: [{ type: 'text', text: 'Con `const` no se puede reasignar. [Tipos básicos]' }] }
-    } } }
+      // Haiku 5.5 piensa por defecto: la respuesta puede empezar por un bloque de thinking
+      return { stop_reason: llamada.stop, content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Con `const` no se puede reasignar. [Tipos básicos]' }] }
+    } }
   }
   return { default: Anthropic }
 })
@@ -57,14 +58,43 @@ describe('pregúntale a los apuntes', () => {
     process.env.ANTHROPIC_API_KEY = 'clave-de-test'
     await alumno.agent.post(`/api/asignaturas/${a.id}/ia`).send({ pregunta: '  ' }).expect(400)
     const res = (await alumno.agent.post(`/api/asignaturas/${a.id}/ia`).send({ pregunta: '¿let o const?' }).expect(200)).body
-    expect(res).toMatchObject({ respuesta: expect.stringContaining('const'), fuentes: ['Tipos básicos'], quedan: 19 })
-    // Los apuntes van en el system con caché, y con fallback si el modelo rechaza
-    expect(llamada.ultima).toMatchObject({ model: 'claude-opus-5-5', fallbacks: 'default', system: [{ cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: '¿let o const?' }] })
+    expect(res).toMatchObject({ respuesta: 'Con `const` no se puede reasignar. [Tipos básicos]', fuentes: ['Tipos básicos'], quedan: 9 })
+    // Haiku 5.5, esfuerzo bajo y los apuntes en el system con caché
+    expect(llamada.ultima).toMatchObject({ model: 'claude-haiku-5-5', output_config: { effort: 'low' }, system: [{ cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: '¿let o const?' }] })
 
     llamada.stop = 'refusal'
     await alumno.agent.post(`/api/asignaturas/${a.id}/ia`).send({ pregunta: 'otra' }).expect(422)
 
-    await prisma.usoIA.createMany({ data: Array.from({ length: 20 }, () => ({ usuarioId: alumno.u.id })) })
-    expect((await alumno.agent.post(`/api/asignaturas/${a.id}/ia`).send({ pregunta: 'una más' }).expect(429)).body.error).toContain('20 preguntas')
+    await prisma.usoIA.createMany({ data: Array.from({ length: 10 }, () => ({ usuarioId: alumno.u.id })) })
+    expect((await alumno.agent.post(`/api/asignaturas/${a.id}/ia`).send({ pregunta: 'una más' }).expect(429)).body.error).toContain('10 preguntas')
+    await alumno.agent.post('/api/ia').send({ pregunta: 'y el asistente' }).expect(429) // el límite es compartido
+  })
+
+  it('el asistente general conoce tu agenda (exámenes con su %, horario, avisos y tus notas) y los apuntes publicados de tus asignaturas', async () => {
+    const a = await asignaturaConApuntes()
+    const alumno = await conSesion('alumno')
+    const profe = await prisma.usuario.findFirstOrThrow({ where: { asignaturas: { some: { id: a.id } } } })
+    const ev = await prisma.evaluacion.create({ data: { asignaturaId: a.id, titulo: 'Examen T2', tipo: 'examen', fecha: new Date(Date.now() + 3 * 86_400_000), peso: 30 } })
+    await prisma.nota.create({ data: { evaluacionId: ev.id, alumnoId: alumno.u.id, nota: 8 } })
+    await prisma.sesion.create({ data: { asignaturaId: a.id, dia: 1, inicio: '08:30', fin: '09:25', aula: 'Aula 2.1' } })
+    await prisma.aviso.create({ data: { asignaturaId: a.id, autorId: profe.id, texto: 'Traed el portátil' } })
+
+    const { sistema } = (await alumno.agent.get('/api/ia/contexto').expect(200)).body
+    expect(sistema).toContain('let se reasigna, const no.') // apuntes publicados
+    expect(sistema).not.toContain('SECRETO') // nunca lo oculto
+    expect(sistema).toContain('Examen «Examen T2» de Cliente, vale el 30 %')
+    expect(sistema).toContain('lunes 08:30-09:25: Cliente (Aula 2.1)')
+    expect(sistema).toContain('Traed el portátil')
+    expect(sistema).toContain('Examen T2 (30 %): 8') // sus notas
+    // A un profesor no se le mandan notas de nadie
+    expect((await (await conSesion('profesor')).agent.get('/api/ia/contexto').expect(200)).body.sistema).not.toContain('TUS NOTAS')
+
+    process.env.ANTHROPIC_API_KEY = 'clave-de-test'
+    await alumno.agent.post('/api/ia').send({ pregunta: '¿Qué nota necesito?' }).expect(200)
+    // Lo fijo (apuntes) con caché y la agenda después, sin caché
+    expect(llamada.ultima.system).toHaveLength(2)
+    expect(llamada.ultima.system[0].cache_control).toEqual({ type: 'ephemeral' })
+    expect(llamada.ultima.system[1].cache_control).toBeUndefined()
+    expect(llamada.ultima.system[1].text).toContain('TU AGENDA')
   })
 })
