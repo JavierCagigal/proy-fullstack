@@ -227,3 +227,19 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Para producción se dio un `UPDATE` que pone los porcentajes en el SQL Editor, en lugar de recargar el seed, que borra todas las cuentas (le pasó a Javier con su cuenta de GitHub).
 
 **Qué hubo que corregir:** en una asignatura sin ninguna nota, el total ponía «0 de 10», que parece un cero de verdad. Ahora pone «—».
+
+---
+
+## 2026-12-04 · Javier · Claude Code · El seed respeta las cuentas reales y calendario por meses
+
+**Prompt (resumen):** "haz que el seed no borre las cuentas reales; y en el calendario, que está bien así, añade un botón para verlo en modo mensual, más visual, para ver rápido qué tienes en el mes o los próximos meses".
+
+**Resultado:** el seed solo borra los usuarios `@dawhub.dev`, y las cuentas reales vuelven a su clase. Botón Lista / Mes con una cuadrícula mensual. 41 tests de API y 16 E2E (uno nuevo del calendario).
+
+**Decisiones de la IA que conviene destacar:**
+- Cuenta real = la que no es `@dawhub.dev`. Antes de borrar, se apunta en qué clase estaba (por nombre) y después se la devuelve a la clase nueva que se llama igual, con su `aceptado`.
+- En el SQL del plan B se cambió `TRUNCATE … CASCADE` por `DELETE`: el TRUNCATE en cascada habría vaciado también la tabla de usuarios, porque apunta a las clases.
+- Se probó con dos cuentas «reales» de prueba, por los dos caminos (seed y SQL): conservaron rol, GitHub y clase.
+- El calendario mensual reutiliza los datos que ya cargaba la página. La vista va en la URL (`?vista=mes&mes=2026-12`) y se recuerda en `localStorage`. En el móvil, una cuadrícula de 7 columnas con texto no se lee, así que solo marca los días con puntos y debajo pone la lista del mes.
+
+**Qué hubo que corregir:** el calendario hace dos peticiones a la vez y `prisma dev` (la BD local) cerraba la conexión. En lugar de quitar el paralelismo de la página, el backend usa una sola conexión cuando la BD está en `localhost`. Con eso desaparecieron también los `ConnectionClosed` que salían de vez en cuando en los tests.
