@@ -20,7 +20,7 @@ Portal para estudiantes y profesores de **informática (DAW/DAM/ASIR)**. No es u
 
 Hay **3 roles en una sola columna** `usuarios.rol`, con los valores `admin`, `profesor` y `alumno`.
 
-- **admin**: nosotros, los desarrolladores. Gestiona usuarios y roles y puede hacerlo todo.
+- **admin**: nosotros, los desarrolladores. Gestiona usuarios y roles, **crea las clases** (con su tutor) y asigna los profesores de cada una, y puede hacerlo todo.
 - **profesor**: gestiona el contenido, las notas y los retos de **sus** asignaturas. Aprueba ofertas y propuestas.
 - **alumno**: consume contenido, ve sus notas, forma equipos, vota, propone proyectos y ofertas.
 
@@ -70,6 +70,8 @@ usuarios           id, nombre, email (único), password_hash (null si entra con 
 clases             id, nombre ("2º DAW 2026/27"), codigo (único, 6 caracteres), invitacion (único, secreto del QR),
                    tutor_id → usuarios
 herramientas       id, asignatura_id, nombre, url, descripcion, descarga (bool)   ← webs y programas de cada asignatura
+clase_profesores   clase_id, profesor_id   ← qué profesores dan clase en cada grupo (los asigna el admin)
+sesiones           id, asignatura_id, dia (1-5), inicio, fin ('08:30'), aula   ← el horario semanal
 asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
 recursos           id, tema_id (null = skill/recurso general), tipo (apunte|video|enlace|proyecto|skill),
@@ -183,7 +185,7 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 | BD local | `prisma dev` en vez de Docker | El equipo no tiene Docker; Prisma trae un Postgres local con un comando |
 | IA | Pendiente (ver abajo) | Necesita la API de un proveedor; decidir si merece la pena |
 | Nombre | **Commit** (27/11) | Lo que hace un programador cada día y el compromiso que se pide al alumno |
-| Clases | Varias clases con código de invitación y aceptación del tutor (03/12) | Antes, cualquiera que se registraba entraba en la única clase. Así un centro puede tener 1º y 2º DAW y nadie de fuera ve nada |
+| Clases | Varias clases con código de invitación y aceptación del tutor (03/12). Desde el 05/12 solo las crea el admin, que asigna tutor y profesores | Antes, cualquiera que se registraba entraba en la única clase. Así un centro puede tener 1º y 2º DAW y nadie de fuera ve nada |
 | Diseño | Mundo "pegatinas del portátil": rail grafito, pegatinas troqueladas por asignatura, Bricolage Grotesque + Figtree | Elegido con la skill de diseño Impeccable entre 4 direcciones; ver `frontend/PRODUCT.md` y `frontend/.impeccable/surfaces/` |
 
 **Pendiente de decidir:** la funcionalidad con IA (§8).
@@ -265,6 +267,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - El seed (y su SQL del plan B) solo borra los usuarios de demo (`@dawhub.dev`). Las cuentas reales se conservan con su rol y su GitHub, y vuelven a la clase nueva que se llame igual. Antes, cada carga borraba todas las cuentas.
 - Calendario: botón **Lista / Mes**. La vista de mes es una cuadrícula de lunes a domingo con las evaluaciones (examen en rojo), el inicio y el cierre de los retos y el día de hoy, y permite ir al mes anterior o siguiente. La vista elegida se recuerda. En el móvil, la cuadrícula marca los días con puntos y debajo va la lista del mes.
 - En local el backend usa una sola conexión a la BD, porque `prisma dev` cerraba conexiones con varias peticiones a la vez (el calendario hace dos).
+
+**Hecho (05/12): horario, Hoy rediseñado, clases desde admin y La clase en lista, rama `feat/horario-hoy-clases-admin`:**
+- **Horario** (`/horario`): sesiones semanales de cada asignatura (día, hora, aula). El alumno ve el de su clase y el profesor el suyo, en todas sus clases. Lo editan el profesor de la asignatura y el admin. La API impide los choques: una clase no tiene dos asignaturas a la vez ni un profesor está en dos sitios.
+- **Hoy**: arriba, «Tus clases de hoy», con «Ahora» y «Siguiente». La frase resumen empieza por la siguiente clase. El tutor ve un aviso con las solicitudes pendientes. Se quitó la fila con todas las asignaturas, que para un profesor eran demasiadas.
+- **Clases** solo desde admin (`/admin/clases`): crear, elegir tutor, asignar y quitar profesores, y borrar. Un profesor solo crea asignaturas y retos en las clases que tiene asignadas. Ya no puede crear clases.
+- **La clase**: profesores y alumnos en listas verticales. Al pulsar un nombre se abre su perfil, con «su portátil».
+- Seed: horario de 28 horas en 2º y 24 en 1º, sin choques entre Ana y Luis, que dan clase en las dos clases. Si se recarga el seed, los profesores reales vuelven a sus clases.
 
 **Siguiente:**
 1. Storage en producción: crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

@@ -3,6 +3,7 @@ import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import './style.css'
 import { api } from './api'
 import { esc, html } from './html'
+import { adminClasesPage } from './pages/admin-clases'
 import { adminUsuariosPage } from './pages/admin-usuarios'
 import { asignaturaPage } from './pages/asignatura'
 import { asignaturasPage } from './pages/asignaturas'
@@ -12,6 +13,7 @@ import { ofertasPage, propuestasPage, skillsPage } from './pages/comunidad'
 import { loginPage, registroPage } from './pages/auth'
 import { herramientasPage } from './pages/herramientas'
 import { homePage } from './pages/home'
+import { horarioPage } from './pages/horario'
 import { notFoundPage } from './pages/not-found'
 import { notasPage } from './pages/notas'
 import { retoPage, retosPage } from './pages/retos'
@@ -28,6 +30,7 @@ const routes: Routes = {
   '/unirse': unirsePage,
   '/asignaturas': asignaturasPage,
   '/asignaturas/:id': asignaturaPage,
+  '/horario': horarioPage,
   '/calendario': calendarioPage,
   '/notas': notasPage,
   '/retos': retosPage,
@@ -39,6 +42,7 @@ const routes: Routes = {
   '/skills': skillsPage,
   '/herramientas': herramientasPage,
   '/admin/usuarios': adminUsuariosPage,
+  '/admin/clases': adminClasesPage,
 }
 
 // Sin sesión solo se puede ver esto; con sesión, no tiene sentido volver aquí.
@@ -56,6 +60,7 @@ const guard = (path: string) => {
 const NAV: [string, string, Icono][] = [
   ['/', 'Hoy', 'hoy'],
   ['/asignaturas', 'Asignaturas', 'asignaturas'],
+  ['/horario', 'Horario', 'reloj'],
   ['/calendario', 'Calendario', 'calendario'],
   ['/notas', 'Notas', 'notas'],
   ['/retos', 'Retos', 'retos'],
@@ -86,7 +91,7 @@ function pintarRail() {
   layout.classList.toggle('lg:grid', dentro)
   main.className = dentro ? 'mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10' : ''
   if (!u || !dentro) return
-  const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/usuarios', 'Usuarios', 'usuarios'] as [string, string, Icono]] : [])]
+  const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/clases', 'Clases', 'clases'], ['/admin/usuarios', 'Usuarios', 'usuarios']] as [string, string, Icono][] : [])]
   rail.innerHTML = `
     <div class="flex items-center gap-3 px-4 py-3 lg:block lg:px-4 lg:pt-6">
       <a href="/" aria-label="Commit, ir a Hoy" class="sticker -rotate-3 shrink-0 bg-lemon px-3 py-1.5 text-lg lg:ml-1 lg:px-3.5 lg:py-2 lg:text-xl">commit</a>

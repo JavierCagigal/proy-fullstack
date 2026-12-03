@@ -10,7 +10,8 @@ export const panelRouter = Router()
 panelRouter.get('/panel', requireRol(), async (req, res) => {
   const ahora = new Date()
   const deMisClases = enClases(await misClases(req.usuario!))
-  const [proximas, retos, recientes] = await Promise.all([
+  const u = req.usuario!
+  const [proximas, retos, recientes, solicitudes] = await Promise.all([
     prisma.evaluacion.findMany({
       where: { fecha: { gte: ahora }, asignatura: deMisClases },
       orderBy: { fecha: 'asc' },
@@ -37,6 +38,8 @@ panelRouter.get('/panel', requireRol(), async (req, res) => {
         tema: { select: { asignatura: { select: { id: true, nombre: true } } } },
       },
     }),
+    // Alumnos esperando a que los acepte (si es tutor de alguna clase; el admin, en todas)
+    u.rol === 'alumno' ? 0 : prisma.usuario.count({ where: { rol: 'alumno', aceptado: false, clase: u.rol === 'admin' ? { isNot: null } : { tutorId: u.id } } }),
   ])
-  res.json({ proximas, retos, recientes })
+  res.json({ proximas, retos, recientes, solicitudes })
 })
