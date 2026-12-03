@@ -4,6 +4,7 @@ import { markdown } from '../markdown'
 import { navigate, type Params } from '../router'
 import { confirmado, cuando, fechaHora, fechaLocal, icono, pegatina, tamano, type Icono } from '../ui'
 import { botonHerramienta } from './herramientas'
+import { panelIA } from './ia'
 
 type Tipo = 'apunte' | 'video' | 'enlace' | 'proyecto'
 type Recurso = {
@@ -32,11 +33,13 @@ export async function asignaturaPage({ id }: Params) {
   const el = html(`<div></div>`)
   let datos: Detalle
   let recienPegado: string | null = null // id del elemento recién creado, para la animación de "pegar"
+  const ia = panelIA(String(id)) // fuera de la vista: así no se pierde la respuesta al repintar
 
   async function pintar() {
     datos = await api<Detalle>(`/asignaturas/${id}`)
     const comoAlumno = el.querySelector<HTMLInputElement>('[data-como-alumno]')?.checked
     el.replaceChildren(html(vista(datos)))
+    el.querySelector('[data-ia]')?.replaceWith(ia)
     el.querySelector<HTMLInputElement>('[data-como-alumno]')?.toggleAttribute('checked', !!comoAlumno)
     el.firstElementChild!.classList.toggle('como-alumno', !!comoAlumno)
     if (recienPegado) el.querySelector(`#${recienPegado}`)?.classList.add('pegar')
@@ -91,8 +94,9 @@ export async function asignaturaPage({ id }: Params) {
   })
 
   el.addEventListener('submit', async (e) => {
-    e.preventDefault()
     const form = e.target as HTMLFormElement
+    if (!form.dataset.form) return // los de dentro con su propio manejador (el panel de la IA)
+    e.preventDefault()
     const error = form.querySelector('[data-error]')!
     const enviar = form.querySelector<HTMLButtonElement>('button:not([type=button])')!
     const textoBoton = enviar.textContent
@@ -229,6 +233,8 @@ function vista(a: Detalle) {
       </header>
 
       ${avisos(a)}
+
+      <div data-ia></div>
 
       <div class="grid gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
         <aside class="lg:sticky lg:top-10 lg:self-start">

@@ -37,6 +37,7 @@ Hazla **una sola vez**. Después, cada merge a `master` se despliega solo.
 | `SUPABASE_URL` | URL del proyecto, para Storage | Supabase → Project Settings → Data API → *Project URL* | Vercel backend (cuando llegue el bloque B) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clave de servidor de Supabase. **Salta todos los permisos** | Supabase → Project Settings → API Keys → *Secret key* (`sb_secret_…`) o la *service_role* legacy | Vercel backend (bloque B). **Nunca** en el frontend ni en el repo |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | Login con GitHub | GitHub → Settings → Developer settings → OAuth Apps (§7) | Vercel backend + `backend/.env` (una app para cada uno) |
+| `ANTHROPIC_API_KEY` | IA del servidor («Pregúntale a los apuntes») | console.anthropic.com → API Keys | Solo Vercel backend (Production). Opcional: sin ella, solo funciona el modo local con Ollama |
 | `APP_URL` | URL de la web, para el callback de GitHub | `https://proy-fullstack.vercel.app` (local: `http://localhost:5173`) | Vercel backend + `backend/.env` |
 
 En local, todo esto va en `backend/.env` (está en `.gitignore`). La plantilla es `backend/.env.example`.

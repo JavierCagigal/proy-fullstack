@@ -333,3 +333,20 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El borrado no deja nada roto: quien tiene a su nombre cosas que usan otros (clases, asignaturas o retos) recibe un 409 con la explicación, y el último admin no se puede borrar. También se borran de Storage los archivos de sus conversaciones.
 
 **Qué hubo que corregir:** el título de la página salía diminuto, porque el estilo `prosa` no da formato a los `h1`. Y en un E2E, «Cookies» también encajaba con «Privacidad y cookies».
+
+---
+
+## 2026-12-06 · Javier · Claude Code · IA: «Pregúntale a los apuntes» (servidor + local)
+
+**Prompt (resumen):** "empieza con la IA A + B" (A: con nuestra clave en el servidor; B: con el Ollama local del alumno).
+
+**Resultado:** un panel en cada asignatura que responde usando solo los apuntes publicados, con dos modos, servidor (Claude) y local (Ollama). 48 tests de API y 2 E2E nuevos (Ollama simulado en el navegador).
+
+**Decisiones de la IA que conviene destacar:**
+- **Un solo contexto para los dos modos**: el backend arma las instrucciones y los apuntes publicados (`contexto()`). En modo servidor los manda a Claude; en modo local se los da al navegador, que habla directamente con `localhost:11434`. Así la regla «lo oculto nunca llega a la IA» está en un único sitio y tiene test.
+- Modo servidor con el SDK oficial, `claude-opus-5-5` a esfuerzo bajo, **caché de prompt** sobre los apuntes (son los mismos en cada pregunta de la asignatura) y fallback del servidor si el modelo rechaza la pregunta. Además, un límite de 20 preguntas al día por usuario, guardado en la BD porque en Vercel cada petición puede ir a una instancia distinta.
+- Sin la clave, el modo servidor aparece desactivado y la web sigue funcionando: la clave la pone el equipo en Vercel.
+- «Conectar tu ChatGPT o tu Claude» no es posible: no hay un login que deje a una web usar la suscripción del usuario. Por eso la opción local.
+- La política de privacidad se actualizó a la vez: Anthropic como encargado, solo en el modo servidor.
+
+**Qué hubo que corregir:** el formulario del panel de la IA está dentro de la página de la asignatura, y su envío también llegaba al manejador de los formularios de la página, que fallaba al buscar un `[data-error]`. Ahora ese manejador solo atiende formularios con `data-form`.
