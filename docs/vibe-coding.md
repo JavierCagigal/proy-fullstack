@@ -533,3 +533,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Los iconos son la pegatina «c» de la marca sobre grafito. Se dibujan con Playwright a partir de HTML y la fuente del proyecto, sin programas de diseño, y quedan dentro de la zona segura para que Android pueda recortarlos (maskable).
 - Sin service worker: Chrome ya no lo exige para instalar, y una caché sin cuidado podría servir una versión vieja justo el día de la demo. Si algún día se quiere que funcione sin conexión, se añade.
 - Barra de estado `black` en iPhone: el contenido empieza debajo y no hay que tocar el diseño.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · CI y CD separados
+
+**Prompt (resumen):** "en workflows no está CI y CD… deberíamos dejar uno llamado CI que salte al hacer PR, que pase unos checks de validate… y por otro lado al mergear el CD, también con checks". Elegimos que el CD despliegue él mismo, con un token de Vercel.
+
+**Resultado:** `ci.yml` (jobs `validate` y `tests`, en cada PR) y `cd.yml` (al entrar en `master`: reutiliza el CI, despliega la API y la web con el CLI de Vercel y comprueba producción). El despliegue automático de Vercel en `master` queda desactivado. La protección de rama exige `validate` y `tests`. Documentado en `docs/despliegue.md` §10.
+
+**Decisiones de la IA que conviene destacar:**
+- El CD reutiliza el CI (`workflow_call`) en lugar de copiarlo: los checks son los mismos en los dos.
+- `vercel deploy --prod` desde la raíz del repo: Vercel construye con su configuración de siempre (Root Directory y variables de entorno del proyecto). Así no hay que copiar secretos de la app a GitHub, solo el token de despliegue.
+- Primero la API y después la web, porque la web reenvía `/api/*` a la API.
+- El token lo crea el dueño de la cuenta de Vercel y lo guarda como secreto en GitHub. La IA no crea credenciales. Los IDs de proyecto van a la vista en el workflow porque no son secretos.

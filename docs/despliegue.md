@@ -100,12 +100,12 @@ En local, todo esto va en `backend/.env` (está en `.gitignore`). La plantilla e
 
 | Rama | Qué despliega Vercel |
 |---|---|
-| `master` | **Producción** (las URLs de arriba) |
+| `master` | **Producción** (las URLs de arriba), desde el workflow **CD** de GitHub Actions (ver §10) |
 | `test` y las ramas `feat/…`, `fix/…` | *Preview*: una URL temporal por commit (protegida con login de Vercel) |
 
 El frontend de una preview sigue llamando al backend de **producción**, porque el rewrite apunta a una URL fija. Para probar un cambio del backend, hazlo en local o pruébalo después de pasarlo a `master`.
 
-Para pasar a producción: PR `test` → `master` en GitHub y merge. Vercel despliega solo.
+Para pasar a producción: PR `test` → `master` en GitHub y merge cuando el CI esté en verde. El workflow CD despliega (§10).
 
 ## 7. Lo que llegará más adelante
 
@@ -172,3 +172,30 @@ npm run db:seed:sql       # siembra la BD local y la vuelca a seed-supabase.sql
 5. Genéralo **el mismo día que lo cargas**. Las fechas del seed son relativas a hoy («examen en 3 días», «reto que acaba mañana») y quedan fijas en el SQL.
 
 Los dos archivos generados están en `.gitignore`. No llevan secretos (la contraseña es un hueco que rellenas en el SQL Editor), pero no pintan nada en el repo.
+
+## 10. CI/CD con GitHub Actions
+
+```
+PR ──► CI (validate → tests) ──► merge solo en verde ──► master ──► CD (checks → deploy API → deploy web → comprobar producción)
+```
+
+- **CI** (`.github/workflows/ci.yml`), en cada PR y en cada push a `test`:
+  - `validate`: tipos del backend (`tsc`) y tipos y build del frontend (`tsc` + `vite build`).
+  - `tests`: un PostgreSQL de usar y tirar con las migraciones y el seed, `npm test` (Vitest) y `npm run test:e2e` (Playwright).
+- **Protección de rama** en `test` y `master`: para mergear un PR hacen falta los checks `validate` y `tests` en verde.
+- **CD** (`.github/workflows/cd.yml`), al entrar algo en `master` (o a mano, con *Run workflow* en la pestaña Actions):
+  1. repite el CI completo;
+  2. despliega con el CLI de Vercel la API (`proy-fullstack-api`) y después la web (`proy-fullstack`);
+  3. comprueba que `/api/health` responde `{"api":true,"db":true}` y que la web y el manifiesto cargan.
+- El despliegue automático de Vercel en `master` está **desactivado** (`"git": {"deploymentEnabled": {"master": false}}` en los dos `vercel.json`): a producción solo se llega por el CD. Las previews de las demás ramas siguen igual.
+
+### El token de Vercel (una vez)
+
+El CD necesita un secreto `VERCEL_TOKEN` en GitHub. Lo crea el dueño de la cuenta de Vercel:
+
+1. Vercel → avatar → **Account Settings → Tokens** → *Create*. Nombre `github-actions-cd`, alcance la cuenta `javier-cagigal`, caducidad la que queráis (por ejemplo, 90 días).
+2. Copia el token (solo se ve una vez).
+3. GitHub → el repositorio → **Settings → Secrets and variables → Actions → New repository secret**. Nombre `VERCEL_TOKEN` y pega el token.
+
+Los identificadores de la cuenta y de los proyectos están en `cd.yml` a la vista: no son secretos, sin el token no sirven de nada. Si el token caduca, el CD falla con «Falta el secreto VERCEL_TOKEN» o un error de autenticación: se crea otro y se reemplaza el secreto.
+

@@ -85,7 +85,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 33 E2E (Playwright, dos de ellos en un iPhone emulado). **Se ejecutan solos en GitHub Actions** en cada PR, con un PostgreSQL de usar y tirar: enseñad el check verde de un PR. La primera ejecución ya encontró una carrera en un test que en local no se veía.
+- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 33 E2E (Playwright, dos de ellos en un iPhone emulado). **CI/CD con GitHub Actions**: en cada PR, el workflow **CI** valida los tipos y el build y ejecuta todos los tests con un PostgreSQL de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el workflow **CD** repite los checks, despliega en Vercel (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos. La primera ejecución ya encontró una carrera en un test que en local no se veía.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
@@ -97,6 +97,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 | ¿Dónde se comprueban los permisos? | **Siempre en el backend.** El frontend solo oculta botones. |
 | ¿Cómo guardáis las contraseñas? | Con bcrypt. La sesión es un JWT en una cookie httpOnly, que JavaScript no puede leer. |
 | ¿Cómo sabéis que un cambio no rompe nada? | Cada PR ejecuta todos los tests en GitHub Actions (API, frontend y E2E en un navegador de verdad) y solo se mergea en verde. |
+| ¿Cómo llega un cambio a producción? | Merge a `master` → el workflow CD repite los tests, despliega con el CLI de Vercel y comprueba `/api/health`. Si algo falla, no se despliega. |
 | ¿Es en tiempo real? | No: notificaciones y mensajes se refrescan al cambiar de página o cada 8 s en un chat abierto. Para una clase basta, y no necesita más servidor. |
 | ¿Y el RGPD? | Política pública, solo cookies técnicas (sin banner, por el art. 22.2 LSSI), y descarga y borrado de datos desde el perfil. |
 | ¿Qué pasa si se borra un profesor con asignaturas? | La BD no lo deja (clave foránea), y la API explica que hay que pasarlas antes a otro profesor. |
