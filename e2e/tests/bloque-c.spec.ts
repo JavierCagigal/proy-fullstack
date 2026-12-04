@@ -85,6 +85,7 @@ test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumn
   await entrar(page, 'ana@dawhub.dev')
   await page.getByRole('link', { name: 'Notas', exact: true }).click()
   await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  await expect(page.getByRole('heading', { name: 'Diseño de Interfaces Web' })).toBeVisible() // que se haya repintado antes de rellenar
   const form = page.locator('form[data-nueva]')
   await form.getByLabel('Título').fill(titulo)
   await form.getByLabel('Vale (%)').fill('20')
