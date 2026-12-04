@@ -483,3 +483,11 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El backend ya tenía `PATCH /evaluaciones/:id`, con la comprobación de no pasar del 100 % sin contarse a sí misma. Solo faltaba la interfaz.
 - Se reutiliza el formulario de «Nueva evaluación» en lugar de crear otro o un modal. Al editar, el máximo del % es lo que queda libre más lo que ya valía esa evaluación.
 - El E2E crea su propia evaluación en una asignatura sin evaluaciones y la borra al final, para no tocar los datos que usan otros tests.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Editar evaluaciones en el guion
+
+**Prompt (resumen):** "añádelo al guion de la demo".
+
+**Resultado:** el paso 11 enseña cómo corregir una nota y editar una evaluación con el lápiz (y el límite del 100 %). El deep-dive C lo explica, y las cifras de tests están al día (32 E2E).
