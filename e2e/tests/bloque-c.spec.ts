@@ -114,6 +114,31 @@ test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumn
   await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
   await expect(page.getByLabel(`Nota de Lucía en ${titulo} corregido`)).toHaveValue('8')
 
+  // Le deja un comentario; al corregir otra vez la nota, el comentario se conserva
+  await page.getByRole('button', { name: `Comentario para Lucía en ${titulo} corregido` }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Comentario para Lucía' })
+  await dialogo.getByLabel(/Comentario/).fill('Repasa los formularios')
+  await dialogo.getByRole('button', { name: 'Guardar' }).click()
+  await expect(dialogo).toBeHidden()
+  await expect(page.getByRole('status')).toHaveText('Comentario guardado')
+  await page.getByLabel(`Nota de Lucía en ${titulo} corregido`).fill('9')
+  await page.getByLabel(`Nota de Lucía en ${titulo} corregido`).blur()
+  await expect(page.getByRole('status')).toHaveText('Guardado')
+  await page.reload()
+  await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  await expect(page.getByRole('button', { name: `Comentario para Lucía en ${titulo} corregido` })).toHaveAttribute('title', 'Repasa los formularios')
+
+  // Exporta el cuaderno a CSV para Excel
+  const descarga = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar CSV' }).click()
+  const archivo = await descarga
+  expect(archivo.suggestedFilename()).toBe('notas-diseno-de-interfaces-web.csv')
+  const csv = (await import('node:fs')).readFileSync(await archivo.path(), 'utf8')
+  const [cabecera, ...filas] = csv.replace(/^\ufeff/, '').split('\r\n')
+  const col = cabecera.split(';').indexOf(`${titulo} corregido (25 %)`)
+  expect(col).toBeGreaterThan(0)
+  expect(filas.find((f) => f.startsWith('Lucía;'))!.split(';')[col]).toBe('9')
+
   // Limpieza: borra la evaluación (y su nota)
   await page.getByRole('button', { name: `Borrar la evaluación ${titulo} corregido y sus notas` }).click()
   await page.getByRole('button', { name: '¿Borrar?' }).click()
