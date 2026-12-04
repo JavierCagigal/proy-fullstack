@@ -491,3 +491,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Prompt (resumen):** "añádelo al guion de la demo".
 
 **Resultado:** el paso 11 enseña cómo corregir una nota y editar una evaluación con el lápiz (y el límite del 100 %). El deep-dive C lo explica, y las cifras de tests están al día (32 E2E).
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Tests en GitHub Actions
+
+**Prompt (resumen):** "haz las 3 que me dijiste" (esta es la primera: que los tests se ejecuten solos en cada PR).
+
+**Resultado:** `.github/workflows/tests.yml`. En cada PR y en cada push a `test` y `master` se monta un PostgreSQL 17, se aplican las migraciones y el seed y se lanzan `npm test` y `npm run test:e2e`. Si falla, se guarda el informe de Playwright.
+
+**Decisiones de la IA que conviene destacar:**
+- La misma BD y el mismo seed que en local. No hay una configuración aparte para CI, salvo las variables de entorno del workflow.
+- Sin secretos: ni Storage ni GitHub ni Anthropic hacen falta para los tests (la IA va con mocks y lo demás se salta sin clave).
+
+**Qué hubo que corregir:** en la primera ejecución falló un E2E que en local pasaba. Rellenaba el formulario antes de que el cuaderno se repintara al cambiar de asignatura, y en el runner de GitHub, más lento, se notaba. Ahora espera a ver el título de la asignatura. En la segunda ejecución, el test del calendario encontró dos enlaces «Calendario»: el del menú y otro que sale en Hoy según la hora del día. Los 20 clics de menú de los E2E se acotan ahora al menú principal. Para ver estos fallos en el propio PR, en CI se usa el reporter `github` de Playwright.

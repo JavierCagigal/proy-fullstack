@@ -8,7 +8,7 @@ const salir = async (page: Page) => {
 
 test('pasar lista: Luis pone falta a Alba en Bases de Datos y ella la ve en su asistencia', async ({ page }) => {
   await entrar(page, 'luis@dawhub.dev')
-  await page.getByRole('link', { name: 'Horario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Horario', exact: true }).click()
   await page.getByRole('link', { name: 'Pasar lista de Bases de Datos del lunes a las 12:40' }).click()
   await expect(page.getByRole('heading', { name: 'Pasar lista' })).toBeVisible()
   const alba = page.getByRole('radiogroup', { name: 'Asistencia de Alba' })
@@ -19,7 +19,7 @@ test('pasar lista: Luis pone falta a Alba en Bases de Datos y ella la ve en su a
   await salir(page)
 
   await entrar(page, 'alba@dawhub.dev')
-  await page.getByRole('link', { name: 'Horario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Horario', exact: true }).click()
   const asistencia = page.getByRole('region', { name: 'Tu asistencia' })
   await expect(asistencia.getByText('Bases de Datos')).toBeVisible()
   await expect(asistencia.getByText(/^1 falta$/)).toBeVisible()

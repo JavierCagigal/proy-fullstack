@@ -5,7 +5,7 @@ test('el profesor publica un recurso visible y otro oculto; el alumno solo ve el
   const tema = `E2E ${crypto.randomUUID().slice(0, 8)}`
 
   await entrar(page, 'ana@dawhub.dev')
-  await page.getByRole('link', { name: 'Asignaturas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Asignaturas', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Asignaturas', level: 1 })).toBeVisible() // en Hoy también salen sus clases de hoy
   await page.getByRole('link', { name: /Desarrollo Web en Entorno Cliente/ }).click()
 
