@@ -460,3 +460,13 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - La hoja es un `<dialog>` nativo con `showModal()`: trae gratis el foco atrapado, cerrar con Escape y el fondo oscuro, sin librerías.
 - `viewport-fit=cover` y `env(safe-area-inset-bottom)` para que la barra no quede debajo de la raya del iPhone.
 - «Más» se marca como activo cuando la página actual está dentro de la hoja.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · El menú del móvil en el guion
+
+**Prompt (resumen):** "añádelo al guion de la demo".
+
+**Resultado:** paso 13 nuevo, «Commit en el móvil», justo después del QR (aprovecha el móvil del público), con la barra de abajo y la hoja «Más». También: qué hacer en el QR si ya tienes cuenta, cómo proyectar el móvil, el menú en el deep-dive B y las cifras de tests al día.
+
+**Qué hubo que corregir:** la actualización anterior del guion dejó dos pasos 3 y ningún paso 5. Se renumeró y se ajustó la versión corta.
