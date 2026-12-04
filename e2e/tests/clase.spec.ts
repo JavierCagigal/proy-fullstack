@@ -13,7 +13,7 @@ test('la clase: cada uno edita su perfil desde el menú y su GitHub aparece en l
   await page.getByRole('button', { name: 'Guardar' }).click()
   await expect(page.locator('header').getByText(bio)).toBeVisible()
 
-  await page.getByRole('link', { name: 'La clase', exact: true }).first().click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'La clase', exact: true }).first().click()
   await expect(page.getByRole('heading', { name: /^Alumnos \(\d+\)/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Hugo @hugo-dev/ })).toBeVisible()
 })
@@ -21,7 +21,7 @@ test('la clase: cada uno edita su perfil desde el menú y su GitHub aparece en l
 test('skills: la que propone un alumno queda pendiente hasta que la aprueba un profesor', async ({ page }) => {
   const titulo = `Skill E2E ${crypto.randomUUID().slice(0, 6)}`
   await entrar(page, 'marta@dawhub.dev')
-  await page.getByRole('link', { name: 'Skills', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Skills', exact: true }).click()
   await page.getByRole('button', { name: 'Proponer skill' }).click()
   await page.getByLabel('Título').fill(titulo)
   await page.getByLabel('Enlace').fill('https://skills.sh/vercel-labs/skills/find-skills')
@@ -46,7 +46,7 @@ test('skills: la que propone un alumno queda pendiente hasta que la aprueba un p
 
 test('cada clase ve lo suyo: un alumno de 1º no ve 2º, y la tutora cambia de clase y ve su código', async ({ page }) => {
   await entrar(page, 'alba@dawhub.dev')
-  await page.getByRole('link', { name: 'Asignaturas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Asignaturas', exact: true }).click()
   await expect(page.getByText('en 1º DAW 2026/27')).toBeVisible()
   await expect(page.getByRole('link', { name: /Programación/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /Entorno Cliente/ })).toHaveCount(0)

@@ -142,7 +142,7 @@ evaluacionesRouter.get('/asignaturas/:id/notas', requireRol(), async (req, res) 
   res.json({ asignatura: { id: a.id, nombre: a.nombre }, evaluaciones, alumnos, notas })
 })
 
-/** Poner, cambiar o quitar (nota vacía) la nota de un alumno. */
+/** Poner, cambiar o quitar (nota vacía) la nota de un alumno, con su comentario. */
 evaluacionesRouter.put('/evaluaciones/:id/notas/:alumnoId', async (req, res) => {
   const e = await evaluacionEditable(req, res)
   if (!e) return
@@ -156,10 +156,11 @@ evaluacionesRouter.put('/evaluaciones/:id/notas/:alumnoId', async (req, res) => 
   }
   const nota = Number(req.body?.nota)
   if (!(nota >= 0 && nota <= 10)) return void res.status(400).json({ error: 'La nota va de 0 a 10' })
-  const comentario = texto(req.body?.comentario) || null
+  // El comentario solo cambia si viene (vacío lo quita): corregir la nota no borra el comentario que ya tenía
+  const comentario = req.body?.comentario === undefined ? undefined : texto(req.body.comentario) || null
   res.json(await prisma.nota.upsert({
     where: clave,
-    create: { evaluacionId: e.id, alumnoId: alumno.id, nota, comentario },
+    create: { evaluacionId: e.id, alumnoId: alumno.id, nota, comentario: comentario ?? null },
     update: { nota, comentario },
     select: { evaluacionId: true, alumnoId: true, nota: true, comentario: true },
   }))

@@ -11,7 +11,7 @@ test('hackathon: el profe lanza un reto, una alumna forma equipo y entrega, y ot
   const equipo = `Equipo ${crypto.randomUUID().slice(0, 6)}`
 
   await entrar(page, 'ana@dawhub.dev')
-  await page.getByRole('link', { name: 'Retos', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Retos', exact: true }).click()
   await page.getByRole('button', { name: 'Nuevo reto' }).click()
   await page.getByLabel('Título').fill(reto)
   await page.getByLabel(/Descripción/).fill('Construid **algo** en una tarde.')
@@ -53,7 +53,7 @@ test('notas: la profe pone una nota en el cuaderno y la alumna la ve en las suya
   // Nota distinta en cada ejecución: si coincide con la que ya hay, el navegador no lanza "change"
   const valor = `${1 + Math.floor(Math.random() * 9)}.${1 + Math.floor(Math.random() * 9)}` // p. ej. 7.3 (nunca 7.0, que se mostraría "7")
   await entrar(page, 'ana@dawhub.dev')
-  await page.getByRole('link', { name: 'Notas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notas', exact: true }).click()
   await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Desarrollo Web en Entorno Cliente' })
   const casilla = page.getByLabel('Nota de Lucía en Práctica SPA')
   await casilla.fill(valor)
@@ -62,7 +62,7 @@ test('notas: la profe pone una nota en el cuaderno y la alumna la ve en las suya
   await salir(page)
 
   await entrar(page, 'lucia@dawhub.dev')
-  await page.getByRole('link', { name: 'Notas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notas', exact: true }).click()
   const fila = page.getByRole('row', { name: /Práctica SPA/ })
   await expect(fila.getByText(valor.replace('.', ','), { exact: true })).toBeVisible()
   // Vale el 40 % de la nota final: un 7,3 aporta 2,92 puntos de 4
@@ -83,8 +83,9 @@ test('notas: la profe pone una nota en el cuaderno y la alumna la ve en las suya
 test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumno', async ({ page }) => {
   const titulo = `Examen E2E ${crypto.randomUUID().slice(0, 6)}`
   await entrar(page, 'ana@dawhub.dev')
-  await page.getByRole('link', { name: 'Notas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notas', exact: true }).click()
   await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  await expect(page.getByRole('heading', { name: 'Diseño de Interfaces Web' })).toBeVisible() // que se haya repintado antes de rellenar
   const form = page.locator('form[data-nueva]')
   await form.getByLabel('Título').fill(titulo)
   await form.getByLabel('Vale (%)').fill('20')
@@ -114,6 +115,31 @@ test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumn
   await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
   await expect(page.getByLabel(`Nota de Lucía en ${titulo} corregido`)).toHaveValue('8')
 
+  // Le deja un comentario; al corregir otra vez la nota, el comentario se conserva
+  await page.getByRole('button', { name: `Comentario para Lucía en ${titulo} corregido` }).click()
+  const dialogo = page.getByRole('dialog', { name: 'Comentario para Lucía' })
+  await dialogo.getByLabel(/Comentario/).fill('Repasa los formularios')
+  await dialogo.getByRole('button', { name: 'Guardar' }).click()
+  await expect(dialogo).toBeHidden()
+  await expect(page.getByRole('status')).toHaveText('Comentario guardado')
+  await page.getByLabel(`Nota de Lucía en ${titulo} corregido`).fill('9')
+  await page.getByLabel(`Nota de Lucía en ${titulo} corregido`).blur()
+  await expect(page.getByRole('status')).toHaveText('Guardado')
+  await page.reload()
+  await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  await expect(page.getByRole('button', { name: `Comentario para Lucía en ${titulo} corregido` })).toHaveAttribute('title', 'Repasa los formularios')
+
+  // Exporta el cuaderno a CSV para Excel
+  const descarga = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Exportar CSV' }).click()
+  const archivo = await descarga
+  expect(archivo.suggestedFilename()).toBe('notas-diseno-de-interfaces-web.csv')
+  const csv = (await import('node:fs')).readFileSync(await archivo.path(), 'utf8')
+  const [cabecera, ...filas] = csv.replace(/^\ufeff/, '').split('\r\n')
+  const col = cabecera.split(';').indexOf(`${titulo} corregido (25 %)`)
+  expect(col).toBeGreaterThan(0)
+  expect(filas.find((f) => f.startsWith('Lucía;'))!.split(';')[col]).toBe('9')
+
   // Limpieza: borra la evaluación (y su nota)
   await page.getByRole('button', { name: `Borrar la evaluación ${titulo} corregido y sus notas` }).click()
   await page.getByRole('button', { name: '¿Borrar?' }).click()
@@ -123,7 +149,7 @@ test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumn
 test('ofertas: la de un alumno queda pendiente hasta que la aprueba un profesor', async ({ page }) => {
   const puesto = `Prácticas E2E ${crypto.randomUUID().slice(0, 6)}`
   await entrar(page, 'lucia@dawhub.dev')
-  await page.getByRole('link', { name: 'Ofertas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Ofertas', exact: true }).click()
   await page.getByRole('button', { name: 'Compartir oferta' }).click()
   await page.getByLabel('Puesto').fill(puesto)
   await page.getByLabel('Empresa').fill('Acme')

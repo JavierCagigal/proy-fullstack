@@ -1,0 +1,50 @@
+# Tests en cada PR y en cada push a test y master: los de la API y el frontend (Vitest) y los E2E (Playwright).
+# La BD es un PostgreSQL de usar y tirar; se le aplican las migraciones y el seed, como en local.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [test, master]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: commit
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/commit?sslmode=disable
+      DIRECT_URL: postgres://postgres:postgres@localhost:5432/commit?sslmode=disable
+      JWT_SECRET: solo-para-ci
+      APP_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Migraciones y seed
+        run: |
+          npm exec -w backend -- prisma migrate deploy
+          npm run db:seed
+      - name: Tests de la API y del frontend
+        run: npm test
+      - name: Navegador para los E2E
+        run: npx playwright install --with-deps chromium
+      - name: Tests E2E
+        run: npm run test:e2e
+      - name: Informe de Playwright (si fallan)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/test-results/
+          retention-days: 7
