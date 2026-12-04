@@ -547,3 +547,20 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - `vercel deploy --prod` desde la raíz del repo: Vercel construye con su configuración de siempre (Root Directory y variables de entorno del proyecto). Así no hay que copiar secretos de la app a GitHub, solo el token de despliegue.
 - Primero la API y después la web, porque la web reenvía `/api/*` a la API.
 - El token lo crea el dueño de la cuenta de Vercel y lo guarda como secreto en GitHub. La IA no crea credenciales. Los IDs de proyecto van a la vista en el workflow porque no son secretos.
+
+---
+
+## 2026-12-05 · Javier · Claude Code · Tareas con entrega, en grupo y con nota
+
+**Prompt (resumen):** "agregar en cada asignatura que el profesor cree tareas con fecha de entrega que se pueda modificar: título, descripción, archivos adjuntos, fecha límite y un espacio para que el alumno entregue. Se sincroniza con las notas: el profesor la califica en la propia tarea y se ve en el cuaderno; marca si cuenta para nota con su %. Si quiere, en grupos de X personas: los alumnos se unen desde la plataforma, suben una sola entrega o enlace y la nota es la misma para el grupo".
+
+**Resultado:** tablas `Tarea`, `TareaArchivo`, `Entrega` y `EntregaMiembro` (migración `20261209100000_tareas`), API en `backend/src/routes/tareas.ts`, panel «Tareas» en cada asignatura y página `/asignaturas/:id/tareas/:tarea` (`frontend/src/pages/tareas.ts`). Seed con una práctica en grupo y unos ejercicios cerrados, y el volcado a SQL del plan B las incluye. 4 tests de API y 1 E2E con el flujo completo. Guion de la demo: paso 12.
+
+**Decisiones de la IA que conviene destacar:**
+- **Sincronizar sin duplicar**: la tarea que cuenta para nota crea una evaluación normal del cuaderno (`Tarea.evaluacionId`). Las notas siguen en la tabla `Nota` de siempre, así que el cuaderno, la media, el CSV, el asistente y «Mis notas» funcionan sin tocarlos. Calificar una entrega escribe la misma nota a cada miembro, en una transacción.
+- **Un grupo es una entrega**: formar grupo crea una entrega vacía (sin `entregadoEn`) a la que se unen los demás. Una tarea individual es un grupo de uno. Así hay un solo camino para entregar, y la BD garantiza «un alumno, una entrega por tarea» con `UNIQUE(tareaId, alumnoId)`, el mismo truco que los equipos de los retos.
+- **Fecha límite estricta**: pasada la hora, la API no deja entregar. Para dar más tiempo, el profesor cambia la fecha, que era lo que se pedía con "que se pueda modificar".
+- **Privacidad entre grupos**: un alumno ve quién está en cada grupo (para unirse), pero no el enlace ni el archivo de los demás. El archivo de una entrega solo lo descargan sus miembros y el profesor.
+- El cuaderno manda: si el profesor cambia la nota de un alumno en el cuaderno, la tarea enseña esa. Si borra la columna, la tarea deja de contar (`onDelete: SetNull`).
+
+**Correcciones:** `prisma migrate dev` falla con `prisma dev` (base de datos sombra), así que la migración se generó con `prisma migrate diff` y se aplicó con `migrate deploy`. Prisma no deja mezclar `asignaturaId` con la creación anidada de la evaluación: se usa `connect`. En el E2E, `getByLabel('Título')` también encontraba el enunciado (su ayuda dice «## títulos») → `exact: true`. En el móvil, la entrega del alumno salía al final de la página → se ordena con `display: contents` para que vaya justo después del enunciado.

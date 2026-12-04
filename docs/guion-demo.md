@@ -1,6 +1,6 @@
 # Guion de la demo de Commit
 
-> Exposición: **11/12/2026**. Ensayo: **10/12**. Duración prevista: unos 28 minutos (podéis recortarla con la versión corta, al final).
+> Exposición: **11/12/2026**. Ensayo: **10/12**. Duración prevista: unos 29 minutos (podéis recortarla con la versión corta, al final).
 > Si añadimos funcionalidades antes de la exposición, se actualiza este guion en el mismo PR.
 
 ## Antes de empezar (el mismo día, 30 minutos antes)
@@ -32,7 +32,7 @@ La contraseña de producción la tenéis vosotros: **no la escribáis en este ar
 - Cómo está hecho, en una frase: **SPA en TypeScript sin frameworks** con router propio, **API REST en Express**, **PostgreSQL en Supabase** con Prisma y todo desplegado en **Vercel**.
 - Y que lo hemos hecho con **vibe coding**: reglas para la IA en `AGENTS.md` y cada tarea apuntada en `docs/vibe-coding.md`.
 
-## 2. Recorrido: «un día en 2º DAW» (11 min)
+## 2. Recorrido: «un día en 2º DAW» (12 min)
 
 Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 
@@ -47,11 +47,12 @@ Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 9. **Ana publica un aviso** en DWEC → en la ventana de Lucía, al cambiar de página, la **campana** muestra 1 nuevo.
 10. **Ana pasa lista**: en Horario, «Pasar lista» en su clase de hoy → marca a Lucía con **retraso** (se guarda al pulsar). En la ventana de Lucía, **Horario → Tu asistencia** lo muestra.
 11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas. Y si Ana se equivoca: cambia el número en la casilla, o pulsa el **lápiz** de la columna y corrige el nombre, la fecha o el **%** de la evaluación. Si intenta que pase del 100 %, la API le dice cuánto puede valer como mucho. Con el **bocadillo** de la casilla deja un **comentario** («Repasa los formularios») que Lucía ve junto a su nota. Para acabar, **Exportar CSV**: se abre en Excel con las notas y la media.
-12. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
-13. **Commit en el móvil** (proyectando ese móvil o el vuestro): abridlo desde su **icono en la pantalla de inicio**, porque se abre como una app, sin la barra del navegador. Después, la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
-14. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
-15. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
-16. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
+12. **Tareas** (en **DIW**): Lucía abre la «Práctica · Landing accesible» (en grupos de hasta 3, vale un 20 %). Ve los grupos: Marta y Carla ya han entregado, y Diego y Sara tienen hueco → **Unirme**, pega el enlace a su repo y **Entregar por el grupo**: sale la pegatina «¡Entregada!». Ana abre la misma tarea: ve las entregas, quién no ha entregado todavía, y al grupo de Lucía le pone un **8** con un comentario → **Calificar**. Lucía recarga: la nota del grupo sale en la tarea y en **Notas**, con su 20 %, y también la tienen Diego y Sara. Para acabar, Ana enseña **«Nueva tarea»** (título, enunciado, archivos, fecha límite, «en grupo» y «cuenta para nota») y dice que, si alguien no llega, amplía el plazo cambiando la fecha.
+13. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
+14. **Commit en el móvil** (proyectando ese móvil o el vuestro): abridlo desde su **icono en la pantalla de inicio**, porque se abre como una app, sin la barra del navegador. Después, la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
+15. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
+16. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
+17. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
 
 ## 3. Deep-dives (5 min cada uno)
 
@@ -80,12 +81,13 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Reto → equipos → entrega → votos**: un alumno, un equipo por reto, y un voto por reto (lo garantiza la BD con `UNIQUE`). Nunca a tu propio equipo (lo comprueba la API).
 - Los votos **no se ven hasta que cierra** el reto (el profesor sí los ve), para no influir.
 - **Notas con %**: la API no deja pasar del 100 % en una asignatura (al editar una evaluación, sin contarse a sí misma), y la media ponderada es la misma fórmula en el back y en el front. Al corregir una nota se conserva su comentario. El CSV se genera en el navegador, con «;» y coma decimal para Excel, y escapa los nombres que empiezan por `=` (inyección CSV). Editar reutiliza el formulario de «Nueva evaluación» y el mismo `PATCH /evaluaciones/:id`.
+- **Tareas en grupo**: una entrega por grupo y «un alumno, una entrega por tarea» con `UNIQUE(tarea_id, alumno_id)`, igual que los equipos de los retos. Si la tarea cuenta para nota, crea su evaluación en el cuaderno, y calificar la entrega pone la misma nota a cada miembro (en una transacción). Los otros grupos ven quién está, pero no qué han entregado.
 - **Horario sin choques**: la API impide dos asignaturas a la vez en una clase o un profesor en dos sitios.
 - **Actividad de GitHub**: la API pública de GitHub, sin token, con 10 minutos de caché. Solo cuenta los commits entre el inicio y el fin del reto. Un repo privado da un aviso, no un error.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 33 E2E (Playwright, dos de ellos en un iPhone emulado). **CI/CD con GitHub Actions**: en cada PR, el workflow **CI** valida los tipos y el build y ejecuta todos los tests con un PostgreSQL de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el workflow **CD** repite los checks, despliega en Vercel (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos. La primera ejecución ya encontró una carrera en un test que en local no se veía.
+- **Tests**: unos 75 unitarios y de API (Vitest + Supertest) y 34 E2E (Playwright, dos de ellos en un iPhone emulado). **CI/CD con GitHub Actions**: en cada PR, el workflow **CI** valida los tipos y el build y ejecuta todos los tests con un PostgreSQL de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el workflow **CD** repite los checks, despliega en Vercel (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos. La primera ejecución ya encontró una carrera en un test que en local no se veía.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
@@ -98,6 +100,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 | ¿Cómo guardáis las contraseñas? | Con bcrypt. La sesión es un JWT en una cookie httpOnly, que JavaScript no puede leer. |
 | ¿Cómo sabéis que un cambio no rompe nada? | Cada PR ejecuta todos los tests en GitHub Actions (API, frontend y E2E en un navegador de verdad) y solo se mergea en verde. |
 | ¿Cómo llega un cambio a producción? | Merge a `master` → el workflow CD repite los tests, despliega con el CLI de Vercel y comprueba `/api/health`. Si algo falla, no se despliega. |
+| ¿Y si un alumno entrega tarde? | No puede: a la hora límite, la API cierra la entrega y los cambios de grupo. Si el profesor quiere darle más tiempo, cambia la fecha de la tarea y se vuelve a abrir. |
 | ¿Es en tiempo real? | No: notificaciones y mensajes se refrescan al cambiar de página o cada 8 s en un chat abierto. Para una clase basta, y no necesita más servidor. |
 | ¿Y el RGPD? | Política pública, solo cookies técnicas (sin banner, por el art. 22.2 LSSI), y descarga y borrado de datos desde el perfil. |
 | ¿Qué pasa si se borra un profesor con asignaturas? | La BD no lo deja (clave foránea), y la API explica que hay que pasarlas antes a otro profesor. |
@@ -105,5 +108,5 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 | ¿La IA ve mis datos? | Solo los tuyos y solo si usas el modo servidor: tu agenda, tus notas y los apuntes, nunca tu email. Con el modo local no sale nada de tu ordenador. |
 | ¿Y si la IA se inventa algo? | Solo le damos los apuntes y la agenda, y le pedimos que diga si algo no está ahí. Aun así, el panel avisa: «La IA puede equivocarse». |
 
-## Versión corta (12 min)
-Presentación (1 min) → recorrido con los pasos 1, 2, 5, 7-8, 12-13 y 16 (7 min) → un deep-dive cada uno de 2 min → cierre (1 min).
+## Versión corta (13 min)
+Presentación (1 min) → recorrido con los pasos 1, 2, 5, 7-8, 12-14 y 17 (8 min) → un deep-dive cada uno de 2 min → cierre (1 min).

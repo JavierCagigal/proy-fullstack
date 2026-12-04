@@ -10,7 +10,7 @@ export const privacidadRouter = Router()
 /** Todo lo tuyo en un JSON que se descarga. */
 privacidadRouter.get('/me/datos', requireSesion, async (req, res) => {
   const id = req.usuario!.id
-  const [perfil, notas, mensajes, equipos, votos, propuestas, intereses, ofertas, skills, avisos] = await Promise.all([
+  const [perfil, notas, mensajes, equipos, votos, propuestas, intereses, ofertas, skills, avisos, entregas] = await Promise.all([
     prisma.usuario.findUnique({
       where: { id },
       select: { nombre: true, email: true, rol: true, githubUsername: true, avatarUrl: true, bio: true, creadoEn: true, aceptado: true, clase: { select: { nombre: true } } },
@@ -31,6 +31,7 @@ privacidadRouter.get('/me/datos', requireSesion, async (req, res) => {
     prisma.oferta.findMany({ where: { autorId: id }, select: { titulo: true, empresa: true, url: true, tipo: true, aprobada: true } }),
     prisma.recurso.findMany({ where: { autorId: id, tipo: 'skill' }, select: { titulo: true, url: true, categoria: true, creadoEn: true } }),
     prisma.aviso.findMany({ where: { autorId: id }, select: { texto: true, creadoEn: true, asignatura: { select: { nombre: true } } } }),
+    prisma.entregaMiembro.findMany({ where: { alumnoId: id }, select: { entrega: { select: { url: true, archivoNombre: true, entregadoEn: true, tarea: { select: { titulo: true, asignatura: { select: { nombre: true } } } } } } } }),
   ])
   res.attachment('commit-mis-datos.json').json({
     generado: new Date(),
@@ -44,6 +45,7 @@ privacidadRouter.get('/me/datos', requireSesion, async (req, res) => {
     ofertas,
     skills,
     avisos: avisos.map((a) => ({ asignatura: a.asignatura.nombre, fecha: a.creadoEn, texto: a.texto })),
+    tareas: entregas.map(({ entrega: e }) => ({ asignatura: e.tarea.asignatura.nombre, tarea: e.tarea.titulo, enlace: e.url, archivo: e.archivoNombre, entregado: e.entregadoEn })),
   })
 })
 
