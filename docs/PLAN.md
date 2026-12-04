@@ -223,7 +223,7 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 
 **Hecho (28/11): Bloque C, rama `feat/bloque-c`:**
 - **Calendario** (`/calendario`): exámenes, entregas y cierres de retos por mes, con lo pasado plegado.
-- **Notas** (`/notas`): el alumno ve las suyas con la media ponderada por peso. El profesor (o el admin) tiene un cuaderno por asignatura (alumnos × evaluaciones) donde la nota se guarda al salir de la casilla, y crea o borra evaluaciones.
+- **Notas** (`/notas`): el alumno ve las suyas con la media ponderada por peso. El profesor (o el admin) tiene un cuaderno por asignatura (alumnos × evaluaciones) donde la nota se guarda al salir de la casilla, y crea, edita (nombre, tipo, fecha y %) o borra evaluaciones. Para corregir una nota, se cambia en su casilla.
 - **Retos** (`/retos`, `/retos/:id`): el profesor los publica. Los alumnos crean un equipo o se unen (un equipo por reto, con límite de miembros) y entregan repo y demo mientras el reto está abierto. Votan a equipos que han entregado, nunca al suyo, con un voto por reto que se puede cambiar. La clase ve los votos al cerrarse; el profesor, siempre.
 - **Propuestas** (`/propuestas`): cualquiera propone; la gente se apunta con "Me interesa" y el profesor aprueba o descarta.
 - **Ofertas** (`/ofertas`): la de un alumno queda pendiente hasta que la aprueba un profesor.
