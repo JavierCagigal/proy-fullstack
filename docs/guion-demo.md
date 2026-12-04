@@ -1,6 +1,6 @@
 # Guion de la demo de Commit
 
-> Exposición: **11/12/2026**. Ensayo: **10/12**. Duración prevista: unos 27 minutos (podéis recortarla con la versión corta, al final).
+> Exposición: **11/12/2026**. Ensayo: **10/12**. Duración prevista: unos 28 minutos (podéis recortarla con la versión corta, al final).
 > Si añadimos funcionalidades antes de la exposición, se actualiza este guion en el mismo PR.
 
 ## Antes de empezar (el mismo día, 30 minutos antes)
@@ -8,7 +8,8 @@
 - [ ] Abrir **https://proy-fullstack.vercel.app/api/health**: tiene que responder `{"api":true,"db":true}`. Si tarda o falla, entrad en el panel de Supabase: el proyecto se **pausa** tras 7 días sin uso.
 - [ ] **Datos frescos**: el día **10/12**, recargar el seed (las fechas son relativas: «examen en 3 días», «reto que acaba mañana»). Desde el portátil que conecte: `npm run db:seed`, con las variables de Supabase. Si no conecta, por el SQL Editor (`npm run db:seed:sql`, ver `docs/despliegue.md` §9). Las cuentas reales se conservan.
 - [ ] **Dos sesiones a la vez**: Chrome normal con **Lucía** (alumna) y una ventana de incógnito (u otro perfil) con **Ana** (profesora y tutora de 2º). El admin, cuando toque, en la de Ana.
-- [ ] **Un móvil** con la cámara a mano para el QR, con datos o en la misma wifi.
+- [ ] **Un móvil** con la cámara a mano para el QR, con datos o en la misma wifi. Probad antes la web en un **iPhone de verdad** (la barra de abajo solo se ha probado emulada).
+- [ ] Cómo **proyectar el móvil**: duplicar pantalla (AirPlay, o el cable en Android). Plan B: en Chrome, DevTools → modo dispositivo → iPhone.
 - [ ] Zoom del navegador al **125 %**, notificaciones del sistema silenciadas y pestañas que sobren cerradas.
 - [ ] Un **PDF pequeño** en el escritorio para enviarlo por mensaje.
 - [ ] Plan B por si falla internet: la web en local (`npm run db:local`, `npm run db:seed`, `npm run dev`) con las mismas cuentas y la contraseña `dawhub123`.
@@ -31,25 +32,26 @@ La contraseña de producción la tenéis vosotros: **no la escribáis en este ar
 - Cómo está hecho, en una frase: **SPA en TypeScript sin frameworks** con router propio, **API REST en Express**, **PostgreSQL en Supabase** con Prisma y todo desplegado en **Vercel**.
 - Y que lo hemos hecho con **vibe coding**: reglas para la IA en `AGENTS.md` y cada tarea apuntada en `docs/vibe-coding.md`.
 
-## 2. Recorrido: «un día en 2º DAW» (10 min)
+## 2. Recorrido: «un día en 2º DAW» (11 min)
 
 Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 
 1. **Lucía entra** → **Hoy**: sus clases de hoy, con «Ahora» y «Siguiente», el examen que viene y el reto abierto. Abre la **campana**: le ha llegado el aviso de Ana sobre el Examen T2 → lo pulsa y va directo al aviso.
 2. **El asistente** (en Hoy, «Pregúntale a tu asistente»): Lucía pregunta *«¿Qué exámenes tengo esta semana y cuánto valen?»* → responde con el T2 y su 30 %, y lo que dijo Ana en el aviso. Segunda pregunta: *«¿Qué nota necesito en el T2 para llevar un 5?»* (usa sus notas). Señalad el «Te quedan N preguntas hoy».
 3. **Horario** (la semana) y **Calendario → Mes**: todo lo de diciembre de un vistazo. Pulsad **«Añadir a tu calendario»**: con el móvil, «Abrir en tu app de calendario» y los exámenes aparecen en el calendario del teléfono (y se actualizan solos).
-3. **Asignatura DWEC**: avisos arriba, temas con apuntes en Markdown y herramientas a la izquierda (descargar VS Code).
-4. **Notas**: cada evaluación vale un %, y Lucía ve **cuánto le aporta** cada nota («con el 30 % evaluado llevas…»).
+4. **Asignatura DWEC**: avisos arriba, temas con apuntes en Markdown y herramientas a la izquierda (descargar VS Code).
+5. **Notas**: cada evaluación vale un %, y Lucía ve **cuánto le aporta** cada nota («con el 30 % evaluado llevas…»).
 6. **Retos**: el hackathon abierto con su equipo, **Los Commits**. Debajo, la **actividad de GitHub** de su repo: los commits hechos durante el reto, el último y quién lo hizo (el repo es el de este proyecto, así que salen nuestros commits de verdad). Después, el reto ya cerrado con **los votos** y el ganador.
 7. **Mensajes**: Lucía escribe a Ana y le adjunta el PDF.
 8. **Ana** (otra ventana): le sale el **contador** de mensajes, lo abre y descarga el PDF.
 9. **Ana publica un aviso** en DWEC → en la ventana de Lucía, al cambiar de página, la **campana** muestra 1 nuevo.
 10. **Ana pasa lista**: en Horario, «Pasar lista» en su clase de hoy → marca a Lucía con **retraso** (se guarda al pulsar). En la ventana de Lucía, **Horario → Tu asistencia** lo muestra.
 11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas.
-12. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
-13. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
-14. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
-15. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
+12. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
+13. **Commit en el móvil** (proyectando ese móvil o el vuestro): la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
+14. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
+15. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
+16. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
 
 ## 3. Deep-dives (5 min cada uno)
 
@@ -68,6 +70,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Router propio** sobre la History API (`frontend/src/router.ts`): intercepta los enlaces, `pushState` y guardia de rutas. Enseñad el test que comprueba que **no recarga** la página.
 - Cada página es una función que devuelve un `HTMLElement`. `esc()` en todo dato de usuario contra XSS, y el Markdown propio escapa todo y solo permite enlaces http(s).
 - **Archivos**: el backend da una **URL firmada** y el navegador sube **directo a Supabase**, sin pasar por Vercel (que corta a 4,5 MB). La descarga comprueba permisos y redirige a un enlace que **caduca en 5 minutos**.
+- **El menú del móvil**: la misma lista de secciones pinta el rail del escritorio y, en el móvil, la barra de abajo y la hoja «Más». La hoja es un `<dialog>` nativo con `showModal()`: foco atrapado, Escape y fondo oscuro sin librerías. Con `env(safe-area-inset-bottom)`, la barra no queda debajo de la raya del iPhone.
 - **Diseño** «pegatinas del portátil»: el color y el troquel de cada asignatura salen de su id, y Tailwind v4 con tokens (`frontend/DESIGN.md`).
 - **La IA** (`backend/src/routes/ia.ts`): el asistente recibe en el `system` los apuntes publicados (los ocultos nunca llegan) y tu agenda, y responde Claude **Haiku 5.5**. Los apuntes van con **caché de prompt** y la agenda aparte, porque cambia cada día. En **modo local**, el navegador pide ese contexto y se lo pasa al **Ollama** del alumno: la conversación no pasa por nuestro servidor.
 - **iCal hecho a mano** (`backend/src/ical.ts`): texto escapado, líneas plegadas a 75 octetos, CRLF y la zona de Madrid. El enlace lleva un token secreto que se puede regenerar.
@@ -81,7 +84,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 29 E2E (Playwright), en verde antes de cada merge.
+- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 31 E2E (Playwright, dos de ellos en un iPhone emulado), en verde antes de cada merge.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
@@ -100,4 +103,4 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 | ¿Y si la IA se inventa algo? | Solo le damos los apuntes y la agenda, y le pedimos que diga si algo no está ahí. Aun así, el panel avisa: «La IA puede equivocarse». |
 
 ## Versión corta (12 min)
-Presentación (1 min) → recorrido con los pasos 1, 2, 4, 7-8, 12 y 15 (6 min) → un deep-dive cada uno de 2 min → cierre (1 min).
+Presentación (1 min) → recorrido con los pasos 1, 2, 5, 7-8, 12-13 y 16 (7 min) → un deep-dive cada uno de 2 min → cierre (1 min).
