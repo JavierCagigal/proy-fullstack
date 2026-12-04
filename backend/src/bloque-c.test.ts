@@ -37,10 +37,17 @@ describe('evaluaciones y notas', () => {
     await profe.agent.patch(`/api/evaluaciones/${e}`).send({ peso: 50 }).expect(400)
     await profe.agent.patch(`/api/evaluaciones/${practica}`).send({ peso: 50 }).expect(200) // se compara sin contarse a sí misma
 
+    // Si se equivoca, el profesor corrige el nombre, el tipo o la fecha; nadie más puede
+    await otroProfe.agent.patch(`/api/evaluaciones/${practica}`).send({ titulo: 'Hackeado' }).expect(403)
+    await profe.agent.patch(`/api/evaluaciones/${practica}`).send({ titulo: '  ' }).expect(400)
+    const corregida = await profe.agent.patch(`/api/evaluaciones/${practica}`).send({ titulo: 'Proyecto final', tipo: 'proyecto', fecha: dia(5) }).expect(200)
+    expect(corregida.body).toMatchObject({ titulo: 'Proyecto final', tipo: 'proyecto', peso: 50 })
+
     await otroProfe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 10 }).expect(403)
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 11 }).expect(400)
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${profe.u.id}`).send({ nota: 5 }).expect(404) // un profesor no es alumno
-    await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 7.5, comentario: 'Bien' }).expect(200)
+    await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 3 }).expect(200)
+    await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 7.5, comentario: 'Bien' }).expect(200) // corregida: se queda la última
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${beto.u.id}`).send({ nota: 4 }).expect(200)
 
     const deAna = (await ana.agent.get('/api/notas').expect(200)).body.find((x: any) => x.id === a.id)

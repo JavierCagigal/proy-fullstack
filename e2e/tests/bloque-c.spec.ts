@@ -80,6 +80,46 @@ test('notas: la profe pone una nota en el cuaderno y la alumna la ve en las suya
   await expect(page.getByRole('status')).toHaveText('Guardado')
 })
 
+test('notas: la profe corrige una evaluación (nombre y %) y la nota de un alumno', async ({ page }) => {
+  const titulo = `Examen E2E ${crypto.randomUUID().slice(0, 6)}`
+  await entrar(page, 'ana@dawhub.dev')
+  await page.getByRole('link', { name: 'Notas', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  const form = page.locator('form[data-nueva]')
+  await form.getByLabel('Título').fill(titulo)
+  await form.getByLabel('Vale (%)').fill('20')
+  await form.getByRole('button', { name: 'Añadir' }).click()
+  await expect(page.getByRole('columnheader', { name: new RegExp(titulo) })).toContainText('20 %')
+
+  // Se equivocó: edita el nombre y el %
+  await page.getByRole('button', { name: `Editar la evaluación ${titulo}` }).click()
+  await expect(form.getByRole('heading')).toHaveText(`Editar «${titulo}»`)
+  await expect(form.getByLabel('Título')).toBeFocused()
+  await form.getByLabel('Título').fill(`${titulo} corregido`)
+  await form.getByLabel('Vale (%)').fill('25')
+  await form.getByRole('button', { name: 'Guardar cambios' }).click()
+  const columna = page.getByRole('columnheader', { name: new RegExp(`${titulo} corregido`) })
+  await expect(columna).toContainText('25 %')
+  await expect(form.getByRole('heading')).toHaveText('Nueva evaluación')
+
+  // Y corrige la nota de Lucía: la última es la que vale
+  const casilla = page.getByLabel(`Nota de Lucía en ${titulo} corregido`)
+  await casilla.fill('3')
+  await casilla.blur()
+  await expect(page.getByRole('status')).toHaveText('Guardado')
+  await casilla.fill('8')
+  await casilla.blur()
+  await expect(page.getByRole('status')).toHaveText('Guardado')
+  await page.reload()
+  await page.getByRole('combobox', { name: 'Asignatura' }).selectOption({ label: 'Diseño de Interfaces Web' })
+  await expect(page.getByLabel(`Nota de Lucía en ${titulo} corregido`)).toHaveValue('8')
+
+  // Limpieza: borra la evaluación (y su nota)
+  await page.getByRole('button', { name: `Borrar la evaluación ${titulo} corregido y sus notas` }).click()
+  await page.getByRole('button', { name: '¿Borrar?' }).click()
+  await expect(page.getByRole('columnheader', { name: new RegExp(titulo) })).toHaveCount(0)
+})
+
 test('ofertas: la de un alumno queda pendiente hasta que la aprueba un profesor', async ({ page }) => {
   const puesto = `Prácticas E2E ${crypto.randomUUID().slice(0, 6)}`
   await entrar(page, 'lucia@dawhub.dev')
