@@ -1,0 +1,54 @@
+# CD: al entrar algo en master se repiten los checks del CI y, si pasan, se despliega a producción en Vercel
+# (primero la API, porque la web le reenvía /api/*) y se comprueba que producción responde.
+# El despliegue automático de Vercel en master está desactivado (vercel.json): solo despliega este workflow.
+name: CD
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch: # para volver a desplegar a mano desde la pestaña Actions
+
+concurrency:
+  group: produccion
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: produccion
+      url: https://proy-fullstack.vercel.app
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_6XnUIy3PNgwhrgIkKKrG0mWV # la cuenta de Vercel (no es secreto)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Comprobar que está el token de Vercel
+        run: test -n "$VERCEL_TOKEN" || { echo "::error::Falta el secreto VERCEL_TOKEN (Settings → Secrets and variables → Actions)"; exit 1; }
+      - name: Desplegar la API (proy-fullstack-api)
+        env:
+          VERCEL_PROJECT_ID: prj_Xrjh5fYzE7UkMkyOtxWXJZPo4MpQ
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Desplegar la web (proy-fullstack)
+        env:
+          VERCEL_PROJECT_ID: prj_0EspxUAADUSXxm3HD97Z88mItE46
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+      - name: Comprobar producción
+        run: |
+          for i in $(seq 1 10); do
+            salud=$(curl -fsS https://proy-fullstack.vercel.app/api/health || true)
+            echo "intento $i: $salud"
+            [ "$salud" = '{"api":true,"db":true}' ] && break
+            sleep 6
+          done
+          [ "$salud" = '{"api":true,"db":true}' ] || { echo "::error::/api/health no responde bien"; exit 1; }
+          curl -fsS https://proy-fullstack.vercel.app/ | grep -q '<div id="app">'
+          curl -fsS -o /dev/null https://proy-fullstack.vercel.app/manifest.webmanifest
