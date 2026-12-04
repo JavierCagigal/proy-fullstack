@@ -434,3 +434,15 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Decisiones de la IA que conviene destacar:**
 - Se avisa del límite de 10 preguntas al día y de no gastarlas con Lucía en el ensayo, y del bloqueo tras 5 contraseñas mal escritas: son las dos cosas que pueden romper la demo en directo.
 - Si falla la IA del servidor, el plan B es el modo local con Ollama.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · El QR con una cuenta que ya existe
+
+**Prompt (resumen):** "dice que le falló al escanear el QR, que no le dejó entrar. ¿Escanear el QR te lleva a iniciar sesión?"
+
+**Resultado:** reproducido en un iPhone emulado. El QR lleva a «Crea tu cuenta». Quien ya tenía cuenta recibía «Ese email ya está registrado», y el enlace para entrar quedaba al final de la página. Ahora el aviso del QR va arriba, con «¿Ya tienes cuenta? Entra con ella», el login avisa de que al entrar te unes a la clase, y el error de email repetido dice que entres. 1 E2E nuevo en móvil.
+
+**Decisiones de la IA que conviene destacar:**
+- No hacía falta tocar la lógica: la invitación ya se guardaba en `sessionStorage` y se usaba al entrar. Faltaba que la interfaz lo contara.
+- El QR sigue llevando a crear cuenta, porque es lo que necesita la mayoría la primera vez.

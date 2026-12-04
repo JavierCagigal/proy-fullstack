@@ -21,7 +21,7 @@ authRouter.post('/auth/registro', async (req, res) => {
   const entrada = await claseParaEntrar(req.body)
   if (typeof entrada === 'string') return void res.status(400).json({ error: entrada })
   if (await prisma.usuario.findUnique({ where: { email } })) {
-    return void res.status(409).json({ error: 'Ese email ya está registrado' })
+    return void res.status(409).json({ error: 'Ese email ya tiene cuenta: entra con ella (con tu contraseña o con GitHub)' })
   }
   const usuario = await prisma.usuario.create({
     data: { nombre, email, passwordHash: await hash(password, 10), claseId: entrada.clase.id, aceptado: entrada.aceptado },
