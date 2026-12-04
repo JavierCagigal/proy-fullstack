@@ -46,7 +46,7 @@ Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 8. **Ana** (otra ventana): le sale el **contador** de mensajes, lo abre y descarga el PDF.
 9. **Ana publica un aviso** en DWEC → en la ventana de Lucía, al cambiar de página, la **campana** muestra 1 nuevo.
 10. **Ana pasa lista**: en Horario, «Pasar lista» en su clase de hoy → marca a Lucía con **retraso** (se guarda al pulsar). En la ventana de Lucía, **Horario → Tu asistencia** lo muestra.
-11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas.
+11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas. Y si Ana se equivoca: cambia el número en la casilla, o pulsa el **lápiz** de la columna y corrige el nombre, la fecha o el **%** de la evaluación. Si intenta que pase del 100 %, la API le dice cuánto puede valer como mucho.
 12. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
 13. **Commit en el móvil** (proyectando ese móvil o el vuestro): la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
 14. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
@@ -78,13 +78,13 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 ### C · Cómo funciona un hackathon (y las notas)
 - **Reto → equipos → entrega → votos**: un alumno, un equipo por reto, y un voto por reto (lo garantiza la BD con `UNIQUE`). Nunca a tu propio equipo (lo comprueba la API).
 - Los votos **no se ven hasta que cierra** el reto (el profesor sí los ve), para no influir.
-- **Notas con %**: la API no deja pasar del 100 % en una asignatura, y la media ponderada es la misma fórmula en el back y en el front.
+- **Notas con %**: la API no deja pasar del 100 % en una asignatura (al editar una evaluación, sin contarse a sí misma), y la media ponderada es la misma fórmula en el back y en el front. Editar reutiliza el formulario de «Nueva evaluación» y el mismo `PATCH /evaluaciones/:id`.
 - **Horario sin choques**: la API impide dos asignaturas a la vez en una clase o un profesor en dos sitios.
 - **Actividad de GitHub**: la API pública de GitHub, sin token, con 10 minutos de caché. Solo cuenta los commits entre el inicio y el fin del reto. Un repo privado da un aviso, no un error.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 31 E2E (Playwright, dos de ellos en un iPhone emulado), en verde antes de cada merge.
+- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 32 E2E (Playwright, dos de ellos en un iPhone emulado), en verde antes de cada merge.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
