@@ -8,7 +8,7 @@
 - [ ] Abrir **https://proy-fullstack.vercel.app/api/health**: tiene que responder `{"api":true,"db":true}`. Si tarda o falla, entrad en el panel de Supabase: el proyecto se **pausa** tras 7 días sin uso.
 - [ ] **Datos frescos**: el día **10/12**, recargar el seed (las fechas son relativas: «examen en 3 días», «reto que acaba mañana»). Desde el portátil que conecte: `npm run db:seed`, con las variables de Supabase. Si no conecta, por el SQL Editor (`npm run db:seed:sql`, ver `docs/despliegue.md` §9). Las cuentas reales se conservan.
 - [ ] **Dos sesiones a la vez**: Chrome normal con **Lucía** (alumna) y una ventana de incógnito (u otro perfil) con **Ana** (profesora y tutora de 2º). El admin, cuando toque, en la de Ana.
-- [ ] **Un móvil** con la cámara a mano para el QR, con datos o en la misma wifi. Probad antes la web en un **iPhone de verdad** (la barra de abajo solo se ha probado emulada).
+- [ ] **Un móvil** con la cámara a mano para el QR, con datos o en la misma wifi. Probad antes la web en un **iPhone de verdad** (la barra de abajo solo se ha probado emulada). **Instalad Commit** en ese móvil desde la web de producción: en iPhone, Compartir → «Añadir a pantalla de inicio»; en Android, menú ⋮ → «Instalar aplicación».
 - [ ] Cómo **proyectar el móvil**: duplicar pantalla (AirPlay, o el cable en Android). Plan B: en Chrome, DevTools → modo dispositivo → iPhone.
 - [ ] Zoom del navegador al **125 %**, notificaciones del sistema silenciadas y pestañas que sobren cerradas.
 - [ ] Un **PDF pequeño** en el escritorio para enviarlo por mensaje.
@@ -46,9 +46,9 @@ Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 8. **Ana** (otra ventana): le sale el **contador** de mensajes, lo abre y descarga el PDF.
 9. **Ana publica un aviso** en DWEC → en la ventana de Lucía, al cambiar de página, la **campana** muestra 1 nuevo.
 10. **Ana pasa lista**: en Horario, «Pasar lista» en su clase de hoy → marca a Lucía con **retraso** (se guarda al pulsar). En la ventana de Lucía, **Horario → Tu asistencia** lo muestra.
-11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas. Y si Ana se equivoca: cambia el número en la casilla, o pulsa el **lápiz** de la columna y corrige el nombre, la fecha o el **%** de la evaluación. Si intenta que pase del 100 %, la API le dice cuánto puede valer como mucho.
+11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas. Y si Ana se equivoca: cambia el número en la casilla, o pulsa el **lápiz** de la columna y corrige el nombre, la fecha o el **%** de la evaluación. Si intenta que pase del 100 %, la API le dice cuánto puede valer como mucho. Con el **bocadillo** de la casilla deja un **comentario** («Repasa los formularios») que Lucía ve junto a su nota. Para acabar, **Exportar CSV**: se abre en Excel con las notas y la media.
 12. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
-13. **Commit en el móvil** (proyectando ese móvil o el vuestro): la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
+13. **Commit en el móvil** (proyectando ese móvil o el vuestro): abridlo desde su **icono en la pantalla de inicio**, porque se abre como una app, sin la barra del navegador. Después, la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
 14. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
 15. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
 16. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
@@ -70,6 +70,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Router propio** sobre la History API (`frontend/src/router.ts`): intercepta los enlaces, `pushState` y guardia de rutas. Enseñad el test que comprueba que **no recarga** la página.
 - Cada página es una función que devuelve un `HTMLElement`. `esc()` en todo dato de usuario contra XSS, y el Markdown propio escapa todo y solo permite enlaces http(s).
 - **Archivos**: el backend da una **URL firmada** y el navegador sube **directo a Supabase**, sin pasar por Vercel (que corta a 4,5 MB). La descarga comprueba permisos y redirige a un enlace que **caduca en 5 minutos**.
+- **Instalable (PWA)**: un `manifest.webmanifest` con el nombre, el modo app y los iconos (dibujados con Playwright a partir de HTML). Sin service worker a propósito: Chrome ya no lo pide para instalar, y una caché mal hecha podría enseñar una versión vieja en plena demo.
 - **El menú del móvil**: la misma lista de secciones pinta el rail del escritorio y, en el móvil, la barra de abajo y la hoja «Más». La hoja es un `<dialog>` nativo con `showModal()`: foco atrapado, Escape y fondo oscuro sin librerías. Con `env(safe-area-inset-bottom)`, la barra no queda debajo de la raya del iPhone.
 - **Diseño** «pegatinas del portátil»: el color y el troquel de cada asignatura salen de su id, y Tailwind v4 con tokens (`frontend/DESIGN.md`).
 - **La IA** (`backend/src/routes/ia.ts`): el asistente recibe en el `system` los apuntes publicados (los ocultos nunca llegan) y tu agenda, y responde Claude **Haiku 5.5**. Los apuntes van con **caché de prompt** y la agenda aparte, porque cambia cada día. En **modo local**, el navegador pide ese contexto y se lo pasa al **Ollama** del alumno: la conversación no pasa por nuestro servidor.
@@ -78,13 +79,13 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 ### C · Cómo funciona un hackathon (y las notas)
 - **Reto → equipos → entrega → votos**: un alumno, un equipo por reto, y un voto por reto (lo garantiza la BD con `UNIQUE`). Nunca a tu propio equipo (lo comprueba la API).
 - Los votos **no se ven hasta que cierra** el reto (el profesor sí los ve), para no influir.
-- **Notas con %**: la API no deja pasar del 100 % en una asignatura (al editar una evaluación, sin contarse a sí misma), y la media ponderada es la misma fórmula en el back y en el front. Editar reutiliza el formulario de «Nueva evaluación» y el mismo `PATCH /evaluaciones/:id`.
+- **Notas con %**: la API no deja pasar del 100 % en una asignatura (al editar una evaluación, sin contarse a sí misma), y la media ponderada es la misma fórmula en el back y en el front. Al corregir una nota se conserva su comentario. El CSV se genera en el navegador, con «;» y coma decimal para Excel, y escapa los nombres que empiezan por `=` (inyección CSV). Editar reutiliza el formulario de «Nueva evaluación» y el mismo `PATCH /evaluaciones/:id`.
 - **Horario sin choques**: la API impide dos asignaturas a la vez en una clase o un profesor en dos sitios.
 - **Actividad de GitHub**: la API pública de GitHub, sin token, con 10 minutos de caché. Solo cuenta los commits entre el inicio y el fin del reto. Un repo privado da un aviso, no un error.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 32 E2E (Playwright, dos de ellos en un iPhone emulado), en verde antes de cada merge.
+- **Tests**: unos 70 unitarios y de API (Vitest + Supertest) y 33 E2E (Playwright, dos de ellos en un iPhone emulado). **Se ejecutan solos en GitHub Actions** en cada PR, con un PostgreSQL de usar y tirar: enseñad el check verde de un PR. La primera ejecución ya encontró una carrera en un test que en local no se veía.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
@@ -95,6 +96,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 | ¿Por qué no React? | Lo prohíbe el enunciado. Y así se ve cómo funciona una SPA por dentro: router, renderizado y eventos. |
 | ¿Dónde se comprueban los permisos? | **Siempre en el backend.** El frontend solo oculta botones. |
 | ¿Cómo guardáis las contraseñas? | Con bcrypt. La sesión es un JWT en una cookie httpOnly, que JavaScript no puede leer. |
+| ¿Cómo sabéis que un cambio no rompe nada? | Cada PR ejecuta todos los tests en GitHub Actions (API, frontend y E2E en un navegador de verdad) y solo se mergea en verde. |
 | ¿Es en tiempo real? | No: notificaciones y mensajes se refrescan al cambiar de página o cada 8 s en un chat abierto. Para una clase basta, y no necesita más servidor. |
 | ¿Y el RGPD? | Política pública, solo cookies técnicas (sin banner, por el art. 22.2 LSSI), y descarga y borrado de datos desde el perfil. |
 | ¿Qué pasa si se borra un profesor con asignaturas? | La BD no lo deja (clave foránea), y la API explica que hay que pasarlas antes a otro profesor. |

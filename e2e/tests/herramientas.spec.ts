@@ -4,7 +4,7 @@ import { entrar } from './helpers'
 test('herramientas: el profesor añade una descarga a su asignatura y la clase la ve allí y en Herramientas', async ({ page }) => {
   const nombre = `Herramienta E2E ${crypto.randomUUID().slice(0, 6)}`
   await entrar(page, 'luis@dawhub.dev')
-  await page.getByRole('link', { name: 'Herramientas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Herramientas', exact: true }).click()
   await page.getByRole('button', { name: 'Añadir herramienta' }).click()
   await page.getByLabel('Asignatura').selectOption({ label: 'Bases de Datos · 1º DAW 2026/27' })
   await page.getByLabel('Nombre').fill(nombre)

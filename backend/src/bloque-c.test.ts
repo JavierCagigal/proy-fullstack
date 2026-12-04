@@ -48,6 +48,7 @@ describe('evaluaciones y notas', () => {
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${profe.u.id}`).send({ nota: 5 }).expect(404) // un profesor no es alumno
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 3 }).expect(200)
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 7.5, comentario: 'Bien' }).expect(200) // corregida: se queda la última
+    await profe.agent.put(`/api/evaluaciones/${e}/notas/${ana.u.id}`).send({ nota: 7.5 }).expect(200) // sin comentario: conserva el que tenía
     await profe.agent.put(`/api/evaluaciones/${e}/notas/${beto.u.id}`).send({ nota: 4 }).expect(200)
 
     const deAna = (await ana.agent.get('/api/notas').expect(200)).body.find((x: any) => x.id === a.id)

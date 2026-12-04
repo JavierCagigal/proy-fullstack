@@ -491,3 +491,45 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Prompt (resumen):** "añádelo al guion de la demo".
 
 **Resultado:** el paso 11 enseña cómo corregir una nota y editar una evaluación con el lápiz (y el límite del 100 %). El deep-dive C lo explica, y las cifras de tests están al día (32 E2E).
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Tests en GitHub Actions
+
+**Prompt (resumen):** "haz las 3 que me dijiste" (esta es la primera: que los tests se ejecuten solos en cada PR).
+
+**Resultado:** `.github/workflows/tests.yml`. En cada PR y en cada push a `test` y `master` se monta un PostgreSQL 17, se aplican las migraciones y el seed y se lanzan `npm test` y `npm run test:e2e`. Si falla, se guarda el informe de Playwright.
+
+**Decisiones de la IA que conviene destacar:**
+- La misma BD y el mismo seed que en local. No hay una configuración aparte para CI, salvo las variables de entorno del workflow.
+- Sin secretos: ni Storage ni GitHub ni Anthropic hacen falta para los tests (la IA va con mocks y lo demás se salta sin clave).
+
+**Qué hubo que corregir:** en la primera ejecución falló un E2E que en local pasaba. Rellenaba el formulario antes de que el cuaderno se repintara al cambiar de asignatura, y en el runner de GitHub, más lento, se notaba. Ahora espera a ver el título de la asignatura. En la segunda ejecución, el test del calendario encontró dos enlaces «Calendario»: el del menú y otro que sale en Hoy según la hora del día. Los 20 clics de menú de los E2E se acotan ahora al menú principal. Para ver estos fallos en el propio PR, en CI se usa el reporter `github` de Playwright.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Comentarios en las notas y exportar a CSV
+
+**Prompt (resumen):** "haz las 3 que me dijiste" (tests en GitHub, PWA y comentario en las notas con exportación a CSV).
+
+**Resultado:** en el cuaderno, junto a cada nota hay un botón de comentario (en amarillo si ya tiene uno) que abre un diálogo. El alumno ya veía el comentario en sus notas. Botón «Exportar CSV» con el cuaderno entero y la media. 2 tests unitarios del CSV, test de API ampliado y E2E ampliado.
+
+**Decisiones de la IA que conviene destacar:**
+- Había un fallo escondido: al corregir una nota, la API borraba el comentario que tenía. Ahora el comentario solo cambia si viene en la petición.
+- El CSV se genera en el navegador con los datos que ya tiene el cuaderno: no hace falta otra ruta en la API. Usa «;» y coma decimal, como lo espera Excel en español, y el BOM para las tildes.
+- Un nombre de alumno que empieza por `=`, `+`, `-` o `@` se escapa con `'`, para que Excel no lo ejecute como fórmula (inyección CSV).
+
+**Qué hubo que corregir:** el nombre del archivo salía como «disen-o» porque las tildes no se quitaban antes de cambiar los caracteres raros por guiones. Lo detectó el E2E.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Instalable en el móvil (PWA)
+
+**Prompt (resumen):** "haz las 3 que me dijiste" (esta es la segunda: que Commit se pueda instalar como app).
+
+**Resultado:** `manifest.webmanifest` (nombre, modo `standalone`, colores de la marca) e iconos de 192 y 512 px y el de iPhone (180 px). En el móvil, «Añadir a pantalla de inicio» abre Commit como una app, sin la barra del navegador. 1 E2E que comprueba el manifiesto y que los iconos existen.
+
+**Decisiones de la IA que conviene destacar:**
+- Los iconos son la pegatina «c» de la marca sobre grafito. Se dibujan con Playwright a partir de HTML y la fuente del proyecto, sin programas de diseño, y quedan dentro de la zona segura para que Android pueda recortarlos (maskable).
+- Sin service worker: Chrome ya no lo exige para instalar, y una caché sin cuidado podría servir una versión vieja justo el día de la demo. Si algún día se quiere que funcione sin conexión, se añade.
+- Barra de estado `black` en iPhone: el contenido empieza debajo y no hay que tocar el diseño.
