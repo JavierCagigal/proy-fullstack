@@ -446,3 +446,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Decisiones de la IA que conviene destacar:**
 - No hacía falta tocar la lógica: la invitación ya se guardaba en `sessionStorage` y se usaba al entrar. Faltaba que la interfaz lo contara.
 - El QR sigue llevando a crear cuenta, porque es lo que necesita la mayoría la primera vez.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Menú del móvil con barra inferior
+
+**Prompt (resumen):** "haz el menú del móvil… ¿sería buena idea que estuviese en una toolbar abajo?"
+
+**Resultado:** en el móvil, una barra fija abajo con Hoy, Asignaturas, Horario, Mensajes y «Más». «Más» abre una hoja inferior con el resto de secciones, el perfil, Privacidad y Salir. Arriba queda una cabecera fija con la marca y la campana. El escritorio no cambia. 1 E2E nuevo en iPhone 13.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes, el menú era una fila con scroll horizontal (solo se veían 2 de 12 secciones) y el perfil y Privacidad no se podían abrir desde el móvil.
+- La hoja es un `<dialog>` nativo con `showModal()`: trae gratis el foco atrapado, cerrar con Escape y el fondo oscuro, sin librerías.
+- `viewport-fit=cover` y `env(safe-area-inset-bottom)` para que la barra no quede debajo de la raya del iPhone.
+- «Más» se marca como activo cuando la página actual está dentro de la hoja.

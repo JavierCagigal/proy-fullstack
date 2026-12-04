@@ -82,10 +82,17 @@ const NAV: [string, string, Icono][] = [
 ]
 
 const ROL = { admin: 'admin', profesor: 'profesor', alumno: 'alumno' }
+// En el móvil, la barra de abajo lleva lo que se usa a diario; el resto va en «Más»
+const BARRA = ['/', '/asignaturas', '/horario', '/mensajes']
+
+const contadorMensajes = (clase: string) => `<span data-sin-leer hidden aria-hidden="true" class="tabular grid h-5 min-w-5 place-items-center rounded-full bg-lemon px-1 text-xs font-bold text-ink ${clase}"></span>`
+const inicial = (u: { nombre: string; avatarUrl: string | null }) => u.avatarUrl
+  ? avatar(u.nombre, 'size-9 text-base', u.avatarUrl)
+  : `<span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-rail-2 font-display font-extrabold text-white">${esc(u.nombre[0]?.toUpperCase())}</span>`
 
 const layout = html(`
   <div class="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-    <nav data-rail aria-label="Principal" class="bg-rail text-rail-text lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col"></nav>
+    <nav data-rail aria-label="Principal" class="sticky top-0 z-30 bg-rail text-rail-text lg:flex lg:h-screen lg:flex-col"></nav>
     <main></main>
   </div>`)
 document.querySelector('#app')!.append(layout)
@@ -99,9 +106,11 @@ function pintarRail() {
   rail.hidden = !dentro
   // Sin sesión (login y registro) o esperando a entrar en una clase, la página ocupa toda la pantalla
   layout.classList.toggle('lg:grid', dentro)
-  main.className = dentro ? 'mx-auto w-full max-w-6xl px-5 py-8 lg:px-10 lg:py-10' : ''
+  main.className = dentro ? 'mx-auto w-full max-w-6xl px-5 pt-8 pb-28 lg:px-10 lg:py-10' : '' // pb-28: que la barra de abajo no tape el final
   if (!u || !dentro) return
   const links = [...NAV, ...(u.rol === 'admin' ? [['/admin/clases', 'Clases', 'clases'], ['/admin/usuarios', 'Usuarios', 'usuarios']] as [string, string, Icono][] : [])]
+  const enlace = (href: string, label: string, ico: Icono) => `
+    <a href="${href}" data-nav class="flex flex-col items-center gap-1 rounded-xl p-2 text-center text-xs font-medium text-rail-text hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'size-6')}${label}</a>`
   rail.innerHTML = `
     <div class="flex items-center gap-3 px-4 py-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch lg:px-4 lg:pt-6">
       <div class="flex shrink-0 items-center justify-between">
@@ -109,16 +118,35 @@ function pintarRail() {
         ${botonCampana('hidden lg:block')}
       </div>
       <!-- Si el menú no cabe (pantallas bajas, admin con más secciones), la lista hace scroll y el pie se queda abajo -->
-      <ul class="flex min-w-0 gap-1 overflow-x-auto lg:mt-6 lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
+      <ul class="hidden min-w-0 gap-1 lg:mt-6 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">
         ${links.map(([href, label, ico]) => `
-          <li><a href="${href}" data-nav class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-medium lg:py-2 transition-colors hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'hidden size-[18px] lg:block')}${label}${href === '/mensajes' ? '<span data-sin-leer hidden aria-hidden="true" class="tabular ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-lemon px-1 text-xs font-bold text-ink"></span>' : ''}</a></li>`).join('')}
+          <li><a href="${href}" data-nav class="flex items-center gap-3 whitespace-nowrap rounded-lg px-3 py-2.5 font-medium lg:py-2 transition-colors hover:bg-rail-2 hover:text-white aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'hidden size-[18px] lg:block')}${label}${href === '/mensajes' ? contadorMensajes('ml-auto') : ''}</a></li>`).join('')}
       </ul>
       ${botonCampana('ml-auto lg:hidden')}
-      <button data-logout class="shrink-0 rounded-lg p-2 text-rail-text hover:bg-rail-2 hover:text-white lg:hidden" aria-label="Salir">${icono('salir')}</button>
     </div>
+    <!-- Móvil: barra fija abajo, al alcance del pulgar -->
+    <div class="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1 border-t border-rail-2 bg-rail px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden">
+      ${links.filter(([href]) => BARRA.includes(href)).map(([href, label, ico]) => `
+        <a href="${href}" data-nav class="relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-rail-text aria-[current=page]:bg-rail-2 aria-[current=page]:text-white">${icono(ico, 'size-6')}${label}${href === '/mensajes' ? contadorMensajes('absolute top-0.5 left-1/2 ml-1.5') : ''}</a>`).join('')}
+      <button type="button" data-mas aria-haspopup="dialog" class="flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium text-rail-text data-[activo]:bg-rail-2 data-[activo]:text-white">${icono('menu', 'size-6')}Más</button>
+    </div>
+    <dialog data-hoja aria-label="Más secciones" class="mt-auto mb-0 w-full max-w-full rounded-t-3xl bg-rail px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-rail-text backdrop:bg-ink/50 lg:hidden">
+      <span aria-hidden="true" class="mx-auto mb-3 block h-1 w-10 rounded-full bg-rail-2"></span>
+      <div class="grid grid-cols-3 gap-1">
+        ${links.filter(([href]) => !BARRA.includes(href)).map(([href, label, ico]) => enlace(href, label, ico)).join('')}
+      </div>
+      <div class="mt-4 flex items-center gap-3 border-t border-rail-2 pt-4">
+        ${inicial(u)}
+        <div class="min-w-0 flex-1">
+          <a href="/clase/${u.id}" class="block truncate font-semibold text-white">${esc(u.nombre)}</a>
+          <a href="/privacidad" class="text-sm text-rail-muted underline">Privacidad y cookies</a>
+        </div>
+        <button data-logout class="btn bg-rail-2 px-4 py-2 text-white">${icono('salir', 'size-4')}Salir</button>
+      </div>
+    </dialog>
     <div class="hidden border-t border-rail-2 p-4 lg:mt-auto lg:block">
       <div class="flex items-center gap-3">
-        ${u.avatarUrl ? avatar(u.nombre, 'size-9 text-base', u.avatarUrl) : `<span aria-hidden="true" class="grid size-9 shrink-0 place-items-center rounded-full bg-rail-2 font-display font-extrabold text-white">${esc(u.nombre[0]?.toUpperCase())}</span>`}
+        ${inicial(u)}
         <div class="min-w-0 flex-1">
           <a href="/clase/${u.id}" class="block truncate font-semibold text-white hover:underline">${esc(u.nombre)}</a>
           <p class="text-sm text-rail-muted">${ROL[u.rol]}</p>
@@ -138,6 +166,9 @@ function marcarActivo() {
     if (activo) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   }
+  // «Más» se marca cuando la página actual está dentro de la hoja
+  const enBarra = BARRA.some((p) => (p === '/' ? location.pathname === '/' : location.pathname.startsWith(p)))
+  rail.querySelector('[data-mas]')?.toggleAttribute('data-activo', !enBarra)
 }
 
 document.addEventListener('sesion', pintarRail)
@@ -149,7 +180,13 @@ window.addEventListener('ruta', () => {
 })
 
 rail.addEventListener('click', async (e) => {
-  if (!(e.target as Element).closest('[data-logout]')) return
+  const t = e.target as Element
+  const hoja = rail.querySelector<HTMLDialogElement>('[data-hoja]')!
+  if (t.closest('[data-mas]')) return hoja.showModal()
+  if (t.closest('[data-hoja] a')) return hoja.close() // el router se encarga del enlace
+  if (t === hoja && (e as MouseEvent).clientY < hoja.getBoundingClientRect().top) return hoja.close() // toque en el fondo, encima de la hoja
+  if (!t.closest('[data-logout]')) return
+  hoja.close()
   await api('/auth/logout', { method: 'POST' })
   setUsuario(null)
   navigate('/login')
