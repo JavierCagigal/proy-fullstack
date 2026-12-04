@@ -11,7 +11,7 @@ test('la web conecta con la API y la BD', async ({ page }) => {
 test('navegar es SPA: cambia la URL sin recargar la página', async ({ page }) => {
   await page.evaluate(() => ((window as any).sinRecarga = true))
 
-  await page.getByRole('link', { name: 'Asignaturas', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Asignaturas', exact: true }).click()
   await expect(page).toHaveURL('/asignaturas')
   expect(await page.evaluate(() => (window as any).sinRecarga)).toBe(true)
 
@@ -21,7 +21,7 @@ test('navegar es SPA: cambia la URL sin recargar la página', async ({ page }) =
 
 test('calendario: se cambia a la vista de mes, se ve el examen en su día y la vista se recuerda', async ({ page }) => {
   // (ya ha entrado Lucía en el beforeEach)
-  await page.getByRole('link', { name: 'Calendario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Calendario', exact: true }).click()
   await page.getByRole('navigation', { name: 'Vista del calendario' }).getByRole('link', { name: 'Mes' }).click()
   await expect(page).toHaveURL('/calendario?vista=mes')
 
@@ -33,8 +33,8 @@ test('calendario: se cambia a la vista de mes, se ve el examen en su día y la v
   await expect(page).toHaveURL(/mes=\d{4}-\d{2}/)
 
   // Al volver al calendario sigue en la vista de mes
-  await page.getByRole('link', { name: 'Hoy', exact: true }).first().click()
-  await page.getByRole('link', { name: 'Calendario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Hoy', exact: true }).first().click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Calendario', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date())) // la mayúscula la pone el CSS
 })
 

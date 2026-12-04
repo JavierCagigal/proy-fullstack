@@ -9,7 +9,7 @@ const salir = async (page: Page) => {
 test('horario: el profesor añade una hora (sin choques) y la alumna de esa clase la ve en su semana', async ({ page }) => {
   await entrar(page, 'luis@dawhub.dev')
   await expect(page.getByRole('heading', { name: 'Tus clases de hoy' })).toBeVisible()
-  await page.getByRole('link', { name: 'Horario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Horario', exact: true }).click()
   const form = page.locator('form')
   await form.getByLabel('Asignatura').selectOption({ label: 'Bases de Datos · 1º DAW 2026/27' })
 
