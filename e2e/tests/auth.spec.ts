@@ -38,11 +38,11 @@ test('registro con código de clase → espera a que la tutora lo acepte → ent
 
   await entrar(page, email, 'contraseña-e2e')
   const rail = page.getByRole('navigation', { name: 'Principal' })
-  await expect(rail.getByText('Alumna E2E')).toBeVisible()
+  await expect(rail.getByRole('link', { name: 'Alumna E2E' })).toBeVisible()
   await expect(rail.getByText('alumno', { exact: true })).toBeVisible()
 
   await page.reload()
-  await expect(rail.getByText('Alumna E2E')).toBeVisible()
+  await expect(rail.getByRole('link', { name: 'Alumna E2E' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Salir', exact: true }).click()
   await expect(page).toHaveURL('/login')
@@ -102,7 +102,7 @@ test('QR del tutor: quien lo abre crea su cuenta y entra directamente, sin esper
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
 
   await expect(page).toHaveURL('/')
-  await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('Alumno QR')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Alumno QR' })).toBeVisible()
   await page.getByRole('button', { name: 'Salir', exact: true }).click()
   await expect(page).toHaveURL('/login')
 
@@ -154,7 +154,8 @@ test.describe('en el móvil', () => {
     await expect(page).toHaveURL('/')
     await expect(page.getByRole('heading', { name: /^Hoy/ })).toBeVisible()
 
-    // Limpieza
+    // Limpieza (en el móvil, Salir está en «Más»)
+    await page.getByRole('button', { name: 'Más' }).click()
     await page.getByRole('button', { name: 'Salir', exact: true }).click()
     await expect(page).toHaveURL('/login')
     await entrar(page, 'admin@dawhub.dev')

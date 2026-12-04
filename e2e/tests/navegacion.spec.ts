@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 import { entrar } from './helpers'
 
 test.beforeEach(({ page }) => entrar(page, 'lucia@dawhub.dev'))
@@ -36,4 +36,34 @@ test('calendario: se cambia a la vista de mes, se ve el examen en su día y la v
   await page.getByRole('link', { name: 'Hoy', exact: true }).first().click()
   await page.getByRole('link', { name: 'Calendario', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date())) // la mayúscula la pone el CSS
+})
+
+test.describe('en el móvil', () => {
+  const { defaultBrowserType: _, ...iphone } = devices['iPhone 13']
+  test.use(iphone)
+
+  test('barra de abajo con lo diario y «Más» con el resto, el perfil y Salir', async ({ page }) => {
+    // (ya ha entrado Lucía en el beforeEach)
+    const nav = page.getByRole('navigation', { name: 'Principal' })
+    await expect(nav.getByRole('link', { name: 'Hoy', exact: true })).toHaveAttribute('aria-current', 'page')
+    await nav.getByRole('link', { name: 'Horario', exact: true }).click()
+    await expect(page).toHaveURL('/horario')
+
+    // «Más» abre una hoja con el resto de secciones; al elegir una, se cierra
+    await nav.getByRole('button', { name: 'Más' }).click()
+    const hoja = page.getByRole('dialog', { name: 'Más secciones' })
+    await expect(hoja).toBeVisible()
+    await page.screenshot({ path: process.env.CAPTURA ?? 'test-results/hoja-movil.png' })
+    await hoja.getByRole('link', { name: 'Retos', exact: true }).click()
+    await expect(page).toHaveURL('/retos')
+    await expect(hoja).toBeHidden()
+
+    // Desde la hoja se llega al perfil y se sale
+    await nav.getByRole('button', { name: 'Más' }).click()
+    await hoja.getByRole('link', { name: 'Lucía' }).click()
+    await expect(page.getByRole('link', { name: 'Descargar mis datos' })).toBeVisible()
+    await nav.getByRole('button', { name: 'Más' }).click()
+    await hoja.getByRole('button', { name: 'Salir' }).click()
+    await expect(page).toHaveURL('/login')
+  })
 })
