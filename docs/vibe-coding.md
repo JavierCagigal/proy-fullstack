@@ -504,4 +504,4 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - La misma BD y el mismo seed que en local. No hay una configuración aparte para CI, salvo las variables de entorno del workflow.
 - Sin secretos: ni Storage ni GitHub ni Anthropic hacen falta para los tests (la IA va con mocks y lo demás se salta sin clave).
 
-**Qué hubo que corregir:** en la primera ejecución falló un E2E que en local pasaba. Rellenaba el formulario antes de que el cuaderno se repintara al cambiar de asignatura, y en el runner de GitHub, más lento, se notaba. Ahora espera a ver el título de la asignatura.
+**Qué hubo que corregir:** en la primera ejecución falló un E2E que en local pasaba. Rellenaba el formulario antes de que el cuaderno se repintara al cambiar de asignatura, y en el runner de GitHub, más lento, se notaba. Ahora espera a ver el título de la asignatura. En la segunda ejecución, el test del calendario encontró dos enlaces «Calendario»: el del menú y otro que sale en Hoy según la hora del día. Los 20 clics de menú de los E2E se acotan ahora al menú principal. Para ver estos fallos en el propio PR, en CI se usa el reporter `github` de Playwright.

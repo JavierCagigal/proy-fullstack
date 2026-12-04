@@ -11,7 +11,7 @@ test('mensajes: Lucía escribe a Pablo desde su perfil; a Pablo le sale sin leer
   const respuesta = `Claro, ahora te los mando (${crypto.randomUUID().slice(0, 6)})`
 
   await entrar(page, 'lucia@dawhub.dev')
-  await page.getByRole('link', { name: 'La clase', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'La clase', exact: true }).click()
   await page.getByRole('link', { name: /^Pablo/ }).click()
   await page.getByRole('link', { name: 'Enviar mensaje' }).click()
   await expect(page).toHaveURL(/\/mensajes\/\d+/)
@@ -21,8 +21,8 @@ test('mensajes: Lucía escribe a Pablo desde su perfil; a Pablo le sale sin leer
   await salir(page)
 
   await entrar(page, 'pablo@dawhub.dev')
-  await expect(page.getByRole('link', { name: 'Mensajes', exact: true })).toHaveAttribute('title', /sin leer/)
-  await page.getByRole('link', { name: 'Mensajes', exact: true }).click()
+  await expect(page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mensajes', exact: true })).toHaveAttribute('title', /sin leer/)
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Mensajes', exact: true }).click()
   await page.getByRole('link', { name: /^L Lucía|Lucía/ }).first().click()
   await expect(page.getByRole('region', { name: 'Conversación' }).getByText(hola)).toBeVisible()
   await page.getByLabel('Mensaje para Lucía').fill(respuesta)
