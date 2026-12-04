@@ -422,3 +422,15 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El asistente no recibe el email ni las notas de otros: solo los datos de quien pregunta.
 
 **Qué hubo que corregir:** las entradas del 03/12 se habían fechado el 06/12 por error.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Guion de la demo con lo último
+
+**Prompt (resumen):** "sí, actualiza el guion de la demo" (con el asistente, pasar lista, iCal y GitHub en los retos).
+
+**Resultado:** `docs/guion-demo.md` con 15 pasos en el recorrido (asistente, suscripción al calendario, actividad de GitHub y pasar lista), puntos nuevos en los deep-dives B y C, el límite de login en el A, preguntas sobre el coste y la privacidad de la IA y una lista de comprobación previa más completa.
+
+**Decisiones de la IA que conviene destacar:**
+- Se avisa del límite de 10 preguntas al día y de no gastarlas con Lucía en el ensayo, y del bloqueo tras 5 contraseñas mal escritas: son las dos cosas que pueden romper la demo en directo.
+- Si falla la IA del servidor, el plan B es el modo local con Ollama.
