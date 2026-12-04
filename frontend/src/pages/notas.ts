@@ -78,11 +78,32 @@ async function misNotas() {
 
 // ── Profesor y admin: cuaderno de notas de una asignatura ──────────────────
 
-type Cuaderno = {
+export type Cuaderno = {
   asignatura: { id: number; nombre: string }
   evaluaciones: Evaluacion[]
   alumnos: { id: number; nombre: string }[]
   notas: { evaluacionId: number; alumnoId: number; nota: number; comentario: string | null }[]
+}
+
+/**
+ * El cuaderno en CSV para abrirlo en Excel o pasarlo a otra plataforma: «;» y coma decimal, como lo espera Excel en español.
+ * Un nombre que empieza por = + - @ se escapa con ' para que Excel no lo ejecute como fórmula.
+ */
+export function csvCuaderno(c: Cuaderno) {
+  const celda = (v: string) => {
+    const t = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+    return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+  }
+  const valor = (e: number, a: number) => c.notas.find((n) => n.evaluacionId === e && n.alumnoId === a)?.nota ?? null
+  const filas = [
+    ['Alumno', ...c.evaluaciones.map((e) => `${e.titulo} (${pct(e.peso)})`), 'Media'],
+    ...c.alumnos.map((a) => {
+      const notas = c.evaluaciones.map((e) => ({ peso: e.peso, nota: valor(e.id, a.id) }))
+      const m = media(notas)
+      return [a.nombre, ...notas.map((n) => (n.nota === null ? '' : nota(n.nota))), m === null ? '' : nota(Math.round(m * 100) / 100)]
+    }),
+  ]
+  return filas.map((f) => f.map(celda).join(';')).join('\r\n')
 }
 
 async function cuaderno() {
@@ -116,6 +137,7 @@ async function cuaderno() {
           ${pegatina(c.asignatura)}
           <h2 id="titulo-cuaderno" class="font-display text-xl font-extrabold">${esc(c.asignatura.nombre)}</h2>
           <p data-estado role="status" class="ml-auto text-sm font-medium text-muted"></p>
+          ${c.evaluaciones.length ? `<button type="button" data-exportar class="btn btn-secundario px-3 py-2 text-sm">${icono('descargar', 'size-4')}Exportar CSV</button>` : ''}
         </div>
         <p class="mt-2 text-sm ${Math.abs(repartido(c) - 100) > 0.01 ? 'font-medium text-ink' : 'text-muted'}">Has repartido el ${pct(repartido(c))} de la nota${repartido(c) < 99.99 ? `: queda un ${pct(100 - repartido(c))} por asignar` : '.'}</p>
         ${c.evaluaciones.length ? `
@@ -141,7 +163,10 @@ async function cuaderno() {
                   <tr class="border-t border-line">
                     <th scope="row" class="py-2 pr-4 font-semibold">${esc(a.nombre)}</th>
                     ${c.evaluaciones.map((e) => `
-                      <td class="px-2 py-2"><input type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${valor(e.id, a.id) ?? ''}" data-eval="${e.id}" data-alumno="${a.id}" aria-label="Nota de ${esc(a.nombre)} en ${esc(e.titulo)}" class="campo tabular mt-0 w-20 py-1.5 text-right"></td>`).join('')}
+                      <td class="px-2 py-2"><div class="flex items-center gap-1">
+                        <input type="number" min="0" max="10" step="0.1" inputmode="decimal" value="${valor(e.id, a.id) ?? ''}" data-eval="${e.id}" data-alumno="${a.id}" aria-label="Nota de ${esc(a.nombre)} en ${esc(e.titulo)}" class="campo tabular mt-0 w-20 py-1.5 text-right">
+                        ${botonComentario(c, e, a)}
+                      </div></td>`).join('')}
                     <td data-media="${a.id}" class="tabular py-2 pl-2 text-right font-display text-lg font-extrabold">${fmtMedia(c, a.id)}</td>
                   </tr>`).join('')}
               </tbody>
@@ -149,9 +174,32 @@ async function cuaderno() {
           </div>` : '<p class="mt-4 text-muted">Esta asignatura aún no tiene evaluaciones. Crea la primera aquí debajo.</p>'}
       </section>
 
-      ${formulario(c)}`
+      ${formulario(c)}
+      <dialog data-comentario aria-labelledby="titulo-comentario" class="m-auto w-[min(28rem,calc(100%-2rem))] rounded-2xl bg-white p-6 backdrop:bg-ink/50">
+        <form data-comentario-form class="space-y-4">
+          <div>
+            <h2 id="titulo-comentario" class="font-display text-xl font-extrabold"></h2>
+            <p data-de class="text-sm text-muted"></p>
+          </div>
+          <label class="block font-semibold">Comentario <span class="font-normal text-muted">(lo verá el alumno junto a su nota)</span>
+            <textarea name="comentario" rows="3" maxlength="500" class="campo"></textarea>
+          </label>
+          <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden"></p>
+          <div class="flex gap-2">
+            <button class="btn btn-primario">${icono('check', 'size-4')}Guardar</button>
+            <button type="button" data-cerrar class="btn btn-secundario">Cancelar</button>
+          </div>
+        </form>
+      </dialog>`
     datos = c
   }
+
+  /** Botón de la casilla: abre el comentario de esa nota. Relleno (limón) si ya tiene uno. */
+  const botonComentario = (c: Cuaderno, e: Evaluacion, a: { id: number; nombre: string }) => {
+    const texto = c.notas.find((n) => n.evaluacionId === e.id && n.alumnoId === a.id)?.comentario
+    return `<button type="button" data-comentar data-eval-c="${e.id}" data-alumno-c="${a.id}" aria-label="Comentario para ${esc(a.nombre)} en ${esc(e.titulo)}" ${texto ? `title="${esc(texto)}"` : ''} class="grid size-8 shrink-0 place-items-center rounded-lg ${texto ? 'bg-lemon text-ink' : 'text-muted hover:bg-ground hover:text-ink'}">${icono('mensajes', 'size-4')}</button>`
+  }
+  let comentando: { evaluacionId: number; alumnoId: number } | null = null
 
   /** El formulario de abajo: crea una evaluación nueva o, con `e`, corrige esa (nombre, tipo, fecha o %). */
   const formulario = (c: Cuaderno, e?: Evaluacion) => {
@@ -199,6 +247,7 @@ async function cuaderno() {
         datos.notas = [...datos.notas.filter((x) => !(x.evaluacionId === evaluacionId && x.alumnoId === alumnoId)), n]
       }
       el.querySelector(`[data-media="${alumnoId}"]`)!.innerHTML = fmtMedia(datos, alumnoId)
+      el.querySelector(`[data-comentar][data-eval-c="${evaluacionId}"][data-alumno-c="${alumnoId}"]`)!.outerHTML = botonComentario(datos, datos.evaluaciones.find((x) => x.id === evaluacionId)!, datos.alumnos.find((x) => x.id === alumnoId)!) // sin nota, sin comentario
       t.removeAttribute('aria-invalid')
       estado.className = 'ml-auto text-sm font-medium text-ok'
       estado.textContent = 'Guardado'
@@ -211,6 +260,28 @@ async function cuaderno() {
 
   el.addEventListener('click', async (e) => {
     const t = e.target as Element
+    if (t.closest('[data-exportar]')) {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + csvCuaderno(datos)], { type: 'text/csv;charset=utf-8' })) // BOM: que Excel lea bien las tildes
+      a.download = `notas-${datos.asignatura.nombre.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.csv`
+      a.click()
+      return URL.revokeObjectURL(a.href)
+    }
+    const comentar = t.closest<HTMLButtonElement>('[data-comentar]')
+    if (comentar) {
+      comentando = { evaluacionId: Number(comentar.dataset.evalC), alumnoId: Number(comentar.dataset.alumnoC) }
+      const ev = datos.evaluaciones.find((x) => x.id === comentando!.evaluacionId)!
+      const al = datos.alumnos.find((x) => x.id === comentando!.alumnoId)!
+      const n = datos.notas.find((x) => x.evaluacionId === ev.id && x.alumnoId === al.id)
+      const dialogo = el.querySelector<HTMLDialogElement>('[data-comentario]')!
+      dialogo.querySelector('h2')!.textContent = `Comentario para ${al.nombre}`
+      dialogo.querySelector('[data-de]')!.textContent = `${ev.titulo} · ${n ? `nota ${nota(n.nota)}` : 'sin nota'}`
+      dialogo.querySelector('textarea')!.value = n?.comentario ?? ''
+      dialogo.querySelector('[data-error]')!.textContent = n ? '' : 'Pon antes la nota: el comentario va con ella.'
+      dialogo.querySelector<HTMLButtonElement>('button:not([type])')!.disabled = !n
+      return dialogo.showModal()
+    }
+    if (t.closest('[data-cerrar]')) return el.querySelector<HTMLDialogElement>('[data-comentario]')!.close()
     const editar = t.closest<HTMLButtonElement>('[data-editar-eval]')
     if (editar || t.closest('[data-cancelar]')) {
       const ev = editar ? datos.evaluaciones.find((x) => x.id === Number(editar.dataset.editarEval)) : undefined
@@ -228,6 +299,22 @@ async function cuaderno() {
   el.addEventListener('submit', async (e) => {
     e.preventDefault()
     const form = e.target as HTMLFormElement
+    if (form.matches('[data-comentario-form]')) {
+      const { evaluacionId, alumnoId } = comentando!
+      const actual = datos.notas.find((n) => n.evaluacionId === evaluacionId && n.alumnoId === alumnoId)!
+      try {
+        const n = await api<Cuaderno['notas'][number]>(`/evaluaciones/${evaluacionId}/notas/${alumnoId}`, { method: 'PUT', body: JSON.stringify({ nota: actual.nota, comentario: form.comentario.value }) })
+        datos.notas = [...datos.notas.filter((x) => x !== actual), n]
+        const ev = datos.evaluaciones.find((x) => x.id === evaluacionId)!
+        el.querySelector(`[data-comentar][data-eval-c="${evaluacionId}"][data-alumno-c="${alumnoId}"]`)!.outerHTML = botonComentario(datos, ev, datos.alumnos.find((x) => x.id === alumnoId)!)
+        el.querySelector<HTMLDialogElement>('[data-comentario]')!.close()
+        el.querySelector('[data-estado]')!.className = 'ml-auto text-sm font-medium text-ok'
+        el.querySelector('[data-estado]')!.textContent = 'Comentario guardado'
+      } catch (err) {
+        form.querySelector('[data-error]')!.textContent = (err as Error).message
+      }
+      return
+    }
     const f = Object.fromEntries(new FormData(form))
     try {
       const body = JSON.stringify({ ...f, fecha: new Date(String(f.fecha)).toISOString() })
