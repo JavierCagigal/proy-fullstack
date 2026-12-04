@@ -104,7 +104,7 @@ async function cuaderno() {
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display text-4xl font-extrabold tracking-tight">Notas</h1>
-          <p class="mt-2 text-lg text-muted">Escribe la nota y sal de la casilla: se guarda sola. Cada evaluación vale un % de la nota final.</p>
+          <p class="mt-2 text-lg text-muted">Escribe o corrige la nota y sal de la casilla: se guarda sola. Cada evaluación vale un % de la nota final.</p>
         </div>
         <label class="font-semibold">Asignatura
           <select data-asignatura class="campo w-72 max-w-full">${mias.map((a) => `<option value="${a.id}" ${a.id === actual ? 'selected' : ''}>${esc(a.nombre)}</option>`).join('')}</select>
@@ -128,7 +128,10 @@ async function cuaderno() {
                     <th class="min-w-28 px-2 py-2 font-semibold">
                       <span class="block">${esc(e.titulo)}</span>
                       <span class="block font-normal text-muted">${fechaCorta(e.fecha)} · ${pct(e.peso)}</span>
-                      <button data-borrar-eval="${e.id}" data-confirmar="¿Borrar?" class="btn btn-texto -ml-2 mt-1 px-2 py-1 text-xs" aria-label="Borrar la evaluación ${esc(e.titulo)} y sus notas">${icono('borrar', 'size-3.5')}</button>
+                      <span class="-ml-2 mt-1 flex">
+                        <button data-editar-eval="${e.id}" class="btn btn-texto px-2 py-1 text-xs" aria-label="Editar la evaluación ${esc(e.titulo)}">${icono('editar', 'size-3.5')}</button>
+                        <button data-borrar-eval="${e.id}" data-confirmar="¿Borrar?" class="btn btn-texto px-2 py-1 text-xs" aria-label="Borrar la evaluación ${esc(e.titulo)} y sus notas">${icono('borrar', 'size-3.5')}</button>
+                      </span>
                     </th>`).join('')}
                   <th class="py-2 pl-2 text-right font-semibold text-muted">Media</th>
                 </tr>
@@ -146,16 +149,26 @@ async function cuaderno() {
           </div>` : '<p class="mt-4 text-muted">Esta asignatura aún no tiene evaluaciones. Crea la primera aquí debajo.</p>'}
       </section>
 
-      <form data-nueva class="panel grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_100px_auto] lg:items-end">
-        <h2 class="font-display text-xl font-extrabold sm:col-span-full">Nueva evaluación</h2>
-        <label class="block font-semibold">Título<input name="titulo" required class="campo" placeholder="Examen T3"></label>
-        <label class="block font-semibold">Tipo<select name="tipo" class="campo">${Object.entries(TIPO).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
-        <label class="block font-semibold">Fecha<input name="fecha" type="datetime-local" required value="${fechaLocal(new Date(Date.now() + 7 * 86_400_000)).slice(0, 11)}09:00" class="campo"></label>
-        <label class="block font-semibold">Vale (%)<input name="peso" type="number" required min="0.1" max="${Math.max(0.1, 100 - repartido(c))}" step="0.1" value="${100 - repartido(c) > 0 ? nota(100 - repartido(c)).replace(',', '.') : ''}" class="campo tabular"></label>
-        <button class="btn btn-primario">${icono('mas', 'size-4')}Añadir</button>
+      ${formulario(c)}`
+    datos = c
+  }
+
+  /** El formulario de abajo: crea una evaluación nueva o, con `e`, corrige esa (nombre, tipo, fecha o %). */
+  const formulario = (c: Cuaderno, e?: Evaluacion) => {
+    const libre = 100 - repartido(c) + (e?.peso ?? 0) // lo que puede valer sin pasar del 100 %
+    return `
+      <form data-nueva ${e ? `data-editando="${e.id}"` : ''} class="panel grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_100px_auto] lg:items-end">
+        <h2 class="font-display text-xl font-extrabold sm:col-span-full">${e ? `Editar «${esc(e.titulo)}»` : 'Nueva evaluación'}</h2>
+        <label class="block font-semibold">Título<input name="titulo" required value="${esc(e?.titulo ?? '')}" class="campo" placeholder="Examen T3"></label>
+        <label class="block font-semibold">Tipo<select name="tipo" class="campo">${Object.entries(TIPO).map(([v, l]) => `<option value="${v}" ${v === e?.tipo ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="block font-semibold">Fecha<input name="fecha" type="datetime-local" required value="${e ? fechaLocal(new Date(e.fecha)) : `${fechaLocal(new Date(Date.now() + 7 * 86_400_000)).slice(0, 11)}09:00`}" class="campo"></label>
+        <label class="block font-semibold">Vale (%)<input name="peso" type="number" required min="0.1" max="${Math.max(0.1, libre)}" step="0.1" value="${e ? e.peso : libre > 0 ? nota(libre).replace(',', '.') : ''}" class="campo tabular"></label>
+        <div class="flex gap-2 ${e ? 'sm:col-span-full' : ''}">
+          <button class="btn btn-primario">${e ? `${icono('check', 'size-4')}Guardar cambios` : `${icono('mas', 'size-4')}Añadir`}</button>
+          ${e ? '<button type="button" data-cancelar class="btn btn-secundario">Cancelar</button>' : ''}
+        </div>
         <p data-error role="alert" class="text-sm font-medium text-danger empty:hidden sm:col-span-full"></p>
       </form>`
-    datos = c
   }
   let datos: Cuaderno
   const repartido = (c: Cuaderno) => Math.round(c.evaluaciones.reduce((s, e) => s + e.peso, 0) * 100) / 100
@@ -197,7 +210,16 @@ async function cuaderno() {
   })
 
   el.addEventListener('click', async (e) => {
-    const b = (e.target as Element).closest<HTMLButtonElement>('[data-borrar-eval]')
+    const t = e.target as Element
+    const editar = t.closest<HTMLButtonElement>('[data-editar-eval]')
+    if (editar || t.closest('[data-cancelar]')) {
+      const ev = editar ? datos.evaluaciones.find((x) => x.id === Number(editar.dataset.editarEval)) : undefined
+      const form = el.querySelector('form[data-nueva]')!
+      form.outerHTML = formulario(datos, ev)
+      if (ev) el.querySelector<HTMLInputElement>('form[data-nueva] [name=titulo]')!.focus()
+      return
+    }
+    const b = t.closest<HTMLButtonElement>('[data-borrar-eval]')
     if (!b || !confirmado(b)) return
     await api(`/evaluaciones/${b.dataset.borrarEval}`, { method: 'DELETE' })
     await pintar()
@@ -208,7 +230,9 @@ async function cuaderno() {
     const form = e.target as HTMLFormElement
     const f = Object.fromEntries(new FormData(form))
     try {
-      await api(`/asignaturas/${actual}/evaluaciones`, { method: 'POST', body: JSON.stringify({ ...f, fecha: new Date(String(f.fecha)).toISOString() }) })
+      const body = JSON.stringify({ ...f, fecha: new Date(String(f.fecha)).toISOString() })
+      if (form.dataset.editando) await api(`/evaluaciones/${form.dataset.editando}`, { method: 'PATCH', body })
+      else await api(`/asignaturas/${actual}/evaluaciones`, { method: 'POST', body })
       await pintar()
     } catch (err) {
       form.querySelector('[data-error]')!.textContent = (err as Error).message

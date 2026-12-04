@@ -470,3 +470,16 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Resultado:** paso 13 nuevo, «Commit en el móvil», justo después del QR (aprovecha el móvil del público), con la barra de abajo y la hoja «Más». También: qué hacer en el QR si ya tienes cuenta, cómo proyectar el móvil, el menú en el deep-dive B y las cifras de tests al día.
 
 **Qué hubo que corregir:** la actualización anterior del guion dejó dos pasos 3 y ningún paso 5. Se renumeró y se ajustó la versión corta.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Editar evaluaciones en el cuaderno
+
+**Prompt (resumen):** "hay que agregar que en la zona de notas del profesor pueda editar un examen para cambiar el nombre, el porcentaje o las notas de algún alumno, por si se equivocó".
+
+**Resultado:** botón de editar (lápiz) junto al de borrar en cada columna del cuaderno. Rellena el formulario de abajo con los datos de la evaluación («Editar «…»», «Guardar cambios», «Cancelar»). Las notas ya se podían corregir cambiando la casilla: ahora el texto de ayuda lo dice. Ampliados el test de la API y 1 E2E nuevo.
+
+**Decisiones de la IA que conviene destacar:**
+- El backend ya tenía `PATCH /evaluaciones/:id`, con la comprobación de no pasar del 100 % sin contarse a sí misma. Solo faltaba la interfaz.
+- Se reutiliza el formulario de «Nueva evaluación» en lugar de crear otro o un modal. Al editar, el máximo del % es lo que queda libre más lo que ya valía esa evaluación.
+- El E2E crea su propia evaluación en una asignatura sin evaluaciones y la borra al final, para no tocar los datos que usan otros tests.
