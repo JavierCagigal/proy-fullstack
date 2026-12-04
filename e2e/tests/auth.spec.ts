@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { devices, expect, test } from '@playwright/test'
 import { entrar } from './helpers'
 
 test('sin sesión, cualquier ruta lleva al login', async ({ page }) => {
@@ -113,4 +113,55 @@ test('QR del tutor: quien lo abre crea su cuenta y entra directamente, sin esper
   await fila.getByRole('button', { name: 'Borrar a Alumno QR' }).click()
   await fila.getByRole('button', { name: '¿Borrar a Alumno QR?' }).click()
   await expect(page.getByRole('status')).toHaveText('Alumno QR se ha borrado.')
+})
+
+test.describe('en el móvil', () => {
+  const { defaultBrowserType: _, ...iphone } = devices['iPhone 13']
+  test.use(iphone)
+
+  test('QR del tutor con una cuenta que ya existe: desde «Crea tu cuenta» va a entrar y se une a la clase', async ({ page }) => {
+    // Una alumna que se registró con código y aún no la han aceptado
+    await page.goto('/registro')
+    await page.getByLabel('Nombre').fill('Alumna con cuenta')
+    const email = `e2e-qr-cuenta-${crypto.randomUUID()}@dawhub.dev`
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Contraseña').fill('contraseña-e2e')
+    await page.getByLabel('Código de clase').fill('daw226')
+    await page.getByRole('button', { name: 'Crear cuenta' }).click()
+    await expect(page).toHaveURL('/unirse')
+    await page.getByRole('button', { name: 'Salir' }).click()
+    await expect(page).toHaveURL('/login')
+
+    const { clase } = await (await page.request.post('/api/auth/login', { data: { email: 'ana@dawhub.dev', password: 'dawhub123' } }).then(() => page.request.get('/api/clase'))).json()
+    await page.request.post('/api/auth/logout')
+
+    // Escanea el QR: cae en «Crea tu cuenta», y si lo intenta con su email le dice que entre
+    await page.goto(`/unirse?invitacion=${clase.invitacion}`)
+    await expect(page).toHaveURL('/registro')
+    await page.getByLabel('Nombre').fill('Alumna con cuenta')
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Contraseña').fill('contraseña-e2e')
+    await page.getByRole('button', { name: 'Crear cuenta' }).click()
+    await expect(page.getByRole('alert')).toHaveText(/ya tiene cuenta: entra con ella/)
+
+    // El aviso del QR, arriba, la lleva a entrar con su cuenta; al entrar se une sin esperar a la tutora
+    await page.getByRole('link', { name: 'Entra con ella' }).click()
+    await expect(page).toHaveURL('/login')
+    await expect(page.getByText('al entrar, te unes a su clase')).toBeVisible()
+    await page.getByLabel('Email').fill(email)
+    await page.getByLabel('Contraseña').fill('contraseña-e2e')
+    await page.getByRole('button', { name: 'Entrar' }).click()
+    await expect(page).toHaveURL('/')
+    await expect(page.getByRole('heading', { name: /^Hoy/ })).toBeVisible()
+
+    // Limpieza
+    await page.getByRole('button', { name: 'Salir', exact: true }).click()
+    await expect(page).toHaveURL('/login')
+    await entrar(page, 'admin@dawhub.dev')
+    await page.goto('/admin/usuarios')
+    const fila = page.getByRole('row', { name: new RegExp(email) })
+    await fila.getByRole('button', { name: 'Borrar a Alumna con cuenta' }).click()
+    await fila.getByRole('button', { name: '¿Borrar a Alumna con cuenta?' }).click()
+    await expect(page.getByRole('status')).toHaveText('Alumna con cuenta se ha borrado.')
+  })
 })
