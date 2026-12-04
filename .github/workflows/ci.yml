@@ -1,16 +1,34 @@
-# Tests en cada PR y en cada push a test y master: los de la API y el frontend (Vitest) y los E2E (Playwright).
-# La BD es un PostgreSQL de usar y tirar; se le aplican las migraciones y el seed, como en local.
-name: Tests
+# CI: en cada PR (y en cada push a test) se valida el código y se ejecutan todos los tests.
+# El CD (cd.yml) lo reutiliza antes de desplegar.
+name: CI
 
 on:
   pull_request:
   push:
-    branches: [test, master]
+    branches: [test]
+  workflow_call:
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Tipos del backend (tsc)
+        run: npm run typecheck -w backend
+      - name: Tipos y build del frontend (tsc + vite build)
+        run: npm run build
+
   tests:
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Un PostgreSQL de usar y tirar, con las migraciones y el seed, como en local
     services:
       postgres:
         image: postgres:17
@@ -35,11 +53,11 @@ jobs:
         run: |
           npm exec -w backend -- prisma migrate deploy
           npm run db:seed
-      - name: Tests de la API y del frontend
+      - name: Tests de la API y del frontend (Vitest)
         run: npm test
       - name: Navegador para los E2E
         run: npx playwright install --with-deps chromium
-      - name: Tests E2E
+      - name: Tests E2E (Playwright)
         run: npm run test:e2e
       - name: Informe de Playwright (si fallan)
         if: failure()

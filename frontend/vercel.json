@@ -1,6 +1,17 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "master": false
+    }
+  },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://proy-fullstack-api.vercel.app/api/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://proy-fullstack-api.vercel.app/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }
