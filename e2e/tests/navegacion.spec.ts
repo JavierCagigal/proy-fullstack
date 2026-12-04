@@ -38,6 +38,19 @@ test('calendario: se cambia a la vista de mes, se ve el examen en su día y la v
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(new Date())) // la mayúscula la pone el CSS
 })
 
+test('se puede instalar como app (PWA): manifiesto con nombre, modo app e iconos que existen', async ({ page }) => {
+  const href = await page.locator('link[rel=manifest]').getAttribute('href')
+  const manifiesto = await (await page.request.get(href!)).json()
+  expect(manifiesto).toMatchObject({ name: 'Commit', start_url: '/', display: 'standalone' })
+  const tamaños = manifiesto.icons.map((i: { sizes: string }) => i.sizes)
+  expect(tamaños).toEqual(expect.arrayContaining(['192x192', '512x512']))
+  for (const icono of [...manifiesto.icons.map((i: { src: string }) => i.src), await page.locator('link[rel=apple-touch-icon]').getAttribute('href')]) {
+    const r = await page.request.get(icono)
+    expect(r.ok(), icono).toBe(true)
+    expect(r.headers()['content-type']).toBe('image/png')
+  }
+})
+
 test.describe('en el móvil', () => {
   const { defaultBrowserType: _, ...iphone } = devices['iPhone 13']
   test.use(iphone)

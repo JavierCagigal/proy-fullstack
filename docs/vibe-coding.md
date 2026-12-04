@@ -520,3 +520,16 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Un nombre de alumno que empieza por `=`, `+`, `-` o `@` se escapa con `'`, para que Excel no lo ejecute como fórmula (inyección CSV).
 
 **Qué hubo que corregir:** el nombre del archivo salía como «disen-o» porque las tildes no se quitaban antes de cambiar los caracteres raros por guiones. Lo detectó el E2E.
+
+---
+
+## 2026-12-04 · Javier · Claude Code · Instalable en el móvil (PWA)
+
+**Prompt (resumen):** "haz las 3 que me dijiste" (esta es la segunda: que Commit se pueda instalar como app).
+
+**Resultado:** `manifest.webmanifest` (nombre, modo `standalone`, colores de la marca) e iconos de 192 y 512 px y el de iPhone (180 px). En el móvil, «Añadir a pantalla de inicio» abre Commit como una app, sin la barra del navegador. 1 E2E que comprueba el manifiesto y que los iconos existen.
+
+**Decisiones de la IA que conviene destacar:**
+- Los iconos son la pegatina «c» de la marca sobre grafito. Se dibujan con Playwright a partir de HTML y la fuente del proyecto, sin programas de diseño, y quedan dentro de la zona segura para que Android pueda recortarlos (maskable).
+- Sin service worker: Chrome ya no lo exige para instalar, y una caché sin cuidado podría servir una versión vieja justo el día de la demo. Si algún día se quiere que funcione sin conexión, se añade.
+- Barra de estado `black` en iPhone: el contenido empieza debajo y no hay que tocar el diseño.
