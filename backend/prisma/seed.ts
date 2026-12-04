@@ -18,6 +18,7 @@ let intentos: number = 0
 Más en la [documentación oficial](https://www.typescriptlang.org/docs/).`
 
 const day = (n: number) => new Date(Date.now() + n * 86_400_000)
+const finDe = (n: number) => new Date(day(n).setHours(23, 59, 0, 0)) // fecha límite de una tarea: a última hora del día
 
 async function main() {
   // Las cuentas reales (las que no son @dawhub.dev, como quien entró con GitHub) se conservan con su rol.
@@ -154,6 +155,21 @@ async function main() {
       ] },
     },
   })
+
+  // Tareas: una en grupo que cuenta para nota (con un grupo que ya ha entregado y otro formado) y otra individual ya cerrada
+  const landing = await prisma.tarea.create({
+    data: {
+      asignatura: { connect: { id: diw.id } }, titulo: 'Práctica · Landing accesible', entregaHasta: finDe(6), maxMiembros: 3,
+      descripcionMd: '## Qué hay que hacer\n\nMaquetad la landing de una app para vuestro barrio:\n\n- Contraste **AA** en todo el texto.\n- Se usa entera con el teclado.\n- Funciona en móvil.\n\nEntregad el enlace al repo (y a la demo, si la tenéis).',
+      evaluacion: { create: { asignatura: { connect: { id: diw.id } }, titulo: 'Práctica · Landing accesible', tipo: 'practica', fecha: finDe(6), peso: 20 } },
+    },
+  })
+  await prisma.entrega.create({ data: { tareaId: landing.id, url: 'https://github.com/marta-dev/landing-barrio', entregadoEn: day(-1), miembros: { create: [{ alumnoId: alumnos[2].id }, { alumnoId: alumnos[10].id }] } } })
+  await prisma.entrega.create({ data: { tareaId: landing.id, miembros: { create: [{ alumnoId: alumnos[3].id }, { alumnoId: alumnos[4].id }] } } })
+  const eventos = await prisma.tarea.create({
+    data: { asignaturaId: dwec.id, titulo: 'Ejercicios · Eventos del DOM', entregaHasta: finDe(-2), descripcionMd: 'Resuelve los 5 ejercicios de `addEventListener` y sube tu carpeta en un ZIP o el enlace al repo.' },
+  })
+  for (const i of [0, 7]) await prisma.entrega.create({ data: { tareaId: eventos.id, url: `https://github.com/${slug(ALUMNOS[i][0])}-dev/eventos-dom`, entregadoEn: day(-3), miembros: { create: { alumnoId: alumnos[i].id } } } })
 
   await prisma.asignatura.create({
     data: { nombre: 'Empresa e Iniciativa Emprendedora', curso: '2º DAW', claseId: segundo.id, profesorId: luis.id, temas: { create: [{ titulo: 'La idea de negocio', orden: 1 }] } },

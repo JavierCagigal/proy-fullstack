@@ -69,7 +69,7 @@ function comprobar<T>(res: Response, item: T | null, permitido: boolean | null, 
 }
 
 /** Si la evaluación cabe en lo que queda por repartir de la nota (100 %), null; si no, el mensaje de error. */
-async function cabe(asignaturaId: number, peso: number | undefined, sinContar?: number) {
+export async function cabe(asignaturaId: number, peso: number | undefined, sinContar?: number) {
   if (peso === undefined) return null
   const { _sum } = await prisma.evaluacion.aggregate({ where: { asignaturaId, id: { not: sinContar } }, _sum: { peso: true } })
   const repartido = _sum.peso ?? 0
