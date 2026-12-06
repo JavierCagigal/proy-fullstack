@@ -579,3 +579,16 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - En las notificaciones, "lo de otros" se escribe con `AND` y no con `{ ...filtro, profesorId: { not: yo } }`: el spread pisaba el `profesorId` del filtro nuevo y habría enseñado justo las asignaturas de los compañeros.
 
 **Correcciones:** el test que comprobaba que un compañero de la misma clase veía lo publicado se cambió para comprobar lo contrario: ahora recibe un 404 y la asignatura no sale en su lista.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Dependabot
+
+**Prompt (resumen):** "¿activamos el Dependabot de GitHub? Estaría bien tenerlo".
+
+**Resultado:** `.github/dependabot.yml` (npm y GitHub Actions, cada lunes, PRs a `test`), alertas y parches de seguridad activados en el repo y `npm audit fix` para las dos alertas que tenían arreglo sin cambiar de versión mayor.
+
+**Decisiones de la IA que conviene destacar:**
+- Un solo bloque de npm en la raíz: con npm workspaces hay un único `package-lock.json` para backend, frontend y e2e.
+- Lo menor y los parches van agrupados en un PR a la semana, para no llenar el repo de PRs a días de la exposición. Las versiones mayores llegan una a una, porque son las que pueden romper.
+- No usar `npm audit fix --force`: proponía bajar Prisma de la 7 a la 6 para quitar un aviso de una dependencia interna de su CLI que no se alcanza desde la app. Se explica en vez de "arreglarlo" rompiendo cosas.
