@@ -7,7 +7,7 @@ import { TipoEvaluacion } from '../generated/prisma/enums.js'
 import { archivoNoValido, borrarArchivo, hayStorage, rutaArchivo, SIN_STORAGE, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esDuplicado, esUrl, fecha, idDe, texto } from '../validar.js'
 import { puedeEditar } from './asignaturas.js'
-import { misClases, veo } from './clases.js'
+import { veoAsignatura } from './clases.js'
 import { cabe } from './evaluaciones.js'
 
 export const tareasRouter = Router()
@@ -22,7 +22,7 @@ const abierta = (t: { entregaHasta: Date }) => new Date() <= t.entregaHasta
 /** La tarea, si es de una de tus clases. Si no, responde 404 y devuelve null. */
 async function tareaVisible(req: Request, res: Response, id: unknown = req.params.id) {
   const t = await prisma.tarea.findUnique({ where: { id: idDe(id) }, include: { asignatura: true, archivos: true } })
-  if (t && veo(await misClases(req.usuario!), t.asignatura.claseId)) return t
+  if (t && (await veoAsignatura(req.usuario!, t.asignatura))) return t
   error(res, 404, 'Esa tarea no existe')
   return null
 }
@@ -67,7 +67,7 @@ async function borrarArchivos(paths: (string | null)[]) {
 /** Las tareas de una asignatura: cuántas entregas tienen (para el profesor) o si ya has entregado (alumno). */
 tareasRouter.get('/asignaturas/:id/tareas', requireRol(), async (req, res) => {
   const a = await prisma.asignatura.findUnique({ where: { id: idDe(req.params.id) } })
-  if (!a || !veo(await misClases(req.usuario!), a.claseId)) return error(res, 404, 'Esa asignatura no existe')
+  if (!a || !(await veoAsignatura(req.usuario!, a))) return error(res, 404, 'Esa asignatura no existe')
   const tareas = await prisma.tarea.findMany({
     where: { asignaturaId: a.id },
     orderBy: { entregaHasta: 'asc' },

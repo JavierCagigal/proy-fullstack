@@ -37,7 +37,7 @@ async function asignaturaConRecursos() {
 const titulos = (res: request.Response) => res.body.temas[0].recursos.map((r: { titulo: string }) => r.titulo).sort()
 
 describe('visibilidad', () => {
-  it('el alumno y otros profesores solo ven lo publicado; el profesor y el admin lo ven todo', async () => {
+  it('el alumno solo ve lo publicado; el profesor y el admin lo ven todo; los demás profesores, ni la asignatura', async () => {
     const { profe, a } = await asignaturaConRecursos()
     const alumno = await conSesion('alumno')
     const otroProfe = await conSesion('profesor', { fuera: true })
@@ -47,10 +47,12 @@ describe('visibilidad', () => {
     expect(titulos(comoAlumno)).toEqual(['visible', 'ya publicado'])
     expect(comoAlumno.body.editable).toBe(false)
 
-    // Un profesor de fuera de la clase ni la ve; uno que da otra asignatura en ella, solo lo publicado
+    // Un profesor solo ve las asignaturas que da él: ni las de fuera de su clase ni las de un compañero de la misma clase
     await otroProfe.agent.get(`/api/asignaturas/${a.id}`).expect(404)
-    await prisma.asignatura.create({ data: { nombre: 'Otra', curso: 'x', profesorId: otroProfe.u.id, claseId: (await clase()).id } })
-    expect(titulos(await otroProfe.agent.get(`/api/asignaturas/${a.id}`))).toEqual(['visible', 'ya publicado'])
+    const suya = await prisma.asignatura.create({ data: { nombre: 'Otra', curso: 'x', profesorId: otroProfe.u.id, claseId: (await clase()).id } })
+    await otroProfe.agent.get(`/api/asignaturas/${a.id}`).expect(404)
+    expect((await otroProfe.agent.get('/api/asignaturas').expect(200)).body.map((x: { id: number }) => x.id)).toEqual([suya.id])
+    expect((await profe.agent.get('/api/asignaturas').expect(200)).body.map((x: { id: number }) => x.id)).not.toContain(suya.id)
 
     const comoProfe = await profe.agent.get(`/api/asignaturas/${a.id}`)
     expect(titulos(comoProfe)).toEqual(['oculto', 'programado', 'visible', 'ya publicado'])

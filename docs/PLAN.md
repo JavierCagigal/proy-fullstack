@@ -22,7 +22,7 @@ Portal para estudiantes y profesores de **informática (DAW/DAM/ASIR)**. No es u
 Hay **3 roles en una sola columna** `usuarios.rol`, con los valores `admin`, `profesor` y `alumno`.
 
 - **admin**: nosotros, los desarrolladores. Gestiona usuarios y roles, **crea las clases** (con su tutor) y asigna los profesores de cada una, y puede hacerlo todo.
-- **profesor**: gestiona el contenido, las notas y los retos de **sus** asignaturas. Aprueba ofertas y propuestas.
+- **profesor**: gestiona el contenido, las notas y los retos de **sus** asignaturas. Solo ve las asignaturas que da él, no las de sus compañeros (aunque sean de su clase). Aprueba ofertas y propuestas.
 - **alumno**: consume contenido, ve sus notas, forma equipos, vota, propone proyectos y ofertas.
 
 Así se cumple el enunciado: **Administrador** (`admin`) y **Usuario estándar**, que se divide en `profesor` y `alumno`.
@@ -341,6 +341,11 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - **Calificar** en la propia tarea: nota y comentario por entrega, que van al cuaderno **a cada miembro del grupo**. Si el profesor cambia después la de uno en el cuaderno, manda la del cuaderno. El profesor ve también quién no ha entregado.
 - «Descargar mis datos» incluye las entregas. Seed: una práctica en grupo en DIW (20 %, un grupo ya entregado y otro formado) y unos ejercicios individuales ya cerrados en DWEC. Migración `20261209100000_tareas`.
 - Tests: 4 de API y 1 E2E (la profe crea una tarea en grupo que cuenta, dos alumnos entregan juntos, la profe califica y la nota llega a los dos).
+
+**Hecho (06/12): cada profesor ve solo sus asignaturas, rama `fix/profesor-solo-sus-asignaturas`:**
+- Antes, un profesor veía todas las asignaturas de las clases donde daba clase, también las de sus compañeros (solo lo publicado). Ahora ve **solo las que da él**. El alumno sigue viendo todas las de su clase, y el admin, todas.
+- Un solo criterio en `clases.ts` (`misAsignaturas` y `veoAsignatura`), que usan la lista y la página de la asignatura, sus archivos, tareas, herramientas, Hoy, el calendario (también el iCal), las notificaciones y la IA. Si un profesor abre por URL la de un compañero, recibe un 404.
+- Los retos siguen siendo de toda la clase: un profesor ve los de las clases donde da clase.
 
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

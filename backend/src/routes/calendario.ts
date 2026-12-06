@@ -5,7 +5,7 @@ import { Router } from 'express'
 import { pendiente, requireRol, usuarioPublico, type UsuarioSesion } from '../auth.js'
 import { prisma } from '../db.js'
 import { ical, type Evento } from '../ical.js'
-import { enClases, misClases } from './clases.js'
+import { enClases, misAsignaturas, misClases } from './clases.js'
 
 export const calendarioRouter = Router()
 
@@ -31,7 +31,7 @@ calendarioRouter.get('/calendario/:token', async (req, res) => {
   if (!u || pendiente(u)) return void res.status(404).send('Calendario no encontrado')
   const deMisClases = enClases(await misClases(u))
   const [evaluaciones, retos, sesiones] = await Promise.all([
-    prisma.evaluacion.findMany({ where: { asignatura: deMisClases }, select: { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
+    prisma.evaluacion.findMany({ where: { asignatura: await misAsignaturas(u) }, select: { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
     prisma.reto.findMany({ where: deMisClases, select: { id: true, titulo: true, inicio: true, fin: true } }),
     // Como en el Horario: el alumno, el de su clase; el profesor, sus asignaturas; el admin, todo
     prisma.sesion.findMany({

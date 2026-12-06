@@ -564,3 +564,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El cuaderno manda: si el profesor cambia la nota de un alumno en el cuaderno, la tarea enseña esa. Si borra la columna, la tarea deja de contar (`onDelete: SetNull`).
 
 **Correcciones:** `prisma migrate dev` falla con `prisma dev` (base de datos sombra), así que la migración se generó con `prisma migrate diff` y se aplicó con `migrate deploy`. Prisma no deja mezclar `asignaturaId` con la creación anidada de la evaluación: se usa `connect`. En el E2E, `getByLabel('Título')` también encontraba el enunciado (su ayuda dice «## títulos») → `exact: true`. En el móvil, la entrega del alumno salía al final de la página → se ordena con `display: contents` para que vaya justo después del enunciado.
+
+---
+
+## 2026-12-06 · Javier · Claude Code · Cada profesor ve solo sus asignaturas
+
+**Prompt (resumen):** "¿por qué el profesor ve todas las asignaturas? Que vea solo las suyas, en las que él es profesor, que no tiene por qué ver las de otros compañeros. El alumno sí verá todas las de su clase".
+
+**Resultado:** helper `misAsignaturas()` / `veoAsignatura()` en `backend/src/routes/clases.ts`: el profesor, solo `profesorId = él`; el alumno, las de su clase; el admin, todas. Se aplica en la lista y el detalle de asignaturas, la descarga de archivos, las tareas, las herramientas, Hoy, el calendario (y el iCal), las notificaciones y el asistente de IA. Comprobado con el seed: Ana ve 3 asignaturas, Lucía las 5 de 2º y el admin las 8.
+
+**Decisiones de la IA que conviene destacar:**
+- Un solo sitio decide qué asignaturas ve cada uno. Antes, cada ruta filtraba por "mis clases" por su cuenta, y cambiar la regla habría supuesto tocar diez consultas con el riesgo de olvidar alguna.
+- Los retos no cambian: son de toda la clase, no de una asignatura.
+- En las notificaciones, "lo de otros" se escribe con `AND` y no con `{ ...filtro, profesorId: { not: yo } }`: el spread pisaba el `profesorId` del filtro nuevo y habría enseñado justo las asignaturas de los compañeros.
+
+**Correcciones:** el test que comprobaba que un compañero de la misma clase veía lo publicado se cambió para comprobar lo contrario: ahora recibe un 404 y la asignatura no sale en su lista.

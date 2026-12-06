@@ -2,18 +2,19 @@ import { Router } from 'express'
 import { requireRol } from '../auth.js'
 import { prisma } from '../db.js'
 import { publicados } from './asignaturas.js'
-import { enClases, misClases } from './clases.js'
+import { enClases, misAsignaturas, misClases } from './clases.js'
 
 // Panel "Hoy": lo próximo, los retos abiertos y lo último publicado (docs/PLAN.md §7). Solo lectura.
 export const panelRouter = Router()
 
 panelRouter.get('/panel', requireRol(), async (req, res) => {
   const ahora = new Date()
-  const deMisClases = enClases(await misClases(req.usuario!))
   const u = req.usuario!
+  const deMisClases = enClases(await misClases(u)) // retos: son de toda la clase
+  const misAsig = await misAsignaturas(u)
   const [proximas, retos, recientes, solicitudes] = await Promise.all([
     prisma.evaluacion.findMany({
-      where: { fecha: { gte: ahora }, asignatura: deMisClases },
+      where: { fecha: { gte: ahora }, asignatura: misAsig },
       orderBy: { fecha: 'asc' },
       take: 5,
       select: { id: true, titulo: true, tipo: true, fecha: true, asignatura: { select: { id: true, nombre: true } } },
@@ -29,7 +30,7 @@ panelRouter.get('/panel', requireRol(), async (req, res) => {
       },
     }),
     prisma.recurso.findMany({
-      where: { tema: { asignatura: deMisClases }, ...publicados() },
+      where: { tema: { asignatura: misAsig }, ...publicados() },
       orderBy: { creadoEn: 'desc' },
       take: 6,
       select: {
