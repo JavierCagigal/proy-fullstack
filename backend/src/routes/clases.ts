@@ -4,6 +4,7 @@ import { randomInt, randomUUID } from 'node:crypto'
 import { Router, type Request, type Response } from 'express'
 import { requireRol, requireSesion, usuarioPublico, type UsuarioSesion } from '../auth.js'
 import { prisma } from '../db.js'
+import type { Prisma } from '../generated/prisma/client.js'
 import { idDe, texto } from '../validar.js'
 
 export const clasesRouter = Router()
@@ -34,6 +35,18 @@ export const asignarProfesor = (claseId: number, profesorId: number) =>
 /** Filtro de Prisma: solo lo de esas clases. */
 export const enClases = (ids: number[] | null) => (ids ? { claseId: { in: ids } } : {})
 export const veo = (ids: number[] | null, claseId: number) => !ids || ids.includes(claseId)
+
+/**
+ * Filtro de Prisma: las asignaturas que ve cada uno. El alumno, las de su clase; el profesor, solo las que da él
+ * (no las de sus compañeros, aunque sean de su misma clase); el admin, todas.
+ */
+export async function misAsignaturas(u: UsuarioSesion): Promise<Prisma.AsignaturaWhereInput> {
+  return u.rol === 'profesor' ? { profesorId: u.id } : enClases(await misClases(u))
+}
+/** Si ve esa asignatura (el mismo criterio que misAsignaturas). */
+export async function veoAsignatura(u: UsuarioSesion, a: { claseId: number; profesorId: number }) {
+  return u.rol === 'profesor' ? a.profesorId === u.id : veo(await misClases(u), a.claseId)
+}
 
 // Sin 0/O ni 1/I, para que no haya dudas al dictarlo en clase
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'

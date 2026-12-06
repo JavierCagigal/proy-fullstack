@@ -5,7 +5,7 @@ import { prisma } from '../db.js'
 import type { Prisma } from '../generated/prisma/client.js'
 import { archivoNoValido, borrarArchivo, hayStorage, rutaArchivo, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esUrl, idDe, texto } from '../validar.js'
-import { asignarProfesor, daClaseEn, enClases, misClases, veo } from './clases.js'
+import { asignarProfesor, daClaseEn, misAsignaturas, veoAsignatura } from './clases.js'
 
 export const asignaturasRouter = Router()
 asignaturasRouter.use(['/asignaturas', '/temas', '/recursos'], requireRol())
@@ -18,7 +18,7 @@ export const publicados = (): Prisma.RecursoWhereInput => ({
 const estaPublicado = (r: { visible: boolean; visibleDesde: Date | null }) =>
   r.visible && (!r.visibleDesde || r.visibleDesde <= new Date())
 
-/** El profesor de la asignatura o un admin. Otro profesor solo ve lo publicado, como un alumno. */
+/** El profesor de la asignatura o un admin (los demás profesores ni la ven: ver misAsignaturas). */
 export const puedeEditar = (u: UsuarioSesion, profesorId: number) => u.rol === 'admin' || u.id === profesorId
 
 
@@ -59,7 +59,7 @@ function comprobar<T>(req: Request, res: Response, item: T | null, profesorId: n
 
 asignaturasRouter.get('/asignaturas', async (req, res) => {
   res.json(await prisma.asignatura.findMany({
-    where: enClases(await misClases(req.usuario!)),
+    where: await misAsignaturas(req.usuario!),
     orderBy: [{ clase: { nombre: 'asc' } }, { nombre: 'asc' }],
     select: { id: true, nombre: true, curso: true, clase: { select: { id: true, nombre: true } }, profesor: { select: { id: true, nombre: true } }, _count: { select: { temas: true } } },
   }))
@@ -90,8 +90,8 @@ asignaturasRouter.get('/asignaturas/:id', async (req, res) => {
     where: { id: idDe(req.params.id) },
     select: { id: true, nombre: true, curso: true, claseId: true, profesorId: true, profesor: { select: { id: true, nombre: true } } },
   })
-  // De otra clase: como si no existiera
-  if (!a || !veo(await misClases(req.usuario!), a.claseId)) return void res.status(404).json({ error: 'Esa asignatura no existe' })
+  // De otra clase (o, para un profesor, de un compañero): como si no existiera
+  if (!a || !(await veoAsignatura(req.usuario!, a))) return void res.status(404).json({ error: 'Esa asignatura no existe' })
 
   const editable = puedeEditar(req.usuario!, a.profesorId)
   const temas = await prisma.tema.findMany({
@@ -242,7 +242,7 @@ asignaturasRouter.delete('/recursos/:id/archivo', async (req, res) => {
 asignaturasRouter.get('/recursos/:id/archivo', async (req, res) => {
   const r = await prisma.recurso.findUnique({ where: { id: idDe(req.params.id) }, include: { tema: { include: { asignatura: true } } } })
   const profesorId = r?.tema?.asignatura.profesorId ?? r?.autorId
-  const deMiClase = !r?.tema || veo(await misClases(req.usuario!), r.tema.asignatura.claseId)
+  const deMiClase = !r?.tema || (await veoAsignatura(req.usuario!, r.tema.asignatura))
   if (!r?.archivoPath || !(puedeEditar(req.usuario!, profesorId!) || (deMiClase && estaPublicado(r)))) {
     return void res.status(404).json({ error: 'Ese archivo no existe' }) // 404 también si está oculto: no se revela que existe
   }
