@@ -10,7 +10,7 @@ import { requireRol, type UsuarioSesion } from '../auth.js'
 import { prisma } from '../db.js'
 import { idDe, texto } from '../validar.js'
 import { publicados } from './asignaturas.js'
-import { enClases, misClases, veo } from './clases.js'
+import { enClases, misAsignaturas, misClases, veoAsignatura } from './clases.js'
 import { media } from './evaluaciones.js'
 
 export const iaRouter = Router()
@@ -52,8 +52,8 @@ type Contexto = { sistema: Anthropic.TextBlockParam[]; fuentes: string[]; incomp
 
 /** Asignatura: instrucciones y sus apuntes (o responde 404 si no es de tus clases). */
 async function contextoAsignatura(req: Request, res: Response): Promise<Contexto | undefined> {
-  const a = await prisma.asignatura.findUnique({ where: { id: idDe(req.params.id) }, select: { id: true, nombre: true, claseId: true } })
-  if (!a || !veo(await misClases(req.usuario!), a.claseId)) return void res.status(404).json({ error: 'Esa asignatura no existe' })
+  const a = await prisma.asignatura.findUnique({ where: { id: idDe(req.params.id) }, select: { id: true, nombre: true, claseId: true, profesorId: true } })
+  if (!a || !(await veoAsignatura(req.usuario!, a))) return void res.status(404).json({ error: 'Esa asignatura no existe' })
   const apuntes = await apuntesDe([a.id])
   return {
     sistema: [{ type: 'text', text: `Eres el asistente de la asignatura «${a.nombre}» en Commit, una plataforma de clase de informática. Respondes a alumnos.
@@ -73,13 +73,14 @@ const fechaLarga = (d: Date) => new Intl.DateTimeFormat('es', { weekday: 'long',
 
 /** Asistente general: instrucciones y apuntes de todas tus asignaturas (fijo, con caché) y tu agenda de hoy (cambia, sin caché). */
 async function contextoGeneral(u: UsuarioSesion): Promise<Contexto> {
-  const deMisClases = enClases(await misClases(u))
+  const deMisClases = enClases(await misClases(u)) // retos: son de toda la clase
+  const misAsig = await misAsignaturas(u)
   const ahora = new Date()
   const [asignaturas, evaluaciones, retos, avisos, sesiones] = await Promise.all([
-    prisma.asignatura.findMany({ where: deMisClases, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true, profesor: { select: { nombre: true } } } }),
-    prisma.evaluacion.findMany({ where: { asignatura: deMisClases, fecha: { gte: new Date(ahora.getTime() - 30 * 86_400_000) } }, orderBy: { fecha: 'asc' }, select: { titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
+    prisma.asignatura.findMany({ where: misAsig, orderBy: { nombre: 'asc' }, select: { id: true, nombre: true, profesor: { select: { nombre: true } } } }),
+    prisma.evaluacion.findMany({ where: { asignatura: misAsig, fecha: { gte: new Date(ahora.getTime() - 30 * 86_400_000) } }, orderBy: { fecha: 'asc' }, select: { titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
     prisma.reto.findMany({ where: { ...deMisClases, fin: { gte: ahora } }, orderBy: { inicio: 'asc' }, select: { titulo: true, inicio: true, fin: true } }),
-    prisma.aviso.findMany({ where: { asignatura: deMisClases, creadoEn: { gte: new Date(ahora.getTime() - 21 * 86_400_000) } }, orderBy: { creadoEn: 'desc' }, take: 15, select: { texto: true, creadoEn: true, asignatura: { select: { nombre: true } } } }),
+    prisma.aviso.findMany({ where: { asignatura: misAsig, creadoEn: { gte: new Date(ahora.getTime() - 21 * 86_400_000) } }, orderBy: { creadoEn: 'desc' }, take: 15, select: { texto: true, creadoEn: true, asignatura: { select: { nombre: true } } } }),
     prisma.sesion.findMany({
       where: u.rol === 'alumno' ? { asignatura: { claseId: u.claseId! } } : u.rol === 'profesor' ? { asignatura: { profesorId: u.id } } : {},
       orderBy: [{ dia: 'asc' }, { inicio: 'asc' }], select: { dia: true, inicio: true, fin: true, aula: true, asignatura: { select: { nombre: true } } },

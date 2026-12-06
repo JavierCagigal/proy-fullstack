@@ -5,13 +5,13 @@ import { requireRol } from '../auth.js'
 import { prisma } from '../db.js'
 import { esUrl, idDe, texto } from '../validar.js'
 import { herramientaPublica, puedeEditar } from './asignaturas.js'
-import { enClases, misClases } from './clases.js'
+import { misAsignaturas } from './clases.js'
 
 export const herramientasRouter = Router()
 
 herramientasRouter.get('/herramientas', requireRol(), async (req, res) => {
   res.json(await prisma.herramienta.findMany({
-    where: { asignatura: enClases(await misClases(req.usuario!)) },
+    where: { asignatura: await misAsignaturas(req.usuario!) },
     orderBy: [{ asignatura: { nombre: 'asc' } }, { nombre: 'asc' }],
     select: { ...herramientaPublica, asignatura: { select: { id: true, nombre: true, profesorId: true } } },
   }))

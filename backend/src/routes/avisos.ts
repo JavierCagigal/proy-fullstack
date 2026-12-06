@@ -5,7 +5,7 @@ import { requireRol } from '../auth.js'
 import { prisma } from '../db.js'
 import { idDe, texto } from '../validar.js'
 import { publicados, puedeEditar } from './asignaturas.js'
-import { enClases, misClases } from './clases.js'
+import { enClases, misAsignaturas, misClases } from './clases.js'
 
 export const avisosRouter = Router()
 
@@ -42,24 +42,26 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
   const u = req.usuario!
   const ids = await misClases(u)
   const desde = new Date(Date.now() - 30 * 86_400_000)
-  const deMisClases = enClases(ids)
+  const deMisClases = enClases(ids) // retos: son de toda la clase
+  const misAsig = await misAsignaturas(u)
+  const deOtros = { AND: [misAsig, { profesorId: { not: u.id } }] }
   const [avisos, recursos, evaluaciones, retos, herramientas, yo] = await Promise.all([
     prisma.aviso.findMany({
-      where: { asignatura: deMisClases, autorId: { not: u.id }, creadoEn: { gte: desde } },
+      where: { asignatura: misAsig, autorId: { not: u.id }, creadoEn: { gte: desde } },
       select: { texto: true, creadoEn: true, autor: { select: { nombre: true } }, asignatura: { select: { id: true, nombre: true } } },
     }),
     // Un apunte programado cuenta desde que se publica
     prisma.recurso.findMany({
-      where: { tema: { asignatura: deMisClases }, autorId: { not: u.id }, AND: [publicados(), { OR: [{ creadoEn: { gte: desde } }, { visibleDesde: { gte: desde } }] }] },
+      where: { tema: { asignatura: misAsig }, autorId: { not: u.id }, AND: [publicados(), { OR: [{ creadoEn: { gte: desde } }, { visibleDesde: { gte: desde } }] }] },
       select: { id: true, tipo: true, titulo: true, creadoEn: true, visibleDesde: true, tema: { select: { asignatura: { select: { id: true, nombre: true } } } } },
     }),
     prisma.evaluacion.findMany({
-      where: { asignatura: { ...deMisClases, profesorId: { not: u.id } }, creadoEn: { gte: desde } },
+      where: { asignatura: deOtros, creadoEn: { gte: desde } },
       select: { titulo: true, tipo: true, fecha: true, creadoEn: true, asignatura: { select: { id: true, nombre: true } } },
     }),
     prisma.reto.findMany({ where: { ...deMisClases, creadoPorId: { not: u.id }, creadoEn: { gte: desde } }, select: { id: true, titulo: true, inicio: true, creadoEn: true } }),
     prisma.herramienta.findMany({
-      where: { asignatura: { ...deMisClases, profesorId: { not: u.id } }, creadoEn: { gte: desde } },
+      where: { asignatura: deOtros, creadoEn: { gte: desde } },
       select: { nombre: true, descarga: true, creadoEn: true, asignatura: { select: { nombre: true } } },
     }),
     prisma.usuario.findUnique({ where: { id: u.id }, select: { notificacionesVistasEn: true } }),

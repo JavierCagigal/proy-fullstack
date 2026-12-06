@@ -6,7 +6,7 @@ import { prisma } from '../db.js'
 import { TipoEvaluacion } from '../generated/prisma/enums.js'
 import { fecha, idDe, texto } from '../validar.js'
 import { puedeEditar } from './asignaturas.js'
-import { enClases, misClases } from './clases.js'
+import { misAsignaturas } from './clases.js'
 
 export const evaluacionesRouter = Router()
 evaluacionesRouter.use(['/evaluaciones', '/notas'], requireRol())
@@ -79,7 +79,7 @@ export async function cabe(asignaturaId: number, peso: number | undefined, sinCo
 // ── Calendario ─────────────────────────────────────────────────────────────
 
 evaluacionesRouter.get('/evaluaciones', async (req, res) => {
-  res.json(await prisma.evaluacion.findMany({ where: { asignatura: enClases(await misClases(req.usuario!)) }, orderBy: { fecha: 'asc' }, select: evaluacionPublica }))
+  res.json(await prisma.evaluacion.findMany({ where: { asignatura: await misAsignaturas(req.usuario!) }, orderBy: { fecha: 'asc' }, select: evaluacionPublica }))
 })
 
 evaluacionesRouter.post('/asignaturas/:id/evaluaciones', requireRol(), async (req, res) => {
