@@ -27,8 +27,8 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: team_6XnUIy3PNgwhrgIkKKrG0mWV # la cuenta de Vercel (no es secreto)
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Comprobar que está el token de Vercel
