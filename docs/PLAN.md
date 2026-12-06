@@ -347,6 +347,11 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Un solo criterio en `clases.ts` (`misAsignaturas` y `veoAsignatura`), que usan la lista y la página de la asignatura, sus archivos, tareas, herramientas, Hoy, el calendario (también el iCal), las notificaciones y la IA. Si un profesor abre por URL la de un compañero, recibe un 404.
 - Los retos siguen siendo de toda la clase: un profesor ve los de las clases donde da clase.
 
+**Hecho (06/12): Dependabot, rama `chore/dependabot`:**
+- `.github/dependabot.yml`: cada lunes, PRs a `test` con las dependencias de npm (lo menor y los parches juntos en un PR; las versiones mayores, una a una) y de las GitHub Actions. Cada PR pasa el CI como cualquier otro.
+- Activadas en el repo las **alertas de Dependabot** y los **parches de seguridad** automáticos.
+- `npm audit fix` (sin `--force`) arregló `cross-spawn` (vía `prisma dev`, solo afecta a Windows) y `@stablelib/ed25519` (vía el SDK de Anthropic, en la verificación de webhooks, que no usamos). Quedan 3 avisos de `effect` dentro del CLI de Prisma (ReDoS que no se alcanza con datos de usuarios): npm solo propone bajar a Prisma 6, así que se espera a que Prisma lo actualice.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
