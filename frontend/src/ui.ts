@@ -132,6 +132,10 @@ export const fechaCorta = (fecha: string | Date) =>
 export const fechaHora = (fecha: string | Date) =>
   new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(fecha))
 
+/** Archivos que acepta Storage (lo comprueba también la API): PDF, imágenes, ZIP y código, hasta 20 MB. */
+export const MAX_BYTES = 20 * 1024 * 1024
+export const ACEPTA = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.zip,.txt,.md,.json,.ts,.js,.css,.html,.java,.py,.sql,.php,.c,.cpp,.cs,.kt,.xml,.yml,.yaml'
+
 export function tamano(bytes: number) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`

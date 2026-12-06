@@ -20,6 +20,7 @@ import { mensajesPage } from './pages/mensajes'
 import { notasPage } from './pages/notas'
 import { privacidadPage } from './pages/privacidad'
 import { retoPage, retosPage } from './pages/retos'
+import { tareaPage } from './pages/tareas'
 import { unirsePage } from './pages/unirse'
 import { actualizarNotificaciones, botonCampana } from './notificaciones'
 import { createRouter, navigate, type Routes } from './router'
@@ -35,6 +36,7 @@ const routes: Routes = {
   '/privacidad': privacidadPage,
   '/asignaturas': asignaturasPage,
   '/asignaturas/:id': asignaturaPage,
+  '/asignaturas/:id/tareas/:tarea': tareaPage,
   '/horario': horarioPage,
   '/horario/lista/:id': listaPage,
   '/calendario': calendarioPage,
