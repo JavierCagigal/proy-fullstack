@@ -19,6 +19,7 @@ import { mensajesRouter } from './routes/mensajes.js'
 import { privacidadRouter } from './routes/privacidad.js'
 import { panelRouter } from './routes/panel.js'
 import { retosRouter } from './routes/retos.js'
+import { tareasRouter } from './routes/tareas.js'
 
 const app = express()
 app.use(express.json())
@@ -31,7 +32,7 @@ app.get('/api/health', async (_req, res) => {
   res.json({ api: true, db })
 })
 
-app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter, avisosRouter, mensajesRouter, privacidadRouter, iaRouter, calendarioRouter)
+app.use('/api', authRouter, githubRouter, adminRouter, asignaturasRouter, panelRouter, evaluacionesRouter, retosRouter, tareasRouter, comunidadRouter, clasesRouter, claseRouter, herramientasRouter, horarioRouter, avisosRouter, mensajesRouter, privacidadRouter, iaRouter, calendarioRouter)
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada' })

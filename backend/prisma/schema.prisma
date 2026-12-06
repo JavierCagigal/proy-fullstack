@@ -1,8 +1,8 @@
 // Modelo de datos: ver docs/PLAN.md §4
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
   // Vercel transpila archivo a archivo y Node ESM exige la extensión en los imports
   importFileExtension = "js"
 }
@@ -49,26 +49,26 @@ enum TipoOferta {
 }
 
 model Usuario {
-  id             Int      @id @default(autoincrement())
-  nombre         String
-  email          String   @unique
-  passwordHash   String? // null si solo entra con GitHub
-  rol            Rol      @default(alumno)
-  githubId       String?  @unique
-  githubUsername String?
-  avatarUrl      String?
-  bio            String?
-  creadoEn       DateTime @default(now())
+  id                     Int       @id @default(autoincrement())
+  nombre                 String
+  email                  String    @unique
+  passwordHash           String? // null si solo entra con GitHub
+  rol                    Rol       @default(alumno)
+  githubId               String?   @unique
+  githubUsername         String?
+  avatarUrl              String?
+  bio                    String?
+  creadoEn               DateTime  @default(now())
   // Alumnos: su clase. Entra con el código y el tutor lo acepta (hasta entonces no ve nada)
-  claseId        Int?
-  clase          Clase?   @relation("Alumnos", fields: [claseId], references: [id], onDelete: SetNull)
-  aceptado       Boolean  @default(false)
+  claseId                Int?
+  clase                  Clase?    @relation("Alumnos", fields: [claseId], references: [id], onDelete: SetNull)
+  aceptado               Boolean   @default(false)
   // Hasta cuándo ha visto las notificaciones (lo posterior cuenta como "nuevo")
   notificacionesVistasEn DateTime?
   // Secreto del enlace de suscripción al calendario (iCal): las apps de calendario no mandan cookies
-  calendarioToken String? @unique
+  calendarioToken        String?   @unique
 
-  tutorDe      Clase[]      @relation("Tutor")
+  tutorDe      Clase[]            @relation("Tutor")
   profesorEn   ClaseProfesor[]
   asignaturas  Asignatura[]
   recursos     Recurso[]
@@ -81,6 +81,7 @@ model Usuario {
   avisos       Aviso[]
   usosIA       UsoIA[]
   faltas       Falta[]
+  entregas     EntregaMiembro[]
   enviados     Mensaje[]          @relation("Enviados")
   recibidos    Mensaje[]          @relation("Recibidos")
   ofertas      Oferta[]
@@ -88,16 +89,16 @@ model Usuario {
 
 /// Un grupo de alumnos (2º DAW 2026/27…) con su tutor y su código para unirse.
 model Clase {
-  id       Int      @id @default(autoincrement())
-  nombre   String
-  codigo   String   @unique
+  id         Int      @id @default(autoincrement())
+  nombre     String
+  codigo     String   @unique
   // Secreto del QR: quien entra con él queda aceptado sin esperar al tutor (el código, en cambio, deja la solicitud pendiente)
-  invitacion String  @unique @default(uuid())
-  tutorId  Int
-  tutor    Usuario  @relation("Tutor", fields: [tutorId], references: [id])
-  creadoEn DateTime @default(now())
+  invitacion String   @unique @default(uuid())
+  tutorId    Int
+  tutor      Usuario  @relation("Tutor", fields: [tutorId], references: [id])
+  creadoEn   DateTime @default(now())
 
-  alumnos     Usuario[]    @relation("Alumnos")
+  alumnos     Usuario[]       @relation("Alumnos")
   profesores  ClaseProfesor[]
   asignaturas Asignatura[]
   retos       Reto[]
@@ -128,6 +129,7 @@ model Asignatura {
   herramientas Herramienta[]
   sesiones     Sesion[]
   avisos       Aviso[]
+  tareas       Tarea[]
 }
 
 /// Tablón de avisos de una asignatura: solo escribe su profesor ("Recordad que el examen es el día 22").
@@ -219,6 +221,63 @@ model Evaluacion {
   peso         Float          @default(1) // % de la nota final (la API lo pide siempre y no deja pasar del 100 %)
 
   notas Nota[]
+  tarea Tarea?
+}
+
+/// Tarea de una asignatura: enunciado, archivos y fecha límite. Si cuenta para nota, lleva su evaluación (con el %),
+/// y la nota que pone el profesor en la entrega va al cuaderno, la misma para todo el grupo.
+model Tarea {
+  id            Int         @id @default(autoincrement())
+  asignaturaId  Int
+  asignatura    Asignatura  @relation(fields: [asignaturaId], references: [id], onDelete: Cascade)
+  titulo        String
+  descripcionMd String
+  entregaHasta  DateTime
+  maxMiembros   Int         @default(1) // 1 = individual
+  evaluacionId  Int?        @unique // null = no cuenta para nota
+  evaluacion    Evaluacion? @relation(fields: [evaluacionId], references: [id], onDelete: SetNull)
+  creadoEn      DateTime    @default(now())
+
+  archivos TareaArchivo[]
+  entregas Entrega[]
+}
+
+/// Archivos del enunciado (en Supabase Storage; la BD solo guarda la ruta).
+model TareaArchivo {
+  id      Int    @id @default(autoincrement())
+  tareaId Int
+  tarea   Tarea  @relation(fields: [tareaId], references: [id], onDelete: Cascade)
+  path    String
+  nombre  String
+  bytes   Int
+}
+
+/// Entrega de una persona o de un grupo: se forma antes de entregar (entregadoEn null) para que se una el resto.
+model Entrega {
+  id            Int       @id @default(autoincrement())
+  tareaId       Int
+  tarea         Tarea     @relation(fields: [tareaId], references: [id], onDelete: Cascade)
+  url           String?
+  archivoPath   String?
+  archivoNombre String?
+  archivoBytes  Int?
+  entregadoEn   DateTime?
+
+  miembros EntregaMiembro[]
+
+  @@unique([id, tareaId]) // permite que los miembros referencien (entrega, tarea) juntos
+}
+
+// tareaId se repite para que la BD garantice "un alumno, una entrega por tarea" (como en los retos)
+model EntregaMiembro {
+  entregaId Int
+  tareaId   Int
+  entrega   Entrega @relation(fields: [entregaId, tareaId], references: [id, tareaId], onDelete: Cascade)
+  alumnoId  Int
+  alumno    Usuario @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+
+  @@id([entregaId, alumnoId])
+  @@unique([tareaId, alumnoId])
 }
 
 model Nota {

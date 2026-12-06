@@ -2,9 +2,10 @@ import { api } from '../api'
 import { esc, html } from '../html'
 import { markdown } from '../markdown'
 import { navigate, type Params } from '../router'
-import { confirmado, cuando, fechaHora, fechaLocal, icono, pegatina, tamano, type Icono } from '../ui'
+import { ACEPTA, confirmado, cuando, fechaHora, fechaLocal, icono, MAX_BYTES, pegatina, tamano, type Icono } from '../ui'
 import { botonHerramienta } from './herramientas'
 import { panelIA } from './ia'
+import { panelTareas } from './tareas'
 
 type Tipo = 'apunte' | 'video' | 'enlace' | 'proyecto'
 type Recurso = {
@@ -20,8 +21,6 @@ type Detalle = {
 
 const TIPOS: [Tipo, string][] = [['apunte', 'Apunte'], ['video', 'Vídeo'], ['enlace', 'Enlace'], ['proyecto', 'Proyecto']]
 const NOMBRE_TIPO = Object.fromEntries(TIPOS) as Record<Tipo, string>
-const MAX_BYTES = 20 * 1024 * 1024
-const ACEPTA = '.pdf,.png,.jpg,.jpeg,.gif,.webp,.zip,.txt,.md,.json,.ts,.js,.css,.html,.java,.py,.sql,.php,.c,.cpp,.cs,.kt,.xml,.yml,.yaml'
 
 /** Lo que ve el alumno: visible y, si está programado, con la fecha ya pasada. */
 function estado(r: Recurso): 'visible' | 'oculto' | 'programado' {
@@ -34,12 +33,14 @@ export async function asignaturaPage({ id }: Params) {
   let datos: Detalle
   let recienPegado: string | null = null // id del elemento recién creado, para la animación de "pegar"
   const ia = panelIA(String(id)) // fuera de la vista: así no se pierde la respuesta al repintar
+  let tareas: HTMLElement | undefined // igual: se crea una vez y se vuelve a colocar
 
   async function pintar() {
     datos = await api<Detalle>(`/asignaturas/${id}`)
     const comoAlumno = el.querySelector<HTMLInputElement>('[data-como-alumno]')?.checked
     el.replaceChildren(html(vista(datos)))
     el.querySelector('[data-ia]')?.replaceWith(ia)
+    el.querySelector('[data-tareas]')?.replaceWith((tareas ??= panelTareas(datos.id, datos.editable)))
     el.querySelector<HTMLInputElement>('[data-como-alumno]')?.toggleAttribute('checked', !!comoAlumno)
     el.firstElementChild!.classList.toggle('como-alumno', !!comoAlumno)
     if (recienPegado) el.querySelector(`#${recienPegado}`)?.classList.add('pegar')
@@ -233,6 +234,8 @@ function vista(a: Detalle) {
       </header>
 
       ${avisos(a)}
+
+      <div data-tareas></div>
 
       <div data-ia></div>
 

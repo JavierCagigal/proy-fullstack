@@ -10,6 +10,7 @@ Portal para estudiantes y profesores de **informática (DAW/DAM/ASIR)**. No es u
 
 - **Asignaturas → temas → recursos**: apuntes (Markdown o archivo), vídeos, enlaces y proyectos. El profesor decide qué es visible y desde cuándo.
 - **Evaluaciones y notas**: calendario de exámenes y entregas; el profesor pone las notas y cada alumno ve solo las suyas.
+- **Tareas** en cada asignatura: enunciado, archivos y fecha límite (que se puede cambiar), individuales o en grupo. El alumno entrega un enlace o un archivo. Si la tarea cuenta para nota, el profesor la califica en la propia tarea y la nota va al cuaderno, la misma para todo el grupo.
 - **Retos / hackathons**: el profesor publica un reto con fechas. Los alumnos forman equipos y entregan su repo y su demo, y la clase vota.
 - **Propuestas de proyectos**: cualquier alumno propone una idea (descripción y tecnologías), los demás se apuntan y el profesor puede aprobarla o convertirla en reto.
 - **La clase**: perfil de cada alumno con su GitHub y sus proyectos.
@@ -84,6 +85,11 @@ recursos           id, tema_id (null = skill/recurso general), tipo (apunte|vide
 evaluaciones       id, asignatura_id, titulo, tipo (examen|practica|proyecto), fecha,
                    peso (% de la nota final; entre todas las de una asignatura, como mucho 100 %)
 notas              evaluacion_id + alumno_id (PK), nota, comentario
+tareas             id, asignatura_id, titulo, descripcion_md, entrega_hasta, max_miembros (1 = individual),
+                   evaluacion_id (único, null = no cuenta para nota)   ← su columna del cuaderno, con el %
+tarea_archivos     id, tarea_id, path, nombre, bytes   ← archivos del enunciado (en Storage)
+entregas           id, tarea_id, url, archivo_path, archivo_nombre, archivo_bytes, entregado_en (null = grupo formado, sin entregar)
+entrega_miembros   entrega_id, tarea_id, alumno_id    UNIQUE(tarea_id, alumno_id) → un alumno, una entrega por tarea
 retos              id, titulo, descripcion_md, inicio, fin, max_miembros, clase_id → clases, asignatura_id (null), creado_por
 equipos            id, reto_id, nombre, repo_url, demo_url, entregado_en
 equipo_miembros    equipo_id, reto_id, usuario_id    UNIQUE(reto_id, usuario_id) → un alumno, un equipo por reto
@@ -129,7 +135,7 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 
 ## 7. Pantallas (rutas de la SPA)
 
-`/login` · `/registro` · `/` (panel: próximos exámenes, retos activos, últimos recursos) · `/asignaturas/:id` · `/calendario` · `/notas` · `/retos` · `/retos/:id` · `/propuestas` · `/clase` · `/clase/:id` (perfil) · `/unirse` · `/herramientas` · `/skills` · `/ofertas` · `/admin/usuarios`
+`/login` · `/registro` · `/` (panel: próximos exámenes, retos activos, últimos recursos) · `/asignaturas/:id` · `/asignaturas/:id/tareas/:tarea` · `/calendario` · `/notas` · `/retos` · `/retos/:id` · `/propuestas` · `/clase` · `/clase/:id` (perfil) · `/unirse` · `/herramientas` · `/skills` · `/ofertas` · `/admin/usuarios`
 
 ## 8. Alcance
 
@@ -326,6 +332,15 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 **Hecho (03/12): límite de intentos de login, rama `feat/limite-login`:**
 - Con 5 contraseñas incorrectas seguidas para un email en 15 minutos, el login responde 429 hasta que pasen, aunque la contraseña sea buena. Al entrar bien, el contador vuelve a cero.
 - Tabla `IntentoLogin` (email y fecha), que se limpia de lo que tiene más de un día. Cuenta igual para emails que no existen, para no revelar cuáles hay.
+
+**Hecho (05/12): tareas con entrega, en grupo y con nota, rama `feat/tareas`:**
+- **Tareas** en cada asignatura (panel «Tareas», entre los avisos y la IA) y una página por tarea (`/asignaturas/:id/tareas/:tarea`). El profesor de la asignatura pone título, enunciado en Markdown, archivos, **fecha límite** (que puede cambiar para ampliar el plazo), si es **en grupo** (hasta N personas) y si **cuenta para nota** (tipo y %).
+- **Sincronizada con las notas**: si cuenta, la tarea crea su evaluación (columna del cuaderno, con el mismo título, fecha y %, y la regla de no pasar del 100 %). Editar la tarea la actualiza; si deja de contar, la columna se borra con sus notas, y si se borra la columna desde el cuaderno, la tarea deja de contar.
+- **Entregas**: un enlace, un archivo (Storage con URL firmada) o los dos, y se puede volver a entregar hasta la fecha límite. Pasada esa hora, la API no deja entregar ni cambiar de grupo.
+- **Grupos**: un alumno forma grupo y los demás se unen desde la tarea, hasta llenarlo. Una entrega por grupo, y «un alumno, una entrega por tarea» lo garantiza la BD (`UNIQUE(tarea_id, alumno_id)`, como los equipos de los retos). Los demás grupos ven quién está, pero no lo que ha entregado nadie.
+- **Calificar** en la propia tarea: nota y comentario por entrega, que van al cuaderno **a cada miembro del grupo**. Si el profesor cambia después la de uno en el cuaderno, manda la del cuaderno. El profesor ve también quién no ha entregado.
+- «Descargar mis datos» incluye las entregas. Seed: una práctica en grupo en DIW (20 %, un grupo ya entregado y otro formado) y unos ejercicios individuales ya cerrados en DWEC. Migración `20261209100000_tareas`.
+- Tests: 4 de API y 1 E2E (la profe crea una tarea en grupo que cuenta, dos alumnos entregan juntos, la profe califica y la nota llega a los dos).
 
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

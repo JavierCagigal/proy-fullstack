@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test'
+import { entrar } from './helpers'
+
+const salir = async (page: Page) => {
+  await page.getByRole('button', { name: 'Salir', exact: true }).click()
+  await expect(page).toHaveURL('/login')
+}
+/** Fecha para un <input type="datetime-local">, en hora local, dentro de n días. */
+const enDias = (n: number) => {
+  const d = new Date(Date.now() + n * 86_400_000)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+test('tareas: la profe crea una en grupo que cuenta para nota, dos alumnos entregan juntos y la nota les llega a los dos', async ({ page }) => {
+  const titulo = `Tarea E2E ${crypto.randomUUID().slice(0, 6)}`
+
+  // La profe crea la tarea desde la asignatura
+  await entrar(page, 'ana@dawhub.dev')
+  const asignaturas: { id: number; nombre: string }[] = await (await page.request.get('/api/asignaturas')).json()
+  await page.goto(`/asignaturas/${asignaturas.find((a) => a.nombre === 'Diseño de Interfaces Web')!.id}`)
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const form = page.locator('form[data-tarea-form]')
+  await form.getByLabel('Título', { exact: true }).fill(titulo)
+  await form.getByLabel(/Enunciado/).fill('Maqueta una **landing** accesible.')
+  await form.getByLabel('Fecha límite de entrega').fill(enDias(3))
+  await form.getByLabel('Se hace en grupo').check()
+  await form.getByLabel('Personas por grupo (máximo)').fill('2')
+  await expect(form.getByLabel('Cuenta para nota')).toBeChecked()
+  await form.getByLabel('Vale (% de la nota final)').fill('15')
+  await form.getByRole('button', { name: 'Publicar tarea' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+  await expect(page.getByText('Práctica · 15 % de la nota')).toBeVisible()
+  await expect(page.getByText('En grupos de hasta 2')).toBeVisible()
+  const url = page.url()
+  await salir(page)
+
+  // Lucía forma grupo
+  await entrar(page, 'lucia@dawhub.dev')
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Formar grupo' }).click()
+  await expect(page.getByText('Lucía · 1 de 2')).toBeVisible()
+  await salir(page)
+
+  // Pablo se une a su grupo y entrega por los dos
+  await entrar(page, 'pablo@dawhub.dev')
+  await page.goto(url)
+  await page.getByRole('region', { name: /Grupos/ }).getByRole('listitem').filter({ hasText: 'Lucía' }).getByRole('button', { name: 'Unirme' }).click()
+  await expect(page.getByText('Lucía, Pablo · 2 de 2')).toBeVisible()
+  await page.getByLabel(/Enlace/).fill('https://github.com/commit/landing')
+  await page.getByRole('button', { name: 'Entregar por el grupo' }).click()
+  await expect(page.getByText('¡Entregada!')).toBeVisible()
+  await salir(page)
+
+  // La profe la ve y la califica una vez para el grupo
+  await entrar(page, 'ana@dawhub.dev')
+  await page.goto(url)
+  await expect(page.getByRole('link', { name: /Enlace/ })).toHaveAttribute('href', 'https://github.com/commit/landing')
+  await page.getByLabel('Nota de Lucía, Pablo').fill('8.5')
+  await page.getByLabel('Comentario para Lucía, Pablo').fill('Muy buen contraste')
+  await page.getByRole('button', { name: 'Calificar' }).click()
+  await expect(page.getByRole('status')).toHaveText('Guardado')
+  await salir(page)
+
+  // Lucía ve la nota del grupo en la tarea y en sus notas, con su %
+  await entrar(page, 'lucia@dawhub.dev')
+  await page.goto(url)
+  await expect(page.getByText('Nota del grupo')).toBeVisible()
+  await expect(page.getByText('Muy buen contraste')).toBeVisible()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notas', exact: true }).click()
+  const fila = page.getByRole('row', { name: new RegExp(titulo) })
+  await expect(fila).toContainText('8,5')
+  await expect(fila).toContainText('15 %')
+  await salir(page)
+
+  // Limpieza: la profe borra la tarea, que se lleva su columna del cuaderno
+  await entrar(page, 'ana@dawhub.dev')
+  await page.goto(url)
+  await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+  await page.getByRole('button', { name: /¿Borrar con sus entregas y sus notas\?/ }).click()
+  await expect(page).toHaveURL(/\/asignaturas\/\d+#tareas$/)
+  await expect(page.getByRole('link', { name: new RegExp(titulo) })).toHaveCount(0)
+})
