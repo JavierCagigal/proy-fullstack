@@ -55,6 +55,9 @@ describe('evaluaciones y notas', () => {
     expect(deAna.evaluaciones[0]).toMatchObject({ titulo: 'Examen T1', nota: 7.5, comentario: 'Bien' })
     expect(deAna.media).toBe(7.5)
     expect(JSON.stringify(deAna)).not.toContain('"nota":4') // la de Beto no le llega
+    // Y le avisa la campana (una sola vez, aunque se haya corregido), con su nota y no la de Beto
+    const notasNuevas = (await ana.agent.get('/api/notificaciones').expect(200)).body.items.filter((i: any) => i.tipo === 'nota')
+    expect(notasNuevas).toMatchObject([{ titulo: 'Examen T1', texto: expect.stringContaining('Tienes un 7,5'), href: '/notas' }])
 
     await profe.agent.get('/api/notas').expect(403) // /notas es la vista del alumno
     const cuaderno = await profe.agent.get(`/api/asignaturas/${a.id}/notas`).expect(200)

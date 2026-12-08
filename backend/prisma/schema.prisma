@@ -287,6 +287,7 @@ model Nota {
   alumno       Usuario    @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
   nota         Float // 0-10, se valida en la API
   comentario   String?
+  calificadaEn DateTime? // cuándo la puso o cambió el profesor, para avisar al alumno (null = de antes)
 
   @@id([evaluacionId, alumnoId])
 }
