@@ -80,3 +80,22 @@ test('tareas: la profe crea una en grupo que cuenta para nota, dos alumnos entre
   await expect(page).toHaveURL(/\/asignaturas\/\d+#tareas$/)
   await expect(page.getByRole('link', { name: new RegExp(titulo) })).toHaveCount(0)
 })
+
+test('Hoy y el calendario: la alumna ve lo que le queda por entregar y cada tarea lleva a su página', async ({ page }) => {
+  // Del seed: «Práctica · Landing accesible» (DIW, cuenta para nota, Lucía aún sin grupo) y «Ejercicios · Eventos del DOM» (DWEC, no cuenta, cerrada)
+  await entrar(page, 'lucia@dawhub.dev')
+  await expect(page.locator('header p')).toContainText('por entregar')
+  const porEntregar = page.getByRole('region', { name: 'Por entregar' })
+  await expect(porEntregar).toContainText('20 %')
+  await porEntregar.getByRole('link', { name: /Práctica · Landing accesible/ }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Práctica · Landing accesible' })).toBeVisible()
+
+  // En el calendario, la evaluación de la tarea lleva a la tarea; la que no cuenta para nota sale como «Tarea»
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Calendario', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Vista del calendario' }).getByRole('link', { name: 'Lista' }).click()
+  await page.getByText('Ya pasado').click()
+  const ejercicios = page.getByRole('listitem').filter({ hasText: 'Ejercicios · Eventos del DOM' })
+  await expect(ejercicios).toContainText('Tarea')
+  await page.getByRole('link', { name: /Práctica · Landing accesible/ }).click()
+  await expect(page).toHaveURL(/\/asignaturas\/\d+\/tareas\/\d+$/)
+})

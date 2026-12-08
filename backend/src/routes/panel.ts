@@ -17,7 +17,7 @@ panelRouter.get('/panel', requireRol(), async (req, res) => {
       where: { fecha: { gte: ahora }, asignatura: misAsig },
       orderBy: { fecha: 'asc' },
       take: 5,
-      select: { id: true, titulo: true, tipo: true, fecha: true, asignatura: { select: { id: true, nombre: true } } },
+      select: { id: true, titulo: true, tipo: true, fecha: true, asignatura: { select: { id: true, nombre: true } }, tarea: { select: { id: true } } },
     }),
     prisma.reto.findMany({
       where: { inicio: { lte: ahora }, fin: { gte: ahora }, ...deMisClases },

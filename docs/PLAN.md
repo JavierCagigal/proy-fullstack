@@ -352,6 +352,14 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Activadas en el repo las **alertas de Dependabot** y los **parches de seguridad** automáticos.
 - `npm audit fix` (sin `--force`) arregló `cross-spawn` (vía `prisma dev`, solo afecta a Windows) y `@stablelib/ed25519` (vía el SDK de Anthropic, en la verificación de webhooks, que no usamos). Quedan 3 avisos de `effect` dentro del CLI de Prisma (ReDoS que no se alcanza con datos de usuarios): npm solo propone bajar a Prisma 6, así que se espera a que Prisma lo actualice.
 
+**Hecho (08/12): las tareas en Hoy y en el calendario, rama `feat/tareas-hoy-calendario`:**
+- `GET /tareas`: las tareas de las asignaturas que ve cada uno (mismo criterio que `misAsignaturas`), con su %, cuántas entregas hay y si el alumno ya ha entregado.
+- **Hoy**: bloque «Por entregar» (alumno: lo abierto que aún no ha entregado, en rojo si queda menos de un día) o «Tus tareas abiertas» (profesor: con el número de entregas). La frase de arriba añade «te quedan N tareas por entregar».
+- **Calendario**: las tareas que cuentan para nota ya salían como evaluación; ahora enlazan a su tarea. Las que **no** cuentan salen también, como «Tarea», en la web y en el iCal («Entrega: …»).
+- Tests: 1 de API más (y el del iCal ampliado) y 1 E2E.
+
+**Hecho (08/12): escaneo de secretos de GitHub:** activados en el repo el *secret scanning* y la *push protection*: si alguien intenta subir una clave reconocible (Supabase, Anthropic, Vercel…), GitHub rechaza el push. Sin alertas en el historial.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
