@@ -62,8 +62,11 @@ test('tareas: la profe crea una en grupo que cuenta para nota, dos alumnos entre
   await salir(page)
 
   // Lucía ve la nota del grupo en la tarea y en sus notas, con su %
+  // La campana le avisa de la nota, y el aviso lleva a la tarea
   await entrar(page, 'lucia@dawhub.dev')
-  await page.goto(url)
+  await page.getByRole('button', { name: /^Notificaciones \(\d+ nuevas?\)/ }).click()
+  await page.getByRole('region', { name: 'Notificaciones' }).getByRole('link').filter({ hasText: titulo }).filter({ hasText: 'Tienes un 8,5' }).click()
+  await expect(page).toHaveURL(url)
   await expect(page.getByText('Nota del grupo')).toBeVisible()
   await expect(page.getByText('Muy buen contraste')).toBeVisible()
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Notas', exact: true }).click()

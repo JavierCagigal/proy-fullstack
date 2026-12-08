@@ -4,10 +4,10 @@ import { api } from './api'
 import { esc, html } from './html'
 import { cuando, fechaCorta, icono, type Icono } from './ui'
 
-type Notificacion = { tipo: 'aviso' | 'recurso' | 'evaluacion' | 'reto' | 'herramienta'; titulo: string; texto: string; fecha: string; href: string; cuando?: string }
+type Notificacion = { tipo: 'aviso' | 'recurso' | 'evaluacion' | 'tarea' | 'nota' | 'reto' | 'herramienta'; titulo: string; texto: string; fecha: string; href: string; cuando?: string }
 type Datos = { noLeidas: number; vistasEn: string | null; items: Notificacion[]; mensajesSinLeer: number }
 
-const ICONO: Record<Notificacion['tipo'], Icono> = { aviso: 'campana', recurso: 'apunte', evaluacion: 'calendario', reto: 'retos', herramienta: 'herramientas' }
+const ICONO: Record<Notificacion['tipo'], Icono> = { aviso: 'campana', recurso: 'apunte', evaluacion: 'calendario', tarea: 'archivo', nota: 'notas', reto: 'retos', herramienta: 'herramientas' }
 
 /** El aviso es Markdown: en la notificación va como texto limpio ([enlace](url) → enlace, sin ** ni #). */
 export const sinMarkdown = (t: string) => t.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').replace(/\s+/g, ' ').trim()
@@ -62,7 +62,7 @@ function abrir() {
           <span class="mt-0.5 text-muted">${icono(ICONO[i.tipo], 'size-4')}</span>
           <span class="min-w-0 flex-1">
             <span class="block font-semibold">${esc(i.titulo)}</span>
-            <span class="line-clamp-2 block text-sm text-muted">${esc(sinMarkdown(i.texto))}${i.cuando && i.tipo === 'evaluacion' ? ` · el ${fechaCorta(i.cuando)}` : ''}</span>
+            <span class="line-clamp-2 block text-sm text-muted">${esc(sinMarkdown(i.texto))}${i.cuando && i.tipo === 'evaluacion' ? ` · el ${fechaCorta(i.cuando)}` : ''}${i.cuando && i.tipo === 'tarea' ? ` · entrega el ${fechaCorta(i.cuando)}` : ''}</span>
             <span class="mt-0.5 block text-xs text-muted">${cuando(i.fecha)}</span>
           </span>
           ${nueva ? '<span class="mt-1.5 size-2.5 shrink-0 rounded-full bg-tomato"><span class="sr-only">Nueva</span></span>' : ''}

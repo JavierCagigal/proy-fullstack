@@ -322,8 +322,8 @@ tareasRouter.put('/entregas/:id/nota', async (req, res) => {
   const comentario = req.body?.comentario === undefined ? undefined : texto(req.body.comentario) || null
   await prisma.$transaction(alumnos.map((alumnoId) => prisma.nota.upsert({
     where: { evaluacionId_alumnoId: { evaluacionId, alumnoId } },
-    create: { evaluacionId, alumnoId, nota, comentario: comentario ?? null },
-    update: { nota, comentario },
+    create: { evaluacionId, alumnoId, nota, comentario: comentario ?? null, calificadaEn: new Date() },
+    update: { nota, comentario, calificadaEn: new Date() },
   })))
   res.json({ nota, comentario: comentario ?? null, alumnos })
 })

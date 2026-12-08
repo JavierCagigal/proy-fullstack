@@ -101,7 +101,17 @@ describe('tareas', () => {
       const notas = (await alumno.agent.get('/api/notas').expect(200)).body
       expect(notas.find((x: { id: number }) => x.id === a.id).evaluaciones).toMatchObject([{ titulo: 'Proyecto', nota: 8.5, comentario: 'Buen README' }])
       expect((await alumno.agent.get(`/api/tareas/${t.id}`).expect(200)).body.miEntrega).toMatchObject({ nota: 8.5, comentario: 'Buen README' })
+      // En la campana: la tarea nueva (una vez, no también como evaluación) y la nota, que llevan a la tarea
+      const { items } = (await alumno.agent.get('/api/notificaciones').expect(200)).body
+      const deLaTarea = items.filter((i: { titulo: string }) => i.titulo === 'Proyecto')
+      expect(deLaTarea).toHaveLength(2)
+      expect(deLaTarea).toEqual(expect.arrayContaining([
+        expect.objectContaining({ tipo: 'tarea', texto: 'Tarea nueva en Tareas de test · 20 %', href: `/asignaturas/${a.id}/tareas/${t.id}` }),
+        expect.objectContaining({ tipo: 'nota', texto: 'Tienes un 8,5 en Tareas de test', href: `/asignaturas/${a.id}/tareas/${t.id}` }),
+      ]))
     }
+    // A Marta no le han puesto nota: solo le sale la tarea
+    expect((await marta.agent.get('/api/notificaciones').expect(200)).body.items.filter((i: { tipo: string }) => i.tipo === 'nota')).toEqual([])
 
     // Volver a entregar con otro archivo borra el anterior de Storage; salir del grupo deja a Lucía sola
     vi.mocked(borrarArchivo).mockClear()

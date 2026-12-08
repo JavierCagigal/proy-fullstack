@@ -607,3 +607,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El alumno ve lo que le falta por entregar; el profesor, lo abierto con cuántas entregas lleva. Cada uno, lo que le sirve para actuar.
 
 **Correcciones:** el script de capturas hizo la foto de Hoy antes de que terminara el login (aún ponía «Un momento…»): se espera a que el título ya no sea el del login.
+
+---
+
+## 2026-12-08 · Javier · Claude Code · La campana avisa de tareas y notas
+
+**Prompt (resumen):** "haz ahora la 2" (de las propuestas: una notificación en la campana cuando el profesor publica una tarea o pone una nota).
+
+**Resultado:** dos tipos nuevos en `/notificaciones`: «Tarea nueva» (lleva a la tarea, con su % y su fecha de entrega) y «Tienes un 8,5 en…» (lleva a la tarea o a Notas). Las notas puestas desde el cuaderno también avisan.
+
+**Decisiones de la IA que conviene destacar:**
+- Se sigue sin tabla de notificaciones: se calculan de lo que existe. Para las tareas bastaba `creadoEn`. Las notas no tenían fecha, así que se añadió `Nota.calificadaEn`, **opcional**: con un `DEFAULT now()`, al migrar en Supabase todas las notas antiguas habrían salido como nuevas en la campana de cada alumno.
+- Se rellena a mano en las dos rutas que ponen notas, y no con `@updatedAt`: el seed crea notas con `createMany`, y `@updatedAt` les habría puesto la fecha de hoy.
+- Una tarea que cuenta para nota crea su evaluación: se excluyen las evaluaciones con tarea para no avisar dos veces de lo mismo.
+
+**Correcciones:** al recargar el seed, las dos tareas de demo salían como «Tarea nueva · este minuto» encima del aviso de Ana del paso 1 del guion (y una ya había cerrado): ahora el seed les pone fecha de creación, como ya hacía con los avisos y los apuntes.

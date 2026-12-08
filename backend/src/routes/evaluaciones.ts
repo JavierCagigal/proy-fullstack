@@ -161,8 +161,8 @@ evaluacionesRouter.put('/evaluaciones/:id/notas/:alumnoId', async (req, res) => 
   const comentario = req.body?.comentario === undefined ? undefined : texto(req.body.comentario) || null
   res.json(await prisma.nota.upsert({
     where: clave,
-    create: { evaluacionId: e.id, alumnoId: alumno.id, nota, comentario: comentario ?? null },
-    update: { nota, comentario },
+    create: { evaluacionId: e.id, alumnoId: alumno.id, nota, comentario: comentario ?? null, calificadaEn: new Date() },
+    update: { nota, comentario, calificadaEn: new Date() },
     select: { evaluacionId: true, alumnoId: true, nota: true, comentario: true },
   }))
 })
