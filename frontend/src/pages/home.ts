@@ -34,9 +34,10 @@ export async function homePage() {
         <p class="mt-2 text-lg text-muted">${resumen(panel, sesiones, alumno ? tareas.length : 0)}</p>
       </header>
 
+      <!-- En el móvil las dos columnas se deshacen (contents) para que «Por entregar» suba justo debajo de las clases -->
       <div class="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div class="space-y-6">
-        <section class="panel p-6" aria-labelledby="clases-hoy">
+        <div class="max-lg:contents lg:space-y-6">
+        <section class="panel p-6 max-lg:order-first" aria-labelledby="clases-hoy">
           <div class="flex items-baseline justify-between gap-4"><h2 id="clases-hoy" class="font-display text-xl font-extrabold">Tus clases de hoy</h2><a href="/horario" class="text-sm font-semibold text-muted hover:text-ink">Toda la semana</a></div>
           ${sesiones.length ? clasesDeHoy(sesiones) : `<p class="mt-3 text-muted">${usuario()!.rol === 'alumno' ? 'Tus profesores todavía no han puesto el horario.' : 'Aún no tienes horario. Añade tus horas de clase en <a href="/horario" class="font-semibold text-ink underline">Horario</a>.'}</p>`}
         </section>
@@ -70,7 +71,7 @@ export async function homePage() {
         </section>
         </div>
 
-        <aside class="space-y-6">
+        <aside class="max-lg:contents lg:space-y-6">
           ${abiertas.length ? panelTareas(tareas, alumno) : ''}
           ${panel.solicitudes ? `
             <section class="panel p-6" aria-labelledby="solicitudes">
@@ -113,7 +114,7 @@ function resumen({ proximas, retos }: Panel, sesiones: Sesion[], porEntregar: nu
 /** Tareas con el plazo abierto: al alumno, lo que le queda por entregar (lo de menos de un día, en rojo); al profesor, cuántas entregas lleva. */
 function panelTareas(tareas: Resumen[], alumno: boolean) {
   return `
-    <section class="panel p-6" aria-labelledby="tareas-hoy">
+    <section class="panel p-6 max-lg:order-first" aria-labelledby="tareas-hoy">
       <h2 id="tareas-hoy" class="font-display text-xl font-extrabold">${alumno ? 'Por entregar' : 'Tus tareas abiertas'}</h2>
       ${tareas.length ? `
         <ul class="mt-2">
