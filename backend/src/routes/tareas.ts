@@ -1,13 +1,14 @@
 // Tareas de una asignatura: enunciado con archivos, fecha límite y entrega (individual o en grupo).
 // Si la tarea cuenta para nota, lleva su evaluación (con el %) y la nota de la entrega va al cuaderno, la misma para todo el grupo.
 import { Router, type Request, type Response } from 'express'
-import { requireRol } from '../auth.js'
+import { requireRol, type UsuarioSesion } from '../auth.js'
 import { prisma } from '../db.js'
+import type { Prisma } from '../generated/prisma/client.js'
 import { TipoEvaluacion } from '../generated/prisma/enums.js'
 import { archivoNoValido, borrarArchivo, hayStorage, rutaArchivo, SIN_STORAGE, urlDeDescarga, urlDeSubida } from '../storage.js'
 import { esDuplicado, esUrl, fecha, idDe, texto } from '../validar.js'
 import { puedeEditar } from './asignaturas.js'
-import { veoAsignatura } from './clases.js'
+import { misAsignaturas, veoAsignatura } from './clases.js'
 import { cabe } from './evaluaciones.js'
 
 export const tareasRouter = Router()
@@ -64,21 +65,32 @@ async function borrarArchivos(paths: (string | null)[]) {
 
 // ── Tareas (el profesor de la asignatura) ──────────────────────────────────
 
-/** Las tareas de una asignatura: cuántas entregas tienen (para el profesor) o si ya has entregado (alumno). */
-tareasRouter.get('/asignaturas/:id/tareas', requireRol(), async (req, res) => {
-  const a = await prisma.asignatura.findUnique({ where: { id: idDe(req.params.id) } })
-  if (!a || !(await veoAsignatura(req.usuario!, a))) return error(res, 404, 'Esa asignatura no existe')
+/** Resumen de tareas: cuántas entregas tienen (para el profesor) y si ya has entregado (alumno). */
+async function resumenes(where: Prisma.TareaWhereInput, yo: UsuarioSesion) {
   const tareas = await prisma.tarea.findMany({
-    where: { asignaturaId: a.id },
+    where,
     orderBy: { entregaHasta: 'asc' },
     select: {
       id: true, titulo: true, entregaHasta: true, maxMiembros: true,
+      asignatura: { select: { id: true, nombre: true } },
       evaluacion: { select: { peso: true } },
       _count: { select: { entregas: { where: { entregadoEn: { not: null } } } } },
-      entregas: { where: { miembros: { some: { alumnoId: req.usuario!.id } } }, select: { entregadoEn: true } },
+      entregas: { where: { miembros: { some: { alumnoId: yo.id } } }, select: { entregadoEn: true } },
     },
   })
-  res.json(tareas.map(({ evaluacion, _count, entregas, ...t }) => ({ ...t, peso: evaluacion?.peso ?? null, entregadas: _count.entregas, entregadoEn: entregas[0]?.entregadoEn ?? null })))
+  return tareas.map(({ evaluacion, _count, entregas, ...t }) => ({ ...t, peso: evaluacion?.peso ?? null, entregadas: _count.entregas, entregadoEn: entregas[0]?.entregadoEn ?? null }))
+}
+
+/** Las tareas de todas tus asignaturas (para Hoy y el calendario). */
+tareasRouter.get('/tareas', async (req, res) => {
+  res.json(await resumenes({ asignatura: await misAsignaturas(req.usuario!) }, req.usuario!))
+})
+
+/** Las tareas de una asignatura. */
+tareasRouter.get('/asignaturas/:id/tareas', requireRol(), async (req, res) => {
+  const a = await prisma.asignatura.findUnique({ where: { id: idDe(req.params.id) } })
+  if (!a || !(await veoAsignatura(req.usuario!, a))) return error(res, 404, 'Esa asignatura no existe')
+  res.json(await resumenes({ asignaturaId: a.id }, req.usuario!))
 })
 
 tareasRouter.post('/asignaturas/:id/tareas', requireRol(), async (req, res) => {

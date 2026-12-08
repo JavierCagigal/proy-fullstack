@@ -15,6 +15,7 @@ describe('calendario para suscribirse (iCal)', () => {
     const a = await prisma.asignatura.create({ data: { nombre: 'Cliente', curso: 'x', claseId: (await clase()).id, profesorId: profe.u.id } })
     await prisma.evaluacion.create({ data: { asignaturaId: a.id, titulo: 'Examen T2', tipo: 'examen', fecha: new Date('2026-12-06T08:30:00Z'), peso: 30 } })
     await prisma.sesion.create({ data: { asignaturaId: a.id, dia: 1, inicio: '08:30', fin: '09:25', aula: 'Aula 2.1' } })
+    await prisma.tarea.create({ data: { asignaturaId: a.id, titulo: 'Ejercicios DOM', descripcionMd: '', entregaHasta: new Date('2026-12-09T22:59:00Z') } })
 
     await request(app).get('/api/me/calendario').expect(401)
     const { token } = (await alumno.agent.get('/api/me/calendario').expect(200)).body
@@ -26,6 +27,7 @@ describe('calendario para suscribirse (iCal)', () => {
     expect(ics.text).toContain('SUMMARY:Examen: Examen T2 · Cliente')
     expect(ics.text).toContain('RRULE:FREQ=WEEKLY')
     expect(ics.text).toContain('LOCATION:Aula 2.1')
+    expect(ics.text).toContain('SUMMARY:Entrega: Ejercicios DOM · Cliente') // las tareas que no cuentan para nota
 
     const nuevo = (await alumno.agent.post('/api/me/calendario').expect(200)).body.token
     expect(nuevo).not.toBe(token)

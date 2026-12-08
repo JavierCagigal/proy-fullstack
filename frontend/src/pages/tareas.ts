@@ -8,7 +8,10 @@ import { ACEPTA, chip, confirmado, cuando, fechaHora, fechaLocal, icono, MAX_BYT
 
 type Tipo = 'practica' | 'examen' | 'proyecto'
 type Persona = { id: number; nombre: string }
-type Resumen = { id: number; titulo: string; entregaHasta: string; maxMiembros: number; peso: number | null; entregadas: number; entregadoEn: string | null }
+export type Resumen = {
+  id: number; titulo: string; entregaHasta: string; maxMiembros: number; asignatura: { id: number; nombre: string }
+  peso: number | null; entregadas: number; entregadoEn: string | null
+}
 type Entrega = {
   id: number; url: string | null; archivoNombre: string | null; archivoBytes: number | null; entregadoEn: string | null
   miembros: Persona[]; nota: number | null; comentario: string | null

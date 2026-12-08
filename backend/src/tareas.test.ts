@@ -124,6 +124,29 @@ describe('tareas', () => {
     expect((await profe.agent.put(`/api/entregas/${entrega.id}/nota`).send({ nota: 7 }).expect(400)).body.error).toContain('no cuenta para nota')
   })
 
+  it('«mis tareas» (para Hoy y el calendario): el alumno, las de su clase con si ha entregado; el profesor, solo las suyas', async () => {
+    const { profe, a } = await asignaturaConProfe()
+    const { profe: companero, a: otra } = await asignaturaConProfe() // otro profesor en la misma clase
+    const alumna = await conSesion('alumno')
+    const t = (await profe.agent.post(`/api/asignaturas/${a.id}/tareas`).send({ titulo: 'Mía', descripcionMd: '', entregaHasta: dia(2) }).expect(201)).body
+    const t2 = (await companero.agent.post(`/api/asignaturas/${otra.id}/tareas`).send({ titulo: 'Del compañero', descripcionMd: '', entregaHasta: dia(4), peso: 10 }).expect(201)).body
+    await alumna.agent.put(`/api/tareas/${t.id}/entrega`).send({ url: 'https://x.dev' }).expect(200)
+
+    const deLaAlumna = (await alumna.agent.get('/api/tareas').expect(200)).body
+    expect(deLaAlumna).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: t.id, asignatura: { id: a.id, nombre: 'Tareas de test' }, peso: null, entregadoEn: expect.any(String) }),
+      expect.objectContaining({ id: t2.id, peso: 10, entregadoEn: null }),
+    ]))
+    const delProfe = (await profe.agent.get('/api/tareas').expect(200)).body.map((x: { id: number }) => x.id)
+    expect(delProfe).toContain(t.id)
+    expect(delProfe).not.toContain(t2.id)
+    expect((await profe.agent.get('/api/tareas')).body.find((x: { id: number }) => x.id === t.id).entregadas).toBe(1)
+
+    // En el calendario, la evaluación de una tarea sabe de qué tarea es (para enlazar a ella)
+    const evs = (await alumna.agent.get('/api/evaluaciones').expect(200)).body
+    expect(evs.find((e: { titulo: string }) => e.titulo === 'Del compañero').tarea).toEqual({ id: t2.id })
+  })
+
   it('archivos del enunciado: solo los sube el profesor y los descarga su clase', async () => {
     const { profe, a } = await asignaturaConProfe()
     const alumna = await conSesion('alumno')

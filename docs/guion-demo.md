@@ -36,9 +36,9 @@ La contraseña de producción la tenéis vosotros: **no la escribáis en este ar
 
 Se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 
-1. **Lucía entra** → **Hoy**: sus clases de hoy, con «Ahora» y «Siguiente», el examen que viene y el reto abierto. Abre la **campana**: le ha llegado el aviso de Ana sobre el Examen T2 → lo pulsa y va directo al aviso.
+1. **Lucía entra** → **Hoy**: sus clases de hoy, con «Ahora» y «Siguiente», el examen que viene, lo que le queda **por entregar** (la práctica de DIW, que cuenta un 20 %) y el reto abierto. Abre la **campana**: le ha llegado el aviso de Ana sobre el Examen T2 → lo pulsa y va directo al aviso.
 2. **El asistente** (en Hoy, «Pregúntale a tu asistente»): Lucía pregunta *«¿Qué exámenes tengo esta semana y cuánto valen?»* → responde con el T2 y su 30 %, y lo que dijo Ana en el aviso. Segunda pregunta: *«¿Qué nota necesito en el T2 para llevar un 5?»* (usa sus notas). Señalad el «Te quedan N preguntas hoy».
-3. **Horario** (la semana) y **Calendario → Mes**: todo lo de diciembre de un vistazo. Pulsad **«Añadir a tu calendario»**: con el móvil, «Abrir en tu app de calendario» y los exámenes aparecen en el calendario del teléfono (y se actualizan solos).
+3. **Horario** (la semana) y **Calendario → Mes**: todo lo de diciembre de un vistazo, también las tareas que no cuentan para nota; cada entrega lleva a su tarea. Pulsad **«Añadir a tu calendario»**: con el móvil, «Abrir en tu app de calendario» y los exámenes aparecen en el calendario del teléfono (y se actualizan solos).
 4. **Asignatura DWEC**: avisos arriba, temas con apuntes en Markdown y herramientas a la izquierda (descargar VS Code).
 5. **Notas**: cada evaluación vale un %, y Lucía ve **cuánto le aporta** cada nota («con el 30 % evaluado llevas…»).
 6. **Retos**: el hackathon abierto con su equipo, **Los Commits**. Debajo, la **actividad de GitHub** de su repo: los commits hechos durante el reto, el último y quién lo hizo (el repo es el de este proyecto, así que salen nuestros commits de verdad). Después, el reto ya cerrado con **los votos** y el ganador.
@@ -87,7 +87,7 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
 ## 4. Cierre (2 min)
-- **Tests**: unos 75 unitarios y de API (Vitest + Supertest) y 34 E2E (Playwright, dos de ellos en un iPhone emulado). **CI/CD con GitHub Actions**: en cada PR, el workflow **CI** valida los tipos y el build y ejecuta todos los tests con un PostgreSQL de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el workflow **CD** repite los checks, despliega en Vercel (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos. La primera ejecución ya encontró una carrera en un test que en local no se veía.
+- **Tests**: unos 76 unitarios y de API (Vitest + Supertest) y 35 E2E (Playwright, dos de ellos en un iPhone emulado). **CI/CD con GitHub Actions**: en cada PR, el workflow **CI** valida los tipos y el build y ejecuta todos los tests con un PostgreSQL de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el workflow **CD** repite los checks, despliega en Vercel (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos. La primera ejecución ya encontró una carrera en un test que en local no se veía.
 - **Flujo**: una rama por cambio, PR a `test` y de `test` a `master` (producción). Más de 40 PRs.
 - **Lo que haríamos después**: ver «Ideas» en `docs/PLAN.md`.
 
