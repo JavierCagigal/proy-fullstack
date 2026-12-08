@@ -592,3 +592,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Un solo bloque de npm en la raíz: con npm workspaces hay un único `package-lock.json` para backend, frontend y e2e.
 - Lo menor y los parches van agrupados en un PR a la semana, para no llenar el repo de PRs a días de la exposición. Las versiones mayores llegan una a una, porque son las que pueden romper.
 - No usar `npm audit fix --force`: proponía bajar Prisma de la 7 a la 6 para quitar un aviso de una dependencia interna de su CLI que no se alcanza desde la app. Se explica en vez de "arreglarlo" rompiendo cosas.
+
+---
+
+## 2026-12-08 · Javier · Claude Code · Las tareas en Hoy y en el calendario, y escaneo de secretos
+
+**Prompt (resumen):** "haz la 1 y la 3" (de las propuestas: que las tareas salgan en Hoy y en el calendario, también las que no cuentan para nota, y activar el escaneo de secretos con *push protection*).
+
+**Resultado:** `GET /tareas` con un resumen de cada tarea visible; en Hoy, el bloque «Por entregar» (alumno) o «Tus tareas abiertas» (profesor) y la frase «te quedan N tareas por entregar»; en el calendario y en el iCal, las tareas que no cuentan para nota, y las que sí cuentan enlazan a su tarea. En GitHub, *secret scanning* y *push protection* activados.
+
+**Decisiones de la IA que conviene destacar:**
+- Las tareas que cuentan para nota ya estaban en el calendario como evaluación: en vez de duplicarlas, la evaluación lleva el id de su tarea y enlaza a ella. Solo se añaden las que no cuentan.
+- Un único endpoint de resumen (`resumenes()`) para la lista de la asignatura y para «mis tareas», con el mismo filtro de visibilidad que el resto (`misAsignaturas`).
+- El alumno ve lo que le falta por entregar; el profesor, lo abierto con cuántas entregas lleva. Cada uno, lo que le sirve para actuar.
+
+**Correcciones:** el script de capturas hizo la foto de Hoy antes de que terminara el login (aún ponía «Un momento…»): se espera a que el título ya no sea el del login.

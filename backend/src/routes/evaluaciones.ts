@@ -11,7 +11,8 @@ import { misAsignaturas } from './clases.js'
 export const evaluacionesRouter = Router()
 evaluacionesRouter.use(['/evaluaciones', '/notas'], requireRol())
 
-const evaluacionPublica = { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { id: true, nombre: true } } } as const
+// tarea: si la evaluación es de una tarea, el calendario enlaza a ella
+const evaluacionPublica = { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { id: true, nombre: true } }, tarea: { select: { id: true } } } as const
 
 /**
  * Media de las notas puestas, cada una por lo que vale (peso = % de la nota final). Con todo evaluado es la nota final;

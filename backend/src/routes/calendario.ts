@@ -30,8 +30,11 @@ calendarioRouter.get('/calendario/:token', async (req, res) => {
   const u = (await prisma.usuario.findUnique({ where: { calendarioToken: token }, select: usuarioPublico })) as UsuarioSesion | null
   if (!u || pendiente(u)) return void res.status(404).send('Calendario no encontrado')
   const deMisClases = enClases(await misClases(u))
-  const [evaluaciones, retos, sesiones] = await Promise.all([
-    prisma.evaluacion.findMany({ where: { asignatura: await misAsignaturas(u) }, select: { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
+  const misAsig = await misAsignaturas(u)
+  const [evaluaciones, tareas, retos, sesiones] = await Promise.all([
+    prisma.evaluacion.findMany({ where: { asignatura: misAsig }, select: { id: true, titulo: true, tipo: true, fecha: true, peso: true, asignatura: { select: { nombre: true } } } }),
+    // Las tareas que cuentan para nota ya salen como evaluación
+    prisma.tarea.findMany({ where: { asignatura: misAsig, evaluacionId: null }, select: { id: true, titulo: true, entregaHasta: true, asignatura: { select: { nombre: true } } } }),
     prisma.reto.findMany({ where: deMisClases, select: { id: true, titulo: true, inicio: true, fin: true } }),
     // Como en el Horario: el alumno, el de su clase; el profesor, sus asignaturas; el admin, todo
     prisma.sesion.findMany({
@@ -44,6 +47,10 @@ calendarioRouter.get('/calendario/:token', async (req, res) => {
     ...evaluaciones.map((e) => ({
       uid: `evaluacion-${e.id}`, resumen: `${TIPO[e.tipo]}: ${e.titulo} · ${e.asignatura.nombre}`, descripcion: `Vale el ${e.peso} % de la nota.`,
       inicio: e.fecha, fin: new Date(e.fecha.getTime() + 3_600_000),
+    })),
+    ...tareas.map((t) => ({
+      uid: `tarea-${t.id}`, resumen: `Entrega: ${t.titulo} · ${t.asignatura.nombre}`, descripcion: 'No cuenta para nota.',
+      inicio: new Date(t.entregaHasta.getTime() - 3_600_000), fin: t.entregaHasta, // la hora antes del límite
     })),
     ...retos.map((r) => ({ uid: `reto-${r.id}`, resumen: `Reto: ${r.titulo}`, inicio: r.inicio, fin: r.fin })),
     ...sesiones.map((s) => ({

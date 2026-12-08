@@ -1,14 +1,16 @@
 import { api } from '../api'
 import { esc, html } from '../html'
 import { chip, confirmado, cuando, fechaCorta, icono } from '../ui'
+import type { Resumen } from './tareas'
 
-type Evaluacion = { id: number; titulo: string; tipo: 'examen' | 'practica' | 'proyecto'; fecha: string; peso: number; asignatura: { id: number; nombre: string } }
+type Evaluacion = { id: number; titulo: string; tipo: 'examen' | 'practica' | 'proyecto'; fecha: string; peso: number; asignatura: { id: number; nombre: string }; tarea: { id: number } | null }
 type Reto = { id: number; titulo: string; inicio: string; fin: string; estado: string }
 type Asig = { id: number; nombre: string }
-/** Algo que pasa un día: una evaluación, o el inicio o el cierre de un reto. */
-type Item = { fecha: Date; titulo: string; href: string; tipo: Evaluacion['tipo'] | 'inicio' | 'cierre'; asignatura?: Asig }
+/** Algo que pasa un día: una evaluación, la fecha límite de una tarea o el inicio o el cierre de un reto. */
+type Item = { fecha: Date; titulo: string; href: string; tipo: Evaluacion['tipo'] | 'tarea' | 'inicio' | 'cierre'; asignatura?: Asig }
 
-const TIPO = { examen: 'Examen', practica: 'Práctica', proyecto: 'Proyecto' }
+const TIPO = { examen: 'Examen', practica: 'Práctica', proyecto: 'Proyecto', tarea: 'Tarea' }
+const enlaceTarea = (asignaturaId: number, tareaId: number) => `/asignaturas/${asignaturaId}/tareas/${tareaId}`
 const mes = (d: Date) => new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' }).format(d)
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
 const mismoDia = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
@@ -16,9 +18,12 @@ const clave = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 
 // Calendario: exámenes, entregas y retos. En lista (lo próximo arriba) o en una cuadrícula por meses.
 export async function calendarioPage() {
-  const [evaluaciones, retos] = await Promise.all([api<Evaluacion[]>('/evaluaciones'), api<Reto[]>('/retos')])
+  const [evaluaciones, tareas, retos] = await Promise.all([api<Evaluacion[]>('/evaluaciones'), api<Resumen[]>('/tareas'), api<Reto[]>('/retos')])
   const items: Item[] = [
-    ...evaluaciones.map((e) => ({ fecha: new Date(e.fecha), titulo: e.titulo, href: `/asignaturas/${e.asignatura.id}`, tipo: e.tipo, asignatura: e.asignatura })),
+    // La evaluación de una tarea lleva a la tarea (allí se entrega)
+    ...evaluaciones.map((e) => ({ fecha: new Date(e.fecha), titulo: e.titulo, href: e.tarea ? enlaceTarea(e.asignatura.id, e.tarea.id) : `/asignaturas/${e.asignatura.id}`, tipo: e.tipo, asignatura: e.asignatura })),
+    // Las que cuentan para nota ya están arriba, como evaluación
+    ...tareas.filter((t) => t.peso === null).map((t) => ({ fecha: new Date(t.entregaHasta), titulo: t.titulo, href: enlaceTarea(t.asignatura.id, t.id), tipo: 'tarea' as const, asignatura: t.asignatura })),
     ...retos.flatMap((r) => [
       { fecha: new Date(r.inicio), titulo: r.titulo, href: `/retos/${r.id}`, tipo: 'inicio' as const },
       { fecha: new Date(r.fin), titulo: r.titulo, href: `/retos/${r.id}`, tipo: 'cierre' as const },
@@ -36,7 +41,7 @@ export async function calendarioPage() {
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 class="font-display text-4xl font-extrabold tracking-tight">Calendario</h1>
-          <p class="mt-2 text-lg text-muted">Exámenes, entregas y retos de todas las asignaturas.</p>
+          <p class="mt-2 text-lg text-muted">Exámenes, tareas y retos de todas tus asignaturas.</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <button data-suscribir class="btn btn-secundario" aria-expanded="false" aria-controls="suscribir">${icono('calendario', 'size-4')}Añadir a tu calendario</button>
@@ -176,7 +181,7 @@ function vistaMes(items: Item[], param: string | null) {
       </div>
       <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-danger-soft ring-1 ring-danger"></span>Examen</span>
-        <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[#f1f2f5] ring-1 ring-line"></span>Práctica o proyecto</span>
+        <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-[#f1f2f5] ring-1 ring-line"></span>Práctica, proyecto o tarea</span>
         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm border border-dashed border-ink"></span>Empieza un reto</span>
         <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-ink"></span>Cierre de un reto</span>
       </p>
