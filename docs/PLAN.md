@@ -74,7 +74,7 @@ herramientas       id, asignatura_id, nombre, url, descripcion, descarga (bool) 
 clase_profesores   clase_id, profesor_id   ← qué profesores dan clase en cada grupo (los asigna el admin)
 sesiones           id, asignatura_id, dia (1-5), inicio, fin ('08:30'), aula   ← el horario semanal
 avisos             id, asignatura_id, autor_id, texto (Markdown), creado_en   ← tablón de cada asignatura (solo escribe su profesor)
-(usuarios.notificaciones_vistas_en, evaluaciones.creado_en y retos.creado_en sirven para las notificaciones)
+(usuarios.notificaciones_vistas_en, evaluaciones.creado_en, retos.creado_en, tareas.creado_en y notas.calificada_en sirven para las notificaciones)
 mensajes           id, de_id, para_id, texto, archivo_path, archivo_nombre, archivo_bytes, creado_en, leido_en   ← privados, entre gente de la misma clase
 asignaturas        id, nombre, curso, clase_id → clases, profesor_id → usuarios
 temas              id, asignatura_id, titulo, orden
@@ -359,6 +359,13 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Tests: 1 de API más (y el del iCal ampliado) y 1 E2E.
 
 **Hecho (08/12): escaneo de secretos de GitHub:** activados en el repo el *secret scanning* y la *push protection*: si alguien intenta subir una clave reconocible (Supabase, Anthropic, Vercel…), GitHub rechaza el push. Sin alertas en el historial.
+
+**Hecho (08/12): la campana avisa de tareas y notas, rama `feat/avisos-tareas`:**
+- **Tarea nueva**: al alumno le llega «Tarea nueva en DIW · 20 %» con la fecha de entrega, y lleva a la tarea. Si cuenta para nota ya no avisa también como evaluación (antes habría salido dos veces).
+- **Nota nueva**: cuando el profesor le pone o le cambia una nota (en la tarea o en el cuaderno), el alumno recibe «Tienes un 8,5 en …», que lleva a la tarea o a Notas. Cada alumno solo ve las suyas.
+- Nueva columna `Nota.calificadaEn` (opcional), que rellenan las dos rutas que ponen notas. Las notas de antes se quedan en null, así que no aparecen de golpe como nuevas. Migración `20261210100000_nota_calificada_en`: **hay que pegar `migracion-supabase.sql` en Supabase antes de mergear a `master`**.
+- Seed: las tareas llevan fecha de creación (la práctica de DIW, hace 4 días; los ejercicios de DWEC, «de hace tiempo»), para que la campana de la demo empiece por el aviso de Ana.
+- Tests: la campana en el test de API de tareas en grupo y en el del cuaderno, y en el E2E Lucía abre la campana y el aviso de la nota la lleva a la tarea.
 
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).

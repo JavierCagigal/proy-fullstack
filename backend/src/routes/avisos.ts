@@ -1,5 +1,5 @@
 // Avisos de cada asignatura (solo escribe su profesor) y notificaciones: lo nuevo que han añadido otros en tus clases.
-// Las notificaciones no se guardan en una tabla: se calculan de lo que ya existe (avisos, apuntes, evaluaciones, retos y herramientas).
+// Las notificaciones no se guardan en una tabla: se calculan de lo que ya existe (avisos, apuntes, evaluaciones, tareas, notas, retos y herramientas).
 import { Router } from 'express'
 import { requireRol } from '../auth.js'
 import { prisma } from '../db.js'
@@ -33,7 +33,7 @@ avisosRouter.delete('/avisos/:id', requireRol('profesor', 'admin'), async (req, 
 
 // ── Notificaciones ─────────────────────────────────────────────────────────
 
-type Notificacion = { tipo: 'aviso' | 'recurso' | 'evaluacion' | 'reto' | 'herramienta'; titulo: string; texto: string; fecha: Date; href: string; cuando?: Date }
+type Notificacion = { tipo: 'aviso' | 'recurso' | 'evaluacion' | 'tarea' | 'nota' | 'reto' | 'herramienta'; titulo: string; texto: string; fecha: Date; href: string; cuando?: Date }
 const TIPO_RECURSO: Record<string, string> = { apunte: 'Apunte nuevo', video: 'Vídeo nuevo', enlace: 'Enlace nuevo', proyecto: 'Proyecto nuevo' }
 const TIPO_EVALUACION = { examen: 'Examen', practica: 'Práctica', proyecto: 'Proyecto' }
 
@@ -45,7 +45,7 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
   const deMisClases = enClases(ids) // retos: son de toda la clase
   const misAsig = await misAsignaturas(u)
   const deOtros = { AND: [misAsig, { profesorId: { not: u.id } }] }
-  const [avisos, recursos, evaluaciones, retos, herramientas, yo] = await Promise.all([
+  const [avisos, recursos, evaluaciones, tareas, notas, retos, herramientas, yo] = await Promise.all([
     prisma.aviso.findMany({
       where: { asignatura: misAsig, autorId: { not: u.id }, creadoEn: { gte: desde } },
       select: { texto: true, creadoEn: true, autor: { select: { nombre: true } }, asignatura: { select: { id: true, nombre: true } } },
@@ -55,9 +55,19 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
       where: { tema: { asignatura: misAsig }, autorId: { not: u.id }, AND: [publicados(), { OR: [{ creadoEn: { gte: desde } }, { visibleDesde: { gte: desde } }] }] },
       select: { id: true, tipo: true, titulo: true, creadoEn: true, visibleDesde: true, tema: { select: { asignatura: { select: { id: true, nombre: true } } } } },
     }),
+    // Las de una tarea avisan como tarea (no dos veces)
     prisma.evaluacion.findMany({
-      where: { asignatura: deOtros, creadoEn: { gte: desde } },
+      where: { asignatura: deOtros, creadoEn: { gte: desde }, tarea: { is: null } },
       select: { titulo: true, tipo: true, fecha: true, creadoEn: true, asignatura: { select: { id: true, nombre: true } } },
+    }),
+    prisma.tarea.findMany({
+      where: { asignatura: deOtros, creadoEn: { gte: desde } },
+      select: { id: true, titulo: true, entregaHasta: true, creadoEn: true, evaluacion: { select: { peso: true } }, asignatura: { select: { id: true, nombre: true } } },
+    }),
+    // Tus notas nuevas o cambiadas (solo tiene el alumno)
+    prisma.nota.findMany({
+      where: { alumnoId: u.id, calificadaEn: { gte: desde } },
+      select: { nota: true, calificadaEn: true, evaluacion: { select: { titulo: true, tarea: { select: { id: true } }, asignatura: { select: { id: true, nombre: true } } } } },
     }),
     prisma.reto.findMany({ where: { ...deMisClases, creadoPorId: { not: u.id }, creadoEn: { gte: desde } }, select: { id: true, titulo: true, inicio: true, creadoEn: true } }),
     prisma.herramienta.findMany({
@@ -76,6 +86,14 @@ avisosRouter.get('/notificaciones', requireRol(), async (req, res) => {
       fecha: r.visibleDesde && r.visibleDesde > r.creadoEn ? r.visibleDesde : r.creadoEn, href: `/asignaturas/${r.tema!.asignatura.id}#recurso-${r.id}`,
     })),
     ...evaluaciones.map((e) => ({ tipo: 'evaluacion' as const, titulo: e.titulo, texto: `${TIPO_EVALUACION[e.tipo]} de ${e.asignatura.nombre}`, fecha: e.creadoEn, cuando: e.fecha, href: '/calendario' })),
+    ...tareas.map((t) => ({
+      tipo: 'tarea' as const, titulo: t.titulo, texto: `Tarea nueva en ${t.asignatura.nombre}${t.evaluacion ? ` · ${t.evaluacion.peso} %` : ''}`,
+      fecha: t.creadoEn, cuando: t.entregaHasta, href: `/asignaturas/${t.asignatura.id}/tareas/${t.id}`,
+    })),
+    ...notas.map(({ nota, calificadaEn, evaluacion: e }) => ({
+      tipo: 'nota' as const, titulo: e.titulo, texto: `Tienes un ${nota.toLocaleString('es-ES')} en ${e.asignatura.nombre}`, fecha: calificadaEn!,
+      href: e.tarea ? `/asignaturas/${e.asignatura.id}/tareas/${e.tarea.id}` : '/notas',
+    })),
     ...retos.map((r) => ({ tipo: 'reto' as const, titulo: r.titulo, texto: 'Reto nuevo', fecha: r.creadoEn, cuando: r.inicio, href: `/retos/${r.id}` })),
     ...herramientas.map((h) => ({ tipo: 'herramienta' as const, titulo: h.nombre, texto: `${h.descarga ? 'Programa' : 'Web'} para ${h.asignatura.nombre}`, fecha: h.creadoEn, href: '/herramientas' })),
   ].sort((a, b) => b.fecha.getTime() - a.fecha.getTime()).slice(0, 20)

@@ -381,6 +381,8 @@ async function main() {
   await prisma.recurso.updateMany({ where: { titulo: 'Qué pasa cuando escribes una URL' }, data: { creadoEn: day(-1) } })
   await prisma.evaluacion.updateMany({ where: { titulo: 'Práctica SPA' }, data: { creadoEn: day(-3) } })
   await prisma.reto.updateMany({ where: { titulo: 'Game jam de invierno' }, data: { creadoEn: day(-2) } })
+  await prisma.tarea.updateMany({ data: { creadoEn: antes } })
+  await prisma.tarea.updateMany({ where: { titulo: 'Práctica · Landing accesible' }, data: { creadoEn: day(-4) } })
   await prisma.herramienta.updateMany({ where: { nombre: 'Ollama' }, data: { creadoEn: new Date(Date.now() - 6 * 3_600_000) } })
 
   // Dos solicitudes pendientes en 2º DAW, para enseñar cómo las acepta la tutora
