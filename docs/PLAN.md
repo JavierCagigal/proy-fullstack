@@ -367,6 +367,8 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - Seed: las tareas llevan fecha de creación (la práctica de DIW, hace 4 días; los ejercicios de DWEC, «de hace tiempo»), para que la campana de la demo empiece por el aviso de Ana.
 - Tests: la campana en el test de API de tareas en grupo y en el del cuaderno, y en el E2E Lucía abre la campana y el aviso de la nota la lleva a la tarea.
 
+**Hecho (08/12): repaso en el móvil, rama `fix/hoy-movil-por-entregar`:** en Hoy, «Por entregar» sale justo debajo de las clases (antes quedaba al final, tras el asistente y los recursos); en el escritorio no cambia. Los comandos largos de Ollama del asistente ya no se salen de la tarjeta.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.

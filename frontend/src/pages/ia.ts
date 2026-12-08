@@ -73,7 +73,7 @@ export function panelIA(asignaturaId?: string) {
         <ol class="mt-2 list-decimal space-y-1.5 pl-5">
           <li>Instala <a href="https://ollama.com/download" target="_blank" rel="noopener" class="font-semibold underline">Ollama</a>.</li>
           <li>Descarga un modelo: <code class="rounded bg-white px-1.5 py-0.5">ollama pull llama3.2</code></li>
-          <li>Deja que Commit le hable. En la terminal: <code class="select-all rounded bg-white px-1.5 py-0.5">OLLAMA_ORIGINS=${esc(location.origin)} ollama serve</code><br><span class="text-muted">Con la app de Mac: <code class="select-all rounded bg-white px-1.5 py-0.5">launchctl setenv OLLAMA_ORIGINS "${esc(location.origin)}"</code> y reinicia Ollama.</span></li>
+          <li>Deja que Commit le hable. En la terminal: <code class="select-all [overflow-wrap:anywhere] rounded bg-white px-1.5 py-0.5">OLLAMA_ORIGINS=${esc(location.origin)} ollama serve</code><br><span class="text-muted">Con la app de Mac: <code class="select-all [overflow-wrap:anywhere] rounded bg-white px-1.5 py-0.5">launchctl setenv OLLAMA_ORIGINS "${esc(location.origin)}"</code> y reinicia Ollama.</span></li>
           <li>Si el navegador te pregunta si Commit puede acceder a tu red local, dile que sí. Funciona en Chrome y Firefox, no en Safari.</li>
         </ol>
         <button type="button" data-reintentar class="btn btn-secundario mt-3 px-3 py-1.5 text-sm">Volver a probar</button>
