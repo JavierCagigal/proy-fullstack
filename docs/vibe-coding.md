@@ -667,3 +667,16 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El ajuste al proyector medía mal la altura: una diapositiva se cortaba a 1280×720 aunque la comprobación decía que cabía. Ahora busca el zoom más grande que cabe, con un mínimo de 0,8 para que el exceso de texto se vea en el ensayo.
 - En el móvil, las pegatinas del plano se montaban unas encima de otras y el botón «Siguiente» se salía de la pantalla.
 
+
+---
+
+## 2026-12-09 · Javier · Claude Code · Deep-dive de la IA y `db:migrate` en local
+
+**Prompt (resumen):** "el mío quiero que sea sobre la IA que tenemos conectada y sobre poder usar la propia local", "quita del pie los atajos de teclado" y el error de `npm run db:migrate` pegado de la terminal (`type "Rol" already exists`).
+
+**Resultado:** la diapositiva 19 pasa a ser «A fondo: la IA» (Claude en el servidor frente a Ollama en tu ordenador) en lugar de «SPA sin framework + archivos»; el guion tiene su sección y el PLAN (§9) recoge el cambio de reparto. El pie de la presentación ya no muestra los atajos (siguen funcionando). `db:migrate` usa `prisma migrate deploy`.
+
+**Decisiones de la IA que conviene destacar:**
+- El error no era de la base de datos (`migrate status` decía que estaba al día): `migrate dev` crea una base de datos sombra copiando `template1`, y `prisma dev` usa justo `template1` como principal, así que la sombra nacía con las tablas. Fallaba siempre que se repetía el comando, también en directo. `migrate deploy` no usa sombra y es lo mismo que hacen el CI y producción.
+
+**Correcciones:** el guion decía que el aviso de «IA saturada» proponía el modo local; solo lo hacen el de falta de clave y el de preguntas agotadas.
