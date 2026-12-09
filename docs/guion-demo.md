@@ -4,6 +4,18 @@
 > Las diapositivas están en `docs/presentacion/index.html` (se abre sin internet; F para pantalla completa). Entre paréntesis, las diapositivas de cada parte.
 > Si añadimos funcionalidades antes de la exposición, se actualiza este guion en el mismo PR.
 
+| Quién | Qué presenta | Diapositivas | Minutos aprox. |
+|---|---|---|---|
+| **Javier** | Presentación del grupo | 1 | 1 |
+| **Miguel** | La idea, las cuatro partes y qué hace cada rol | 2-6 | 7 |
+| **Alejandro** | Demo en directo, con la clase uniéndose por QR | 7 | 12 |
+| **Javier** | En local y tests | 8-9 | 10 |
+| **Javier** | Tecnologías, arquitectura, Supabase y Vercel, variables | 10-13 | 8 |
+| **Miguel** | Ramas y PRs, CI/CD y seguridad | 14-16 | 5 |
+| **Javier** | La IA y nosotros | 17 | 2 |
+| **Alejandro · Javier · Miguel** | Deep-dives: permisos, la IA, hackathon y notas | 18-20 | 15 |
+| **Todos** | Cierre y preguntas | 21 | 2 |
+
 ## Antes de empezar (el mismo día, 30 minutos antes)
 
 - [ ] Abrir **https://proy-fullstack.vercel.app/api/health**: tiene que responder `{"api":true,"db":true}`. Si tarda o falla, entrad en el panel de Supabase: el proyecto se **pausa** tras 7 días sin uso.
@@ -18,6 +30,8 @@
 - [ ] **IA**: cada cuenta tiene **10 preguntas al día** (entre el asistente y las asignaturas). En el ensayo, probad con otra cuenta que no sea Lucía. Si la IA del servidor falla, mostrad el **modo local** con Ollama en el portátil (`ollama pull llama3.2` y `OLLAMA_ORIGINS=https://proy-fullstack.vercel.app ollama serve`).
 - [ ] **Escribid bien la contraseña**: con 5 fallos en 15 minutos la cuenta queda bloqueada un rato (es el límite contra fuerza bruta).
 - [ ] El **móvil** con la app de calendario a mano si vais a enseñar la suscripción (iCal).
+- [ ] **La clase por QR** (Alejandro): la wifi del aula funciona en los móviles, y la sesión de **admin** abierta en una ventana aparte. Ensayadlo el 10/12 con dos móviles de verdad (uno con QR y otro con código).
+- [ ] **Después de la exposición**: Admin → Clases → borrar la clase creada en directo (sus alumnos se quedan sin clase y no ven nada).
 
 | Cuenta | Rol | Para qué |
 |---|---|---|
@@ -28,16 +42,16 @@
 
 La contraseña de producción la tenéis vosotros: **no la escribáis en este archivo** (el repo es público).
 
-## 1. Presentación (3 min · diapositivas 1-3)
+## 1. Presentación (3 min · diapositivas 1-3 · Javier la 1, Miguel la 2 y la 3)
 
 - Qué es: **el sitio de una clase de informática**. No es otro Moodle: además de apuntes y notas tiene hackathons, el GitHub de cada uno, herramientas, skills para agentes de IA y mensajes.
 - Cómo está hecho, en una frase: **SPA en TypeScript sin frameworks** con router propio, **API REST en Express**, **PostgreSQL en Supabase** con Prisma y todo desplegado en **Vercel**.
 - Y que lo hemos hecho con **vibe coding**: reglas para la IA en `AGENTS.md` y cada tarea apuntada en `docs/vibe-coding.md`.
 - La diapositiva 3 cuenta las cuatro partes y lo que dura cada una.
 
-## 2. Parte 1 · Demo en vivo (15 min · diapositivas 4-7)
+## 2. Parte 1 · Demo en vivo (15 min · diapositivas 4-7 · Miguel y Alejandro)
 
-Con las diapositivas 4-6 se cuenta qué hace cada rol (2-3 min). En la 7 se pasa al navegador, y el recorrido se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
+**Miguel** cuenta con las diapositivas 4-6 qué hace cada rol (2-3 min). En la 7, **Alejandro** pasa al navegador, y el recorrido se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 
 ### Recorrido: «un día en 2º DAW»
 
@@ -53,32 +67,36 @@ Con las diapositivas 4-6 se cuenta qué hace cada rol (2-3 min). En la 7 se pasa
 10. **Ana pasa lista**: en Horario, «Pasar lista» en su clase de hoy → marca a Lucía con **retraso** (se guarda al pulsar). En la ventana de Lucía, **Horario → Tu asistencia** lo muestra.
 11. **Ana pone una nota** en el cuaderno (se guarda al salir de la casilla) → Lucía la ve en Notas. Y si Ana se equivoca: cambia el número en la casilla, o pulsa el **lápiz** de la columna y corrige el nombre, la fecha o el **%** de la evaluación. Si intenta que pase del 100 %, la API le dice cuánto puede valer como mucho. Con el **bocadillo** de la casilla deja un **comentario** («Repasa los formularios») que Lucía ve junto a su nota. Para acabar, **Exportar CSV**: se abre en Excel con las notas y la media.
 12. **Tareas** (en **DIW**): Lucía abre la «Práctica · Landing accesible» (en grupos de hasta 3, vale un 20 %). Ve los grupos: Marta y Carla ya han entregado, y Diego y Sara tienen hueco → **Unirme**, pega el enlace a su repo y **Entregar por el grupo**: sale la pegatina «¡Entregada!». Ana abre la misma tarea: ve las entregas, quién no ha entregado todavía, y al grupo de Lucía le pone un **8** con un comentario → **Calificar**. En la ventana de Lucía, al cambiar de página, la **campana** le avisa: «Tienes un 8 en Diseño de Interfaces Web» → lo pulsa y va a la tarea: la nota del grupo sale ahí y en **Notas**, con su 20 %, y también la tienen Diego y Sara. Para acabar, Ana enseña **«Nueva tarea»** (título, enunciado, archivos, fecha límite, «en grupo» y «cuenta para nota») y dice que, si alguien no llega, amplía el plazo cambiando la fecha.
-13. **La clase** (Ana): proyectar el **QR** → alguien del público lo escanea con el móvil, se crea una cuenta y **entra directamente** en 2º DAW, sin que Ana acepte nada. Si ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al lado, las solicitudes por código (Rubén y Lola) con «Aceptar».
+13. **Una clase nueva, en directo** (ventana del admin): Admin → **Clases** → crear «Exposición Commit» con **Ana** de tutora. Abrirla en **La clase** y proyectar el **QR**.
+    - **Toda la clase** lo escanea con el móvil y se crea una cuenta: **entra directamente**, sin que nadie acepte nada. Si alguien ya tenía cuenta, pulsa **«Entra con ella»** en el aviso de arriba y se une igual. Al recargar, la lista de personas se va llenando.
+    - **Dos o tres** se unen **con el código** de la clase en vez del QR: quedan **pendientes** y no ven nada hasta que Alejandro pulsa **«Aceptar»** en sus solicitudes. Es el permiso que se cuenta a fondo en el deep-dive de permisos.
+    - Mientras se registran (3-4 minutos), seguid con el paso 14 en el móvil que se proyecta.
+    - Avisad de que lo que escriban como nombre sale en el proyector.
 14. **Commit en el móvil** (proyectando ese móvil o el vuestro): abridlo desde su **icono en la pantalla de inicio**, porque se abre como una app, sin la barra del navegador. Después, la **barra de abajo** con Hoy, Asignaturas, Horario y Mensajes, al alcance del pulgar. **«Más»** abre una hoja con el resto de secciones, el perfil y Salir. «En el ordenador el menú es el rail de la izquierda; en el móvil, lo de cada día va abajo, como en una app».
 15. **Admin → Clases**: cada clase con su tutor y sus profesores; un profesor solo crea asignaturas en sus clases.
 16. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
 17. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
 
-## 3. Parte 2 · En local y tests (10 min · diapositivas 8-9)
+## 3. Parte 2 · En local y tests (10 min · diapositivas 8-9 · Javier)
 
 1. **Arrancarla** (diapositiva 8), en la terminal y en directo: `npm run db:local`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`. Abrir `http://localhost:5173` y entrar con una cuenta de demo (contraseña de local en el README).
 2. **Unitarios** (diapositiva 9): `npm test`. Señalad que pasan los del backend (60, con los de API contra la BD local) y los del frontend (16).
 3. **E2E**: `npm run test:e2e`. Usan la web que ya está arrancada. Tardan unos minutos: lanzadlos y pasad a la parte 3; al acabarla, volved a la terminal y enseñad el resultado en verde.
 
-## 4. Parte 3 · Stack y arquitectura (15 min · diapositivas 10-17)
+## 4. Parte 3 · Stack y arquitectura (15 min · diapositivas 10-17 · Javier y Miguel)
 
-- **Tecnologías** (10) y **arquitectura** (11): qué usamos y por qué, y cómo hablan las seis piezas.
-- **Supabase y Vercel** (12) y **variables** (13): cómo se conectan, y que ningún secreto está en el repo.
-- **Ramas y PRs** (14) y **CI/CD** (15): una rama por cambio, PR a `test` y de `test` a `master`; en cada PR, el CI pasa todos los tests con una BD de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el CD repite los checks, despliega (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos.
-- **Seguridad** (16): Dependabot, CodeQL y push protection.
-- **La IA y nosotros** (17): cómo la guiamos (`AGENTS.md`, `PLAN.md`, `vibe-coding.md`) y cuándo hubo que corregirla.
+- **Javier** · **Tecnologías** (10) y **arquitectura** (11): qué usamos y por qué, y cómo hablan las seis piezas.
+- **Javier** · **Supabase y Vercel** (12) y **variables** (13): cómo se conectan, y que ningún secreto está en el repo.
+- **Miguel** · **Ramas y PRs** (14) y **CI/CD** (15): una rama por cambio, PR a `test` y de `test` a `master`; en cada PR, el CI pasa todos los tests con una BD de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el CD repite los checks, despliega (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos.
+- **Miguel** · **Seguridad** (16): Dependabot, CodeQL y push protection.
+- **Javier** · **La IA y nosotros** (17): cómo la guiamos (`AGENTS.md`, `PLAN.md`, `vibe-coding.md`) y cuándo hubo que corregirla.
 - Antes de pasar a los deep-dives, volved a la terminal: los E2E en verde.
 
 ## 5. Parte 4 · Deep-dives (5 min cada uno · diapositivas 18-20)
 
-Tres temas, uno por persona: **A** (login y permisos), **la IA** (Javier) y **C** (hackathon y notas). Rellenad quién hace A y C.
+Tres temas, uno por persona, en este orden: **Alejandro** (login y permisos), **Javier** (la IA) y **Miguel** (hackathon y notas).
 
-### A · Login, OAuth con GitHub y permisos
+### Alejandro · Login, OAuth con GitHub y permisos
 - **Sesión**: JWT con solo el id en una **cookie httpOnly**. El rol se lee de la BD en cada petición, así que un cambio de rol se aplica al momento (`backend/src/auth.ts`).
 - **`requireRol()`** en cada ruta. Un alumno aún sin aceptar recibe 403 en todo salvo `/me` y `/clases/unirse`.
 - **Cada clase ve lo suyo**: `misClases(u)` y el filtro `enClases(ids)` (`routes/clases.ts`). Lo de otra clase da **404, no 403**, para no revelar que existe.
@@ -87,7 +105,7 @@ Tres temas, uno por persona: **A** (login y permisos), **la IA** (Javier) y **C*
 - **Límite de login**: 5 fallos en 15 minutos por email dan 429. El contador va en la BD (en Vercel cada petición puede ir a una instancia distinta) y cuenta también los emails que no existen, para no revelar cuáles hay.
 - Para enseñar: `curl` a `/api/asignaturas` sin cookie → 401. O con la cuenta de Alba, la URL de una asignatura de 2º → «no existe».
 
-### La IA (Javier): en nuestro servidor o en tu ordenador
+### Javier · La IA: en nuestro servidor o en tu ordenador
 - **Dos modos** (`backend/src/routes/ia.ts` y `frontend/src/pages/ia.ts`): en el **servidor**, responde Claude **Haiku 5.5** con la clave de la plataforma; en **local**, el navegador pide a Commit el mismo contexto y se lo pasa al **Ollama** del alumno en `localhost:11434`. La conversación no pasa por nuestro servidor ni gasta preguntas.
 - **Qué sabe**: en el `system` van tu agenda (horario, exámenes con su %, retos, avisos y, si eres alumno, tus notas y tu asistencia) y los apuntes **publicados** de tus asignaturas. Lo oculto nunca llega; hay un test que lo comprueba.
 - **Caché de prompt**: los apuntes van primero, con `cache_control`, y la agenda después, porque cambia cada día. Así las preguntas siguientes reutilizan los apuntes y cuestan menos.
@@ -96,7 +114,7 @@ Tres temas, uno por persona: **A** (login y permisos), **la IA** (Javier) y **C*
 - **Para el modo local**: `ollama pull llama3.2` y `OLLAMA_ORIGINS=https://proy-fullstack.vercel.app ollama serve` (sin ese permiso, el navegador no puede hablar con Ollama por CORS). La app detecta los modelos instalados.
 - Para enseñar: Lucía pregunta *«¿Qué exámenes tengo esta semana y cuánto valen?»* y *«¿Qué nota necesito en el T2 para llevar un 5?»*; después, el mismo panel en modo local.
 
-### C · Cómo funciona un hackathon (y las notas)
+### Miguel · Cómo funciona un hackathon (y las notas)
 - **Reto → equipos → entrega → votos**: un alumno, un equipo por reto, y un voto por reto (lo garantiza la BD con `UNIQUE`). Nunca a tu propio equipo (lo comprueba la API).
 - Los votos **no se ven hasta que cierra** el reto (el profesor sí los ve), para no influir.
 - **Notas con %**: la API no deja pasar del 100 % en una asignatura (al editar una evaluación, sin contarse a sí misma), y la media ponderada es la misma fórmula en el back y en el front. Al corregir una nota se conserva su comentario. El CSV se genera en el navegador, con «;» y coma decimal para Excel, y escapa los nombres que empiezan por `=` (inyección CSV). Editar reutiliza el formulario de «Nueva evaluación» y el mismo `PATCH /evaluaciones/:id`.
