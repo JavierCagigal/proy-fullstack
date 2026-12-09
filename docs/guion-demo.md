@@ -76,7 +76,7 @@ Con las diapositivas 4-6 se cuenta qué hace cada rol (2-3 min). En la 7 se pasa
 
 ## 5. Parte 4 · Deep-dives (5 min cada uno · diapositivas 18-20)
 
-Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
+Tres temas, uno por persona: **A** (login y permisos), **la IA** (Javier) y **C** (hackathon y notas). Rellenad quién hace A y C.
 
 ### A · Login, OAuth con GitHub y permisos
 - **Sesión**: JWT con solo el id en una **cookie httpOnly**. El rol se lee de la BD en cada petición, así que un cambio de rol se aplica al momento (`backend/src/auth.ts`).
@@ -87,15 +87,14 @@ Repartidos como en `docs/PLAN.md` §9. Rellenad quién es A, B y C.
 - **Límite de login**: 5 fallos en 15 minutos por email dan 429. El contador va en la BD (en Vercel cada petición puede ir a una instancia distinta) y cuenta también los emails que no existen, para no revelar cuáles hay.
 - Para enseñar: `curl` a `/api/asignaturas` sin cookie → 401. O con la cuenta de Alba, la URL de una asignatura de 2º → «no existe».
 
-### B · Una SPA sin framework y archivos con URLs firmadas
-- **Router propio** sobre la History API (`frontend/src/router.ts`): intercepta los enlaces, `pushState` y guardia de rutas. Enseñad el test que comprueba que **no recarga** la página.
-- Cada página es una función que devuelve un `HTMLElement`. `esc()` en todo dato de usuario contra XSS, y el Markdown propio escapa todo y solo permite enlaces http(s).
-- **Archivos**: el backend da una **URL firmada** y el navegador sube **directo a Supabase**, sin pasar por Vercel (que corta a 4,5 MB). La descarga comprueba permisos y redirige a un enlace que **caduca en 5 minutos**.
-- **Instalable (PWA)**: un `manifest.webmanifest` con el nombre, el modo app y los iconos (dibujados con Playwright a partir de HTML). Sin service worker a propósito: Chrome ya no lo pide para instalar, y una caché mal hecha podría enseñar una versión vieja en plena demo.
-- **El menú del móvil**: la misma lista de secciones pinta el rail del escritorio y, en el móvil, la barra de abajo y la hoja «Más». La hoja es un `<dialog>` nativo con `showModal()`: foco atrapado, Escape y fondo oscuro sin librerías. Con `env(safe-area-inset-bottom)`, la barra no queda debajo de la raya del iPhone.
-- **Diseño** «pegatinas del portátil»: el color y el troquel de cada asignatura salen de su id, y Tailwind v4 con tokens (`frontend/DESIGN.md`).
-- **La IA** (`backend/src/routes/ia.ts`): el asistente recibe en el `system` los apuntes publicados (los ocultos nunca llegan) y tu agenda, y responde Claude **Haiku 5.5**. Los apuntes van con **caché de prompt** y la agenda aparte, porque cambia cada día. En **modo local**, el navegador pide ese contexto y se lo pasa al **Ollama** del alumno: la conversación no pasa por nuestro servidor.
-- **iCal hecho a mano** (`backend/src/ical.ts`): texto escapado, líneas plegadas a 75 octetos, CRLF y la zona de Madrid. El enlace lleva un token secreto que se puede regenerar.
+### La IA (Javier): en nuestro servidor o en tu ordenador
+- **Dos modos** (`backend/src/routes/ia.ts` y `frontend/src/pages/ia.ts`): en el **servidor**, responde Claude **Haiku 5.5** con la clave de la plataforma; en **local**, el navegador pide a Commit el mismo contexto y se lo pasa al **Ollama** del alumno en `localhost:11434`. La conversación no pasa por nuestro servidor ni gasta preguntas.
+- **Qué sabe**: en el `system` van tu agenda (horario, exámenes con su %, retos, avisos y, si eres alumno, tus notas y tu asistencia) y los apuntes **publicados** de tus asignaturas. Lo oculto nunca llega; hay un test que lo comprueba.
+- **Caché de prompt**: los apuntes van primero, con `cache_control`, y la agenda después, porque cambia cada día. Así las preguntas siguientes reutilizan los apuntes y cuestan menos.
+- **Límite**: 10 preguntas al día por persona, contadas en la BD (tabla `UsoIA`). Si falta la clave o se acaban las preguntas, el mensaje propone el modo local.
+- **Que no se invente nada**: se le pide que use solo la agenda y los apuntes, que diga si algo no está y que cite el apunte que usa.
+- **Para el modo local**: `ollama pull llama3.2` y `OLLAMA_ORIGINS=https://proy-fullstack.vercel.app ollama serve` (sin ese permiso, el navegador no puede hablar con Ollama por CORS). La app detecta los modelos instalados.
+- Para enseñar: Lucía pregunta *«¿Qué exámenes tengo esta semana y cuánto valen?»* y *«¿Qué nota necesito en el T2 para llevar un 5?»*; después, el mismo panel en modo local.
 
 ### C · Cómo funciona un hackathon (y las notas)
 - **Reto → equipos → entrega → votos**: un alumno, un equipo por reto, y un voto por reto (lo garantiza la BD con `UNIQUE`). Nunca a tu propio equipo (lo comprueba la API).

@@ -158,6 +158,8 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 | B | Frontend: router History API, componentes, layout; asignaturas/recursos con visibilidad y subida de archivos | "Una SPA sin framework + archivos con URLs firmadas" |
 | C | Evaluaciones + notas, retos/hackathons (equipos, entregas, votos), propuestas, ofertas | "Cómo funciona un hackathon en Commit" |
 
+> **Cambio (09/12):** Javier hace su deep-dive sobre **la IA** (Claude en el servidor y Ollama en local). Sale el de "Una SPA sin framework + archivos", que ya se cuenta por encima en la parte de arquitectura. Login y permisos (A) y el hackathon (C) quedan para Miguel y Alejandro.
+
 Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 
 ## 10. Orden de trabajo

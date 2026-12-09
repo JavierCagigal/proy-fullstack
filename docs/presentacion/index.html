@@ -157,7 +157,6 @@ th.c{text-align:center}
 .btn[disabled]{opacity:.55;cursor:default;box-shadow:inset 0 0 0 1.5px var(--field)}
 .btn.prim{background:var(--ink);color:#fff;box-shadow:none}
 .btn.prim:hover{background:#2f333b}
-kbd{font:600 12px var(--text);background:var(--surface);border-radius:6px;padding:2px 7px;box-shadow:0 1px 0 var(--hairline),inset 0 0 0 1px var(--hairline)}
 
 /* Movimiento: la diapositiva entra y el nodo "se pega" */
 @keyframes entra{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -175,7 +174,6 @@ kbd{font:600 12px var(--text);background:var(--surface);border-radius:6px;paddin
   .filas.dt>li{grid-template-columns:1fr;gap:2px}
   .escena{padding:28px 20px}
   .pie{padding:12px 20px}
-  .pie .teclas{display:none}
   html,body,main{height:auto}
   .escena{overflow:visible}
   .pie{position:sticky;bottom:0;background:var(--ground);flex-wrap:wrap;gap:10px}
@@ -592,7 +590,7 @@ kbd{font:600 12px var(--text);background:var(--surface);border-radius:6px;paddin
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/a" data-corto="Deep-dive A" data-sub="login, GitHub y permisos" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/permisos" data-corto="A fondo: permisos" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>Login, GitHub y permisos: quién eres y qué puedes ver.</h1>
   <p class="lead">Todo lo que decide el servidor antes de enseñarte una pantalla.</p>
   <div class="cuerpo cols c21">
@@ -605,20 +603,39 @@ kbd{font:600 12px var(--text);background:var(--surface);border-radius:6px;paddin
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/b" data-corto="Deep-dive B" data-sub="SPA sin framework y archivos" aria-roledescription="diapositiva">
-  <h1>Una SPA sin framework, y archivos que no pasan por la API.</h1>
-  <p class="lead">Cómo se navega sin recargar y cómo se sube un archivo de 20 MB a un servidor que solo acepta 4,5.</p>
-  <div class="cuerpo cols c21">
-    <div class="panel"><ul class="filas dt"><li><b>El router</b><span>Intercepta los enlaces y cambia la URL con la History API, sin recargar. Un test lo comprueba.</span></li><li><b>Las páginas</b><span>Cada una es una función que devuelve un elemento HTML. Lo que escribe un usuario se escapa antes de pintarlo (XSS).</span></li><li><b>Los archivos</b><span>La API firma un permiso y el navegador sube directo a Supabase. El enlace de descarga caduca en 5 minutos.</span></li><li><b>En el móvil</b><span>Se instala como app (PWA), y la misma lista de secciones pinta el menú lateral y la barra de abajo.</span></li><li><b>La IA</b><span>El asistente solo recibe los apuntes publicados y tu agenda. Con Ollama, la conversación no sale de tu ordenador.</span></li></ul></div>
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/ia" data-corto="A fondo: la IA" data-sub="deep-dive" aria-roledescription="diapositiva">
+  <h1>La IA de Commit: en nuestro servidor o en tu ordenador.</h1>
+  <p class="lead">Un asistente que conoce tu agenda y tus apuntes. Tú eliges dónde se responde: con Claude en nuestro servidor, o con tu propio Ollama, sin que la pregunta salga de tu ordenador.</p>
+  <div class="cuerpo cols c3">
+    <div class="panel">
+      <h2>En el servidor · Claude</h2>
+      <ul class="filas" style="margin-top:8px">
+        <li><b>Qué sabe</b><span>Tu horario, los exámenes con su %, los avisos y tus notas, más los apuntes publicados. Lo oculto nunca llega.</span></li>
+        <li><b>Más barato</b><span>Los apuntes van primero y se guardan en caché; la agenda va después, porque cambia cada día.</span></li>
+        <li><b>Con límite</b><span>10 preguntas al día por persona, contadas en la base de datos.</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>En tu ordenador · Ollama</h2>
+      <ul class="filas" style="margin-top:8px">
+        <li><b>El mismo contexto</b><span>El navegador lo pide a Commit y se lo pasa a tu Ollama, en <code>localhost</code>.</span></li>
+        <li><b>Nada sale de casa</b><span>La conversación no pasa por nuestro servidor ni gasta preguntas.</span></li>
+        <li><b>Tu modelo</b><span>Eliges entre los que tengas instalados. Hay que dejar que Commit le hable (<code>OLLAMA_ORIGINS</code>).</span></li>
+      </ul>
+    </div>
     <div class="tinta">
       <h2>Para enseñarlo</h2>
-      <ol class="pasos" style="margin-top:8px"><li><div><span>Navegar con la pestaña Red abierta: no se recarga la página.</span></div></li><li><div><span>Subir un archivo y ver que va directo a Supabase.</span></div></li><li><div><span>Instalar la app en el móvil.</span></div></li></ol>
-      <p class="codigo"><code style="background:var(--rail-2);color:#fff">frontend/src/router.ts</code> <code style="background:var(--rail-2);color:#fff">backend/src/storage.ts</code> <code style="background:var(--rail-2);color:#fff">routes/ia.ts</code></p>
+      <ol class="pasos" style="margin-top:8px">
+        <li><div><span>Lucía: «¿Qué exámenes tengo esta semana y cuánto valen?»</span></div></li>
+        <li><div><span>«¿Qué nota necesito en el T2 para llevar un 5?» Usa sus notas.</span></div></li>
+        <li><div><span>Cambiar al modo local y preguntar a Ollama.</span></div></li>
+      </ol>
+      <p class="codigo"><code style="background:var(--rail-2);color:#fff">backend/src/routes/ia.ts</code> <code style="background:var(--rail-2);color:#fff">frontend/src/pages/ia.ts</code></p>
     </div>
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/c" data-corto="Deep-dive C" data-sub="el hackathon y las notas" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/hackathon" data-corto="A fondo: hackathon" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>Cómo funciona un hackathon en Commit (y las notas).</h1>
   <p class="lead">Las reglas del juego las guarda la base de datos, no un <code>if</code> que se pueda saltar.</p>
   <div class="cuerpo cols c21">
@@ -656,7 +673,6 @@ kbd{font:600 12px var(--text);background:var(--surface);border-radius:6px;paddin
 <footer class="pie">
   <span class="donde" aria-live="polite"><span id="contador" class="num">1 / 16</span> · <code id="rama">init</code></span>
   <span class="sp"></span>
-  <span class="teclas"><kbd>←</kbd> <kbd>→</kbd> para avanzar · <kbd>F</kbd> pantalla completa</span>
   <button class="btn" id="ant" type="button"><svg class="ico" viewBox="0 0 24 24" style="transform:scaleX(-1)"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Anterior</button>
   <button class="btn prim" id="sig" type="button">Siguiente<svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
 </footer>
