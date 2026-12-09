@@ -649,3 +649,21 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - No se añadió un limitador de peticiones por IP a dos días de la exposición: es otra dependencia y el login ya tiene su propio bloqueo. Queda descartada con su motivo, no ignorada.
 
 **Correcciones:** el script en Python que editaba los archivos no aplicó los cambios en `ical.ts` y su test (con barras invertidas), aunque no dio error. Se vio en el `git diff` y se rehicieron con el editor.
+
+---
+
+## 2026-12-09 · Javier · Claude Code · Presentación de la exposición
+
+**Prompt (resumen):** "créame un html para presentar la plataforma: lo que pueden hacer los usuarios y cómo se ha montado (Supabase con Vercel, variables de entorno, GitHub, Dependabot, CI/CD, tests, PRs y merges), para que se vea que había una persona detrás que sabía lo que había que hacer". Después: "¿cumple con lo que pide la guía para la exposición? Pone que hay que desplegarlo en local y probar los tests" y "rehazla siguiendo la guía, más cómoda y sin palabras como pooler".
+
+**Resultado:** `docs/presentacion/index.html` con 21 diapositivas en las cuatro partes del apartado 4 de la guía, y el guion reorganizado igual (unos 60 minutos). Se diseñó con la skill Impeccable: tres direcciones en una página de decisión (se eligió «el historial del repo»: el índice es un grafo de ramas) y una revisión final por un subagente sin el contexto de la conversación.
+
+**Decisiones de la IA que conviene destacar:**
+- La guía estaba en un archivo de Microsoft Loop en binario. Se sacó el texto descomprimiendo sus bloques, y así se vio que faltaban dos partes obligatorias (en local con tests, y los deep-dives) y que el guion de 29 minutos no llegaba al mínimo de 50.
+- Las cifras salen del repo (tests contados por paquete, PRs de GitHub) y no hay ningún secreto: de las variables, solo los nombres.
+
+**Correcciones:**
+- La primera versión decía «Cinco piezas» con seis pegatinas en el plano, y «arreglamos 6 alertas» enumerando 3. Lo vio la revisión final.
+- El ajuste al proyector medía mal la altura: una diapositiva se cortaba a 1280×720 aunque la comprobación decía que cabía. Ahora busca el zoom más grande que cabe, con un mínimo de 0,8 para que el exceso de texto se vea en el ensayo.
+- En el móvil, las pegatinas del plano se montaban unas encima de otras y el botón «Siguiente» se salía de la pantalla.
+
