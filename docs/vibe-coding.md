@@ -622,3 +622,15 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Una tarea que cuenta para nota crea su evaluación: se excluyen las evaluaciones con tarea para no avisar dos veces de lo mismo.
 
 **Correcciones:** al recargar el seed, las dos tareas de demo salían como «Tarea nueva · este minuto» encima del aviso de Ana del paso 1 del guion (y una ya había cerrado): ahora el seed les pone fecha de creación, como ya hacía con los avisos y los apuntes.
+
+---
+
+## 2026-12-08 · Javier · Claude Code · Repaso de Hoy en el móvil
+
+**Prompt (resumen):** "¿qué queda por hacer?" → repasar en un iPhone emulado lo añadido esta semana antes de cerrar.
+
+**Resultado:** en el móvil, «Por entregar» quedaba al final de Hoy, después del asistente, lo próximo y los recursos. Ahora las dos columnas se deshacen en el móvil (`display: contents`) y sube justo debajo de las clases. En escritorio no cambia nada. De paso, los comandos de Ollama se salían de la tarjeta del asistente: se cortan con `overflow-wrap: anywhere`.
+
+**Correcciones:** primero se usó `break-all`, pero partía las palabras por cualquier sitio («sete|nv»). `overflow-wrap: anywhere` corta antes por los espacios.
+
+**Lección:** el PR de release a `master` se mergeó sin pegar antes la migración en Supabase, y la campana y las notas fallaron en producción hasta que se pegó. A partir de ahora, comprobarlo con `select migration_name from "_prisma_migrations" order by finished_at desc limit 1;` antes de mergear.
