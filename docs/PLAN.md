@@ -373,6 +373,8 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 - **Arregladas (6):** el registro comprobaba el formato del email con una regex que tarda segundos con textos enormes (ReDoS: 90 KB ≈ 4 s), así que ahora se rechaza antes cualquier email de más de 254 caracteres. El iCal no escapaba el `;` (`'\;'` en JS es solo `;`), y el test tenía el mismo error. El CI y el CD ahora dan al token de GitHub solo permiso de lectura (`permissions: contents: read`).
 - **Descartadas (2), con su motivo en GitHub:** la contraseña que imprime el seed es la de demo, pública en el README; y el límite de peticiones por IP (el login ya bloquea tras 5 fallos por email) queda para después de la exposición.
 
+**Hecho (09/12): la presentación, rama `docs/presentacion`:** `docs/presentacion/index.html`, un solo archivo que se abre sin internet (fuentes incrustadas), con 21 diapositivas en el orden del apartado 4 de la guía: (1) demo en vivo, (2) despliegue en local y tests en directo, (3) stack, arquitectura, Supabase y Vercel, variables, ramas y PRs, CI/CD, seguridad y vibe coding, y (4) un deep-dive por persona (A, B y C, sin nombres todavía). El índice de la izquierda es un grafo de ramas: cada parte, una rama con su color. Se navega con las flechas, F para pantalla completa y `#n` en la URL, y se ajusta sola a un proyector de 1280×720. El guion (`docs/guion-demo.md`) sigue las mismas partes y dura unos 60 minutos (la guía pide 50-120).
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.

@@ -227,6 +227,141 @@
         ],
         "createdAt": "2026-11-27T15:24:10.302Z",
         "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/gitlog.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.156Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/gitlog.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.176Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/gitlog.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.196Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/gitlog.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.215Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/gitlog.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.235Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/plano.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.255Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/plano.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.275Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/plano.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.294Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/plano.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.314Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/plano.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.334Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/app.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.354Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/app.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.373Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/app.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.392Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-font-size",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/app.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.412Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
+      },
+      {
+        "rule": "design-system-radius",
+        "value": "*",
+        "files": [
+          ".impeccable/mocks/decision/app.html"
+        ],
+        "createdAt": "2026-12-09T09:12:28.431Z",
+        "reason": "Claude: throwaway decision sketch under .impeccable/mocks (gitignored, never shipped)"
       }
     ]
   }
