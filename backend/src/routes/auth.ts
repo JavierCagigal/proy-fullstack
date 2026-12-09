@@ -15,7 +15,8 @@ authRouter.post('/auth/registro', async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase()
   const password = String(req.body?.password ?? '')
   // bcrypt solo usa los primeros 72 bytes
-  if (!nombre || !EMAIL.test(email) || password.length < 8 || password.length > 72) {
+  // Longitud antes que formato: con textos enormes la regex tarda segundos (ReDoS); un email tiene como mucho 254
+  if (!nombre || email.length > 254 || !EMAIL.test(email) || password.length < 8 || password.length > 72) {
     return void res.status(400).json({ error: 'Pon tu nombre, un email válido y una contraseña de 8 a 72 caracteres' })
   }
   const entrada = await claseParaEntrar(req.body)

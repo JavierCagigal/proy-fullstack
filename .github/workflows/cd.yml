@@ -12,6 +12,10 @@ concurrency:
   group: produccion
   cancel-in-progress: false
 
+# El token de GitHub solo lee el código: ningún paso escribe en el repo
+permissions:
+  contents: read
+
 jobs:
   checks:
     uses: ./.github/workflows/ci.yml

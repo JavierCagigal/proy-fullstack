@@ -634,3 +634,18 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Correcciones:** primero se usó `break-all`, pero partía las palabras por cualquier sitio («sete|nv»). `overflow-wrap: anywhere` corta antes por los espacios.
 
 **Lección:** el PR de release a `master` se mergeó sin pegar antes la migración en Supabase, y la campana y las notas fallaron en producción hasta que se pegó. A partir de ahora, comprobarlo con `select migration_name from "_prisma_migrations" order by finished_at desc limit 1;` antes de mergear.
+
+---
+
+## 2026-12-09 · Javier · Claude Code · Code scanning (CodeQL)
+
+**Prompt (resumen):** "¿activamos el code scanning alerts?" y, tras ver las alertas, "sí, arréglalos y descarta las otras dos".
+
+**Resultado:** CodeQL activado con la configuración por defecto. De las 8 alertas del primer análisis se arreglaron 6: la ReDoS del email en el registro, el `;` sin escapar en el iCal y los permisos del token en el CI y el CD. Las otras 2 se descartaron en GitHub con su motivo.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de decidir, se midió si la ReDoS era real: un email falso de 90 KB (cabe en el límite de `express.json`) tenía la API ocupada unos 4 s. Se arregla comprobando la longitud antes que el formato, en una línea y sin cambiar la regex.
+- La alerta del iCal ("se reemplaza una cadena por sí misma") parecía cosmética, pero era un bug: `'\;'` en JavaScript es solo `;`. El test tenía el mismo error, así que daba por bueno el resultado incorrecto.
+- No se añadió un limitador de peticiones por IP a dos días de la exposición: es otra dependencia y el login ya tiene su propio bloqueo. Queda descartada con su motivo, no ignorada.
+
+**Correcciones:** el script en Python que editaba los archivos no aplicó los cambios en `ical.ts` y su test (con barras invertidas), aunque no dio error. Se vio en el `git diff` y se rehicieron con el editor.

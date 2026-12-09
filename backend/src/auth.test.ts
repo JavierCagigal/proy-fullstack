@@ -28,6 +28,10 @@ describe('registro y sesión', () => {
   it('rechaza datos inválidos, códigos de clase que no existen y emails repetidos', async () => {
     const { codigo } = await clase()
     await request(app).post('/api/auth/registro').send({ nombre: 'X', email: 'no-es-email', password: PASSWORD, codigo }).expect(400)
+    // Un "email" enorme se rechaza al momento, sin pasar por la regex (ReDoS: 90 KB tardaban ~4 s)
+    const antes = Date.now()
+    await request(app).post('/api/auth/registro').send({ nombre: 'X', email: `a@${'.'.repeat(90_000)}@`, password: PASSWORD, codigo }).expect(400)
+    expect(Date.now() - antes).toBeLessThan(500)
     await request(app).post('/api/auth/registro').send({ nombre: 'X', email: email('corta'), password: '123', codigo }).expect(400)
     await request(app).post('/api/auth/registro').send({ nombre: 'X', email: email('sin-clase'), password: PASSWORD, codigo: 'NOEXISTE' }).expect(400)
 
