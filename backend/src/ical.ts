@@ -6,7 +6,7 @@ export type Evento = { uid: string; resumen: string; descripcion?: string; lugar
   | { semanal: { dia: number; inicio: string; fin: string; desde: Date; hasta: Date } } // dia: 1 = lunes … 5 = viernes; horas "08:30" en Madrid
 )
 
-const escapar = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
+const escapar = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n')
 const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 const dosCifras = (n: number) => String(n).padStart(2, '0')
 

@@ -4,7 +4,7 @@ import { ical, plegar } from './ical.js'
 describe('iCal', () => {
   it('escapa el texto, usa CRLF y pliega las líneas largas en 75 octetos', () => {
     const texto = ical('Commit · Lucía', [{ uid: 'e1', resumen: 'Examen: T2, tipos; DOM\\eventos', inicio: new Date('2026-12-06T08:30:00Z'), fin: new Date('2026-12-06T09:30:00Z') }], new Date('2026-12-01T00:00:00Z'))
-    expect(texto).toContain('SUMMARY:Examen: T2\\, tipos\; DOM\\\\eventos\r\n')
+    expect(texto).toContain('SUMMARY:Examen: T2\\, tipos\\; DOM\\\\eventos\r\n')
     expect(texto).toContain('DTSTART:20261206T083000Z\r\nDTEND:20261206T093000Z')
     expect(texto.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
     expect(texto.endsWith('END:VCALENDAR\r\n')).toBe(true)

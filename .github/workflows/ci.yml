@@ -8,6 +8,10 @@ on:
     branches: [test]
   workflow_call:
 
+# El token de GitHub solo lee el código: ningún paso escribe en el repo
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest

@@ -369,6 +369,10 @@ Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 
 **Hecho (08/12): repaso en el móvil, rama `fix/hoy-movil-por-entregar`:** en Hoy, «Por entregar» sale justo debajo de las clases (antes quedaba al final, tras el asistente y los recursos); en el escritorio no cambia. Los comandos largos de Ollama del asistente ya no se salen de la tarjeta.
 
+**Hecho (09/12): code scanning con CodeQL, rama `fix/code-scanning`:** activado en el repo con la configuración por defecto (JS/TS y GitHub Actions, en cada PR y cada semana; no es un check obligatorio). El primer análisis dio 8 alertas:
+- **Arregladas (6):** el registro comprobaba el formato del email con una regex que tarda segundos con textos enormes (ReDoS: 90 KB ≈ 4 s), así que ahora se rechaza antes cualquier email de más de 254 caracteres. El iCal no escapaba el `;` (`'\;'` en JS es solo `;`), y el test tenía el mismo error. El CI y el CD ahora dan al token de GitHub solo permiso de lectura (`permissions: contents: read`).
+- **Descartadas (2), con su motivo en GitHub:** la contraseña que imprime el seed es la de demo, pública en el README; y el límite de peticiones por IP (el login ya bloquea tras 5 fallos por email) queda para después de la exposición.
+
 **Siguiente:**
 1. Ensayo el 10/12 (guion en `docs/guion-demo.md`): crear el bucket `recursos` y las 2 variables (pasos en `despliegue.md` §7).
 2. Volver a ejecutar el seed en Supabase (los datos nuevos) tras pasar este cambio a `master`.
