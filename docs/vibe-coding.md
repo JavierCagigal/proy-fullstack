@@ -680,3 +680,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El error no era de la base de datos (`migrate status` decía que estaba al día): `migrate dev` crea una base de datos sombra copiando `template1`, y `prisma dev` usa justo `template1` como principal, así que la sombra nacía con las tablas. Fallaba siempre que se repetía el comando, también en directo. `migrate deploy` no usa sombra y es lo mismo que hacen el CI y producción.
 
 **Correcciones:** el guion decía que el aviso de «IA saturada» proponía el modo local; solo lo hacen el de falta de clave y el de preguntas agotadas.
+
+---
+
+## 2026-12-09 · Javier · Claude Code · Reparto de la exposición
+
+**Prompt (resumen):** "Javi la 1, Miguel hasta la demo, Alejandro la demo en directo creando una clase para que los alumnos se unan con un QR, la prueba en local y cómo está montado Javier, y cada uno su deep-dive" y "A Alejandro y C Miguel".
+
+**Resultado:** tabla de reparto al principio del guion, nombres en cada parte y en las diapositivas (agenda y deep-dives), y el paso 13 del recorrido rehecho: el admin crea una clase en directo, la clase entra por QR y dos o tres por código, que Alejandro acepta.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de dar por buena la idea del QR se comprobó en el código: solo el admin crea clases, el QR mete al alumno sin aceptar y el código lo deja pendiente. Por eso se proponen las dos vías, para enseñar también ese permiso.
+- El primer reparto le daba a Javier más de la mitad del tiempo; se propuso que Miguel contase las ramas, el CI/CD y la seguridad (14-16) para equilibrarlo, y se aceptó.
+
+**Correcciones:** en la agenda, «Alejandro, Javier y Miguel» ocupaba dos líneas y descuadraba la tarjeta (ahora «Los tres»), y los nombres de los deep-dives no se veían a 1280×720 porque el subtítulo del índice se oculta en pantallas bajas: ahora van en el propio nombre de la diapositiva.

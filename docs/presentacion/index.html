@@ -135,6 +135,7 @@ th.c{text-align:center}
 .parte .pegatina{align-self:flex-start}
 .parte .filas span{color:var(--ink)}
 .parte .min{margin-top:auto;font:800 22px/1 var(--display);color:var(--ink)}
+.parte .quien{margin-top:-6px;font-size:14px;color:var(--muted)}
 .term{background:var(--ink);border-radius:14px;padding:22px 24px;font:500 15px/1.4 var(--mono);color:#fff}
 .term p{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;padding:7px 0}
 .term p::before{content:"$";color:var(--lemon);margin-right:-8px}
@@ -243,13 +244,13 @@ th.c{text-align:center}
   <p class="lead">Primero la app funcionando; después, cómo se arranca y se prueba; luego, cómo está hecha; y al final, una parte a fondo cada uno.</p>
   <div class="cuerpo cols c4">
     <div class="panel parte"><span class="pegatina" style="background:var(--lemon);--giro:-2deg">1 · Demo</span>
-      <ul class="filas"><li><span>Qué hace cada rol</span></li><li><span>La app en directo, sobre producción</span></li></ul><p class="min">15 min</p></div>
+      <ul class="filas"><li><span>Qué hace cada rol</span></li><li><span>La app en directo, sobre producción</span></li></ul><p class="min">15 min</p><p class="quien">Miguel y Alejandro</p></div>
     <div class="panel parte"><span class="pegatina" style="background:var(--mint);--giro:1.5deg">2 · En local</span>
-      <ul class="filas"><li><span>Arrancarla en nuestro portátil</span></li><li><span>Los tests, en directo</span></li></ul><p class="min">10 min</p></div>
+      <ul class="filas"><li><span>Arrancarla en nuestro portátil</span></li><li><span>Los tests, en directo</span></li></ul><p class="min">10 min</p><p class="quien">Javier</p></div>
     <div class="panel parte"><span class="pegatina" style="background:var(--sky);--giro:-1deg">3 · Por dentro</span>
-      <ul class="filas"><li><span>Tecnologías y arquitectura</span></li><li><span>Supabase, Vercel, GitHub y CI/CD</span></li><li><span>Cómo usamos la IA</span></li></ul><p class="min">15 min</p></div>
+      <ul class="filas"><li><span>Tecnologías y arquitectura</span></li><li><span>Supabase, Vercel, GitHub y CI/CD</span></li><li><span>Cómo usamos la IA</span></li></ul><p class="min">15 min</p><p class="quien">Javier y Miguel</p></div>
     <div class="panel parte"><span class="pegatina" style="background:var(--pink);--giro:2deg">4 · A fondo</span>
-      <ul class="filas"><li><span>Un deep-dive de 5 minutos por persona</span></li></ul><p class="min">15 min</p></div>
+      <ul class="filas"><li><span>Un deep-dive de 5 minutos por persona</span></li></ul><p class="min">15 min</p><p class="quien">Los tres</p></div>
   </div>
 </section>
 
@@ -590,7 +591,7 @@ th.c{text-align:center}
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/permisos" data-corto="A fondo: permisos" data-sub="deep-dive" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/permisos" data-corto="Permisos · Alejandro" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>Login, GitHub y permisos: quién eres y qué puedes ver.</h1>
   <p class="lead">Todo lo que decide el servidor antes de enseñarte una pantalla.</p>
   <div class="cuerpo cols c21">
@@ -603,7 +604,7 @@ th.c{text-align:center}
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/ia" data-corto="A fondo: la IA" data-sub="deep-dive" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/ia" data-corto="La IA · Javier" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>La IA de Commit: en nuestro servidor o en tu ordenador.</h1>
   <p class="lead">Un asistente que conoce tu agenda y tus apuntes. Tú eliges dónde se responde: con Claude en nuestro servidor, o con tu propio Ollama, sin que la pregunta salga de tu ordenador.</p>
   <div class="cuerpo cols c3">
@@ -635,7 +636,7 @@ th.c{text-align:center}
   </div>
 </section>
 
-<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/hackathon" data-corto="A fondo: hackathon" data-sub="deep-dive" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/hackathon" data-corto="Hackathon · Miguel" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>Cómo funciona un hackathon en Commit (y las notas).</h1>
   <p class="lead">Las reglas del juego las guarda la base de datos, no un <code>if</code> que se pueda saltar.</p>
   <div class="cuerpo cols c21">

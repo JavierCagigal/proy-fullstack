@@ -158,7 +158,7 @@ Un único `package.json` raíz con **npm workspaces** para lanzar todo con `npm 
 | B | Frontend: router History API, componentes, layout; asignaturas/recursos con visibilidad y subida de archivos | "Una SPA sin framework + archivos con URLs firmadas" |
 | C | Evaluaciones + notas, retos/hackathons (equipos, entregas, votos), propuestas, ofertas | "Cómo funciona un hackathon en Commit" |
 
-> **Cambio (09/12):** Javier hace su deep-dive sobre **la IA** (Claude en el servidor y Ollama en local). Sale el de "Una SPA sin framework + archivos", que ya se cuenta por encima en la parte de arquitectura. Login y permisos (A) y el hackathon (C) quedan para Miguel y Alejandro.
+> **Cambio (09/12):** Javier hace su deep-dive sobre **la IA** (Claude en el servidor y Ollama en local). Sale el de "Una SPA sin framework + archivos", que ya se cuenta por encima en la parte de arquitectura. Login y permisos (A) los hace **Alejandro** y el hackathon (C), **Miguel**. Reparto de la exposición: Javier abre (1), Miguel cuenta la idea y los roles (2-6), Alejandro hace la demo en directo con la clase uniéndose por QR a una clase creada ahí mismo (7), Javier hace la parte en local y tests y casi todo el «por dentro» (8-13 y 17) y Miguel las ramas, el CI/CD y la seguridad (14-16). El detalle, en `docs/guion-demo.md`.
 
 Cada uno hace los tests de su bloque. Los E2E se reparten por flujo.
 
