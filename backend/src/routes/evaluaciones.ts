@@ -74,7 +74,10 @@ export async function cabe(asignaturaId: number, peso: number | undefined, sinCo
   if (peso === undefined) return null
   const { _sum } = await prisma.evaluacion.aggregate({ where: { asignaturaId, id: { not: sinContar } }, _sum: { peso: true } })
   const repartido = _sum.peso ?? 0
-  return repartido + peso > 100.001 ? `Ya has repartido el ${repartido} % de la nota: esta evaluación puede valer como mucho un ${Math.max(0, 100 - repartido)} %` : null
+  if (repartido + peso <= 100.001) return null
+  return repartido >= 99.999
+    ? 'Ya has repartido el 100 % de la nota: para que esta cuente, baja antes el % de otra evaluación'
+    : `Ya has repartido el ${repartido} % de la nota: esta evaluación puede valer como mucho un ${100 - repartido} %`
 }
 
 // ── Calendario ─────────────────────────────────────────────────────────────
