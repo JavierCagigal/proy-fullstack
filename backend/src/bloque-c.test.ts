@@ -34,6 +34,7 @@ describe('evaluaciones y notas', () => {
     await crear().expect(400)
     expect((await crear(70).expect(400)).body.error).toContain('como mucho un 60 %')
     const practica = (await crear(60).expect(201)).body.id
+    expect((await crear(5).expect(400)).body.error).toContain('baja antes el % de otra') // con el 100 % repartido no invita a poner un 0 %
     await profe.agent.patch(`/api/evaluaciones/${e}`).send({ peso: 50 }).expect(400)
     await profe.agent.patch(`/api/evaluaciones/${practica}`).send({ peso: 50 }).expect(200) // se compara sin contarse a sí misma
 

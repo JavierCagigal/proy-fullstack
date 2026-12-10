@@ -694,3 +694,16 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - El primer reparto le daba a Javier más de la mitad del tiempo; se propuso que Miguel contase las ramas, el CI/CD y la seguridad (14-16) para equilibrarlo, y se aceptó.
 
 **Correcciones:** en la agenda, «Alejandro, Javier y Miguel» ocupaba dos líneas y descuadraba la tarjeta (ahora «Los tres»), y los nombres de los deep-dives no se veían a 1280×720 porque el subtítulo del índice se oculta en pantallas bajas: ahora van en el propio nombre de la diapositiva.
+
+---
+
+## 2026-12-10 · Javier · Claude Code · Tarea que no cuenta para nota con el 100 % repartido
+
+**Prompt (resumen):** "al crear una tarea que no cuenta para nota, pero ya está al 100 % las notas, no deja, aun marcando que no cuenta para nota".
+
+**Resultado:** el % y el tipo van en un `<fieldset>` que se desactiva al desmarcar «Cuenta para nota», así que el navegador ya no los valida ni los envía. Con el 100 % repartido, el error ya no dice «como mucho un 0 %», sino que bajes el % de otra evaluación, y en las tareas añade «si no tiene que contar, desmarca «Cuenta para nota»». Test E2E del flujo y una comprobación más en `bloque-c.test.ts`.
+
+**Decisiones de la IA que conviene destacar:**
+- Antes de tocar nada se probó la API directamente: creaba la tarea sin problema, así que el fallo estaba en el formulario. Se reprodujo con Playwright: el error invitaba a poner un 0, el campo tiene `min="1"` y, al desmarcar, se escondía pero el navegador seguía validándolo; como no puede enseñar el aviso de un campo oculto, el formulario no se enviaba y no decía nada.
+
+**Correcciones:** el primer E2E fallaba por un selector que encontraba dos textos «No cuenta para nota»; se usó `exact`.

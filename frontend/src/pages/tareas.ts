@@ -60,13 +60,13 @@ function formTarea(t?: Tarea) {
       </div>
       <div>
         <label class="flex cursor-pointer items-center gap-2.5 font-semibold"><input type="checkbox" name="cuenta" ${!t || ev ? 'checked' : ''} class="size-4 accent-ink">Cuenta para nota</label>
-        <div class="mt-3 hidden gap-5 group-has-[[name=cuenta]:checked]:grid sm:grid-cols-2">
+        <fieldset data-nota ${t && !ev ? 'disabled' : ''} class="mt-3 hidden gap-5 group-has-[[name=cuenta]:checked]:grid sm:grid-cols-2">
           <label class="block font-semibold">Tipo
             <select name="tipo" class="campo">${TIPOS.map(([v, l]) => `<option value="${v}" ${(ev?.tipo ?? 'practica') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
           </label>
           <label class="block font-semibold">Vale (% de la nota final)<input name="peso" type="number" min="1" max="100" step="any" value="${ev?.peso ?? ''}" class="campo" placeholder="20"></label>
           <p class="text-sm text-muted sm:col-span-2">Sale como una columna más del cuaderno de notas. La nota que pongas a cada entrega llega allí sola, la misma para todo el grupo.</p>
-        </div>
+        </fieldset>
         ${ev ? '<p class="mt-2 hidden text-sm font-medium text-danger group-has-[[name=cuenta]:not(:checked)]:block">Si deja de contar, su columna y sus notas se borran del cuaderno.</p>' : ''}
       </div>
       <label class="block font-semibold">${t?.archivos.length ? 'Añadir archivos' : 'Archivos'} <span class="font-normal text-muted">(opcional: plantillas, PDF, ZIP o código; máx. 20 MB cada uno)</span>
@@ -79,6 +79,12 @@ function formTarea(t?: Tarea) {
       </div>
     </form>`
 }
+
+// Si no cuenta para nota, su % y su tipo se desactivan: el navegador no los valida (un 0 escondido bloqueaba el envío sin decir nada).
+document.addEventListener('change', (e) => {
+  const c = e.target as HTMLInputElement
+  if (c.name === 'cuenta' && c.form?.matches('[data-tarea-form]')) c.form.querySelector<HTMLFieldSetElement>('[data-nota]')!.disabled = !c.checked
+})
 
 /** Guarda la tarea (nueva o editada) y sube sus archivos. Devuelve su id. */
 async function guardarTarea(form: HTMLFormElement, asignaturaId: number | string, aviso: (t: string) => void) {
