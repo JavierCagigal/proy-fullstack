@@ -100,7 +100,7 @@ tareasRouter.post('/asignaturas/:id/tareas', requireRol(), async (req, res) => {
   const d = datosTarea(req.body)
   if (typeof d === 'string') return error(res, 400, d)
   const noCabe = await cabe(a.id, d.nota?.peso)
-  if (noCabe) return error(res, 400, noCabe)
+  if (noCabe) return error(res, 400, `${noCabe}. Si no tiene que contar, desmarca «Cuenta para nota»`)
   const { nota: _, ...data } = d
   const ev = evaluacionDe(d)
   res.status(201).json(await prisma.tarea.create({
@@ -115,7 +115,7 @@ tareasRouter.put('/tareas/:id', async (req, res) => {
   const d = datosTarea(req.body)
   if (typeof d === 'string') return error(res, 400, d)
   const noCabe = await cabe(t.asignaturaId, d.nota?.peso, t.evaluacionId ?? undefined)
-  if (noCabe) return error(res, 400, noCabe)
+  if (noCabe) return error(res, 400, `${noCabe}. Si no tiene que contar, desmarca «Cuenta para nota»`)
   const { nota: _, ...data } = d
   const ev = evaluacionDe(d)
   const evaluacion = ev

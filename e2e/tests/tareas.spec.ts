@@ -84,6 +84,27 @@ test('tareas: la profe crea una en grupo que cuenta para nota, dos alumnos entre
   await expect(page.getByRole('link', { name: new RegExp(titulo) })).toHaveCount(0)
 })
 
+test('tareas: con el 100 % de la nota repartido, la profe publica una tarea que no cuenta para nota aunque haya escrito un %', async ({ page }) => {
+  const titulo = `Sin nota E2E ${crypto.randomUUID().slice(0, 6)}`
+  await entrar(page, 'ana@dawhub.dev')
+  const asignaturas: { id: number; nombre: string }[] = await (await page.request.get('/api/asignaturas')).json()
+  await page.goto(`/asignaturas/${asignaturas.find((a) => a.nombre === 'Desarrollo Web en Entorno Cliente')!.id}`) // DWEC tiene el 100 % repartido
+  await page.getByRole('button', { name: 'Nueva tarea' }).click()
+  const form = page.locator('form[data-tarea-form]')
+  await form.getByLabel('Título', { exact: true }).fill(titulo)
+  await form.getByLabel('Fecha límite de entrega').fill(enDias(3))
+  await form.getByLabel('Vale (% de la nota final)').fill('10')
+  await form.getByRole('button', { name: 'Publicar tarea' }).click()
+  await expect(form.getByRole('alert')).toContainText('desmarca «Cuenta para nota»')
+
+  // Un 0 que no vale (mínimo 1) se queda escondido al desmarcar: antes bloqueaba el envío sin decir nada
+  await form.getByLabel('Vale (% de la nota final)').fill('0')
+  await form.getByLabel('Cuenta para nota').uncheck()
+  await form.getByRole('button', { name: 'Publicar tarea' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+  await expect(page.getByText('No cuenta para nota', { exact: true })).toBeVisible()
+})
+
 test('Hoy y el calendario: la alumna ve lo que le queda por entregar y cada tarea lleva a su página', async ({ page }) => {
   // Del seed: «Práctica · Landing accesible» (DIW, cuenta para nota, Lucía aún sin grupo) y «Ejercicios · Eventos del DOM» (DWEC, no cuenta, cerrada)
   await entrar(page, 'lucia@dawhub.dev')
