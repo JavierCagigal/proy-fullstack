@@ -333,6 +333,48 @@ th.c{text-align:center}
   </div>
 </section>
 
+<section class="slide" data-carril="1" data-color="lemon" data-rama="demo/accesos" data-corto="Accesos y BD" data-sub="rol, clase y aceptado" aria-roledescription="diapositiva">
+  <h1>Qué ves lo decide tu fila de la base de datos.</h1>
+  <p class="lead">Tres columnas de la tabla <code>Usuario</code> lo deciden todo: <code>rol</code>, <code>claseId</code> y <code>aceptado</code>. El navegador las usa para llevarte a la pantalla adecuada, y la API, para decidir qué datos te da.</p>
+  <div class="cuerpo cols c2">
+    <div>
+      <p class="fichero">frontend/src/main.ts · la guardia, simplificado</p>
+<pre class="fragmento"><i>// Sin clase o sin aceptar: solo puede unirse</i>
+const pendiente = (u) => u.rol === 'alumno'
+  &amp;&amp; !(<mark>u.claseId</mark> &amp;&amp; <mark>u.aceptado</mark>)
+
+const guard = (path) => {
+  const u = usuario()      <i>// de GET /api/me</i>
+  if (!u)                  <i>// sin sesión</i>
+    return publica(path) ? null : <mark>'/login'</mark>
+  if (pendiente(u) &amp;&amp; path !== '/unirse')
+    return <mark>'/unirse'</mark>
+  return publica(path) ? '/' : null
+}</pre>
+      <p class="explica">Solo redirige, por comodidad: cambia la URL con <code>replaceState</code> y no deja la ruta prohibida en el historial.</p>
+    </div>
+    <div>
+      <p class="fichero">backend/src/routes/clases.ts</p>
+<pre class="fragmento"><i>// Qué clases ve cada uno, según su fila</i>
+async function misClases(u) {
+  if (<mark>u.rol === 'admin'</mark>) return null  <i>// todas</i>
+  if (<mark>u.rol === 'alumno'</mark>)
+    return u.claseId &amp;&amp; u.aceptado
+      ? [u.claseId] : []             <i>// la suya</i>
+  <i>// profesor: tutor, asignado o con asignatura</i>
+  const clases = await prisma.clase.findMany(…)
+  return clases.map((c) => c.id)
+}
+
+<i>// Y cada consulta se filtra con eso</i>
+prisma.reto.findMany({
+  where: <mark>enClases(await misClases(u))</mark> })</pre>
+      <p class="explica">Esto es lo que protege: un alumno sin aceptar recibe <code>[]</code> y no ve nada, aunque escriba la URL a mano.</p>
+    </div>
+  </div>
+  <p class="prueba"><b>Cuando cambia la fila</b><span>El tutor acepta a Lucía (<code>aceptado = true</code>) y, en su siguiente petición, ya ve su clase: el rol y la clase se leen de la BD cada vez. Lo comprueba <code>clases.test.ts</code> «con el código queda pendiente: no ve nada hasta que su tutor lo acepta».</span></p>
+</section>
+
 <section class="slide" data-carril="0" data-rama="merge: demo" data-corto="Demo en directo" data-sub="sobre producción" aria-roledescription="diapositiva">
   <h1>Ahora, en directo y sobre producción.</h1>
   <p class="lead">Dos ventanas: Lucía (alumna de 2º DAW) y Ana (su profesora y tutora). Todo lo que hace una le llega a la otra.</p>
@@ -437,6 +479,36 @@ th.c{text-align:center}
       <p style="margin-top:14px">Los E2E tardan unos minutos: los lanzamos y seguimos con la siguiente parte.</p>
     </div>
   </div>
+</section>
+
+<section class="slide" data-carril="1" data-color="sky" data-rama="stack/pwa" data-corto="PWA" data-sub="instalable en el móvil" aria-roledescription="diapositiva">
+  <h1>Commit se instala en el móvil como una app.</h1>
+  <p class="lead">Es una PWA: la misma web, con un manifiesto que le dice al móvil cómo instalarla. Sin tiendas de apps y sin código aparte.</p>
+  <div class="cuerpo cols c21">
+    <div>
+      <p class="fichero">frontend/public/manifest.webmanifest · resumido</p>
+<pre class="fragmento">{
+  "name": "Commit",
+  "start_url": "/",
+  "display": <mark>"standalone"</mark>,
+  "theme_color": "#2b2f36",
+  "icons": [ <i>192 px, 512 px y uno «maskable»</i> ]
+}</pre>
+      <p class="fichero" style="margin-top:14px">frontend/index.html</p>
+<pre class="fragmento">&lt;link rel=<mark>"manifest"</mark> href="/manifest.webmanifest"&gt;
+&lt;link rel=<mark>"apple-touch-icon"</mark> href="/apple-touch-icon.png"&gt;
+&lt;meta name="theme-color" content="#2b2f36"&gt;</pre>
+    </div>
+    <div class="panel">
+      <h2>Cómo funciona</h2>
+      <ul class="filas" style="margin-top:8px">
+        <li><b>Instalar</b><span>Android: «Instalar app». iPhone: Compartir → «Añadir a pantalla de inicio».</span></li>
+        <li><b>Como una app</b><span><code>standalone</code>: sin barra del navegador, con su icono y su color.</span></li>
+        <li><b>Sin service worker</b><span>A propósito: Chrome ya no lo pide, y una caché mal hecha serviría una versión vieja el día de la demo.</span></li>
+      </ul>
+    </div>
+  </div>
+  <p class="prueba"><b>El test</b><span><code>navegacion.spec.ts</code> «se puede instalar como app (PWA)»: lee el manifiesto, comprueba nombre, <code>start_url</code> y <code>standalone</code>, y que cada icono existe y es un PNG.</span><code>npm run test:e2e -- tests/navegacion.spec.ts</code></p>
 </section>
 
 <section class="slide" data-carril="1" data-color="sky" data-rama="stack/tecnologias" data-corto="Tecnologías" data-sub="qué usamos y por qué" aria-roledescription="diapositiva">

@@ -775,3 +775,41 @@ Se añadió un estilo `.fragmento` para el código, con los colores de la presen
 **Correcciones:** ninguna. Se comprobó con capturas a 1280×720 y 1920×1080 que las tres caben sin scroll, que no se corta ningún fragmento y que el índice lateral, con 26 entradas, sigue entrando entero.
 
 ---
+
+## 2026-12-11 · Javier · Claude Code · Diapositiva técnica de accesos según la base de datos
+
+**Prompt (resumen):** "Agrega una diapositiva de base de datos justo debajo de alumno o roles, donde expliquemos de manera más técnica cómo funcionan los accesos y las redirecciones según la base de datos de cada usuario, incluso con el código de cómo se controla".
+
+**Resultado:** una diapositiva nueva (7, «Qué ves lo decide tu fila de la base de datos»), justo después de «Roles y permisos». Muestra:
+- las tres columnas de `Usuario` que deciden el acceso (`rol`, `claseId` y `aceptado`);
+- la guardia de `main.ts`, con `pendiente()`: redirige a `/login` o `/unirse`;
+- `misClases()` de `clases.ts`, con el filtro `enClases()`, que es lo que protege de verdad;
+- y qué pasa cuando cambia la fila (el tutor acepta), con el test que lo comprueba.
+
+El guion se renumeró desde la 7 (ahora hay 27 diapositivas), y Miguel la cuenta antes de la demo.
+
+**Decisiones de la IA que conviene destacar:**
+- Los fragmentos salen de `main.ts` y `clases.ts`, simplificados y marcados así. No se inventan funciones: la consulta del profesor queda como `prisma.clase.findMany(…)`, que es lo que hace el código.
+- Se deja claro qué es comodidad (la guardia del navegador) y qué es seguridad (el filtro de la API).
+
+**Correcciones:** ninguna. Se comprobó con capturas a 1280×720 y 1920×1080 que cabe sin scroll y que no se corta el código.
+
+---
+
+## 2026-12-11 · Javier · Claude Code · Diapositiva de la PWA
+
+**Prompt (resumen):** "Agrega una de PWA justo después de los tests en directo, explicando cómo se ha hecho y cómo funciona, con código si se puede".
+
+**Resultado:** una diapositiva nueva (12, «Commit se instala en el móvil como una app») con:
+- el `manifest.webmanifest` resumido (`standalone`, colores e iconos) y las tres etiquetas de `index.html`;
+- a la derecha, cómo se instala en Android y en iPhone, qué hace `standalone`, y por qué no hay service worker;
+- abajo, el E2E de `navegacion.spec.ts` que lo comprueba y su comando.
+
+El guion se renumeró desde la 12 (ahora hay 28 diapositivas) y la PWA es el paso 4 de la parte 2, mientras corren los E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- El contenido sale de la entrada del 04/12 de este diario y del código. No se añade nada que la app no haga.
+
+**Correcciones:** a 1280×720 la franja del test se salía por debajo. Se acortaron los textos y se quitó la fila «Hecha para el pulgar», que es más de diseño que de PWA. Después se midieron las 28 diapositivas a 1280×720 y a 1920×1080: todas dejan al menos 10 px hasta el pie.
+
+---
