@@ -813,3 +813,17 @@ El guion se renumeró desde la 12 (ahora hay 28 diapositivas) y la PWA es el pas
 **Correcciones:** a 1280×720 la franja del test se salía por debajo. Se acortaron los textos y se quitó la fila «Hecha para el pulgar», que es más de diseño que de PWA. Después se midieron las 28 diapositivas a 1280×720 y a 1920×1080: todas dejan al menos 10 px hasta el pie.
 
 ---
+
+## 2026-12-11 · Javier · Claude Code · Cifras de la presentación al día
+
+**Prompt (resumen):** "Actualiza las cifras de las diapositivas 9, 14 y 21" (los números de cuando había 21 diapositivas; ahora son la 11, la 17 y la 28).
+
+**Resultado:**
+- Ramas y PRs: 96 PRs mergeados (58 a `test` y 38 a `master`).
+- Cierre: 165 commits en `master`, 96 PRs y 112 tests.
+- Los tests ya estaban al día: 60 de backend, 16 de frontend y 36 E2E.
+
+**Decisiones de la IA que conviene destacar:**
+- Las cifras salen de `gh pr list --state merged` y `git rev-list --count origin/master`. Se ponen como quedarán al publicar este mismo cambio: 1 PR más a `test`, 1 a `master` y 3 commits más en `master`, contando los dos merges. Si después entra otro cambio, hay que volver a sumar.
+
+---
