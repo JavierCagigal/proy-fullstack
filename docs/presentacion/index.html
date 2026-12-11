@@ -146,6 +146,14 @@ th.c{text-align:center}
 .flujo i{flex:1;min-width:18px;height:2px;background:var(--muted);position:relative}
 .flujo i::after{content:"";position:absolute;right:-1px;top:-4px;border:5px solid transparent;border-left:7px solid var(--muted);border-right:0}
 .codigo{margin-top:16px;display:flex;flex-wrap:wrap;gap:6px}
+/* Fragmentos de código de los deep-dives: comentarios apagados y lo importante en amarillo */
+.fichero{font:600 13px var(--mono);color:var(--muted);margin-bottom:8px}
+.fragmento{background:var(--ink);color:#e9ebef;border-radius:14px;padding:16px 20px;font:500 13.5px/1.6 var(--mono);white-space:pre;overflow:hidden;margin:0}
+.fragmento i{font-style:normal;color:var(--rail-muted)}
+.fragmento mark{background:none;color:var(--lemon)}
+.explica{margin-top:10px;font-size:15px;color:var(--muted)}
+.prueba{margin-top:18px;background:var(--surface);border-radius:14px;padding:14px 20px;box-shadow:var(--asiento);display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:15px}
+.prueba b{font-weight:700}
 
 /* Pie */
 .pie{display:flex;align-items:center;gap:16px;padding:12px clamp(32px,4.6vw,80px) 18px;font-size:14px;color:var(--muted);border-top:1px solid var(--hairline)}
@@ -601,9 +609,42 @@ th.c{text-align:center}
   </div>
 </section>
 
+<section class="slide" data-carril="0" data-rama="merge: cómo trabajamos" data-corto="Cómo usamos la IA" data-sub="documentos, skills y más" aria-roledescription="diapositiva">
+  <h1>Cómo trabajamos con la IA.</h1>
+  <p class="lead">Claude Code en todas las tareas. Le damos contexto con documentos que mantenemos nosotros, y le cargamos skills para cada tipo de trabajo.</p>
+  <div class="cuerpo cols c3">
+    <div class="panel">
+      <h2>Los documentos que lee</h2>
+      <ul class="filas" style="margin-top:8px">
+        <li><b>AGENTS.md</b><span>Las reglas del curso y del repo. <code>CLAUDE.md</code> y la regla de Antigravity solo apuntan a él: todas las herramientas leen lo mismo.</span></li>
+        <li><b>docs/PLAN.md</b><span>La fuente de verdad: decisiones, modelo de datos y por qué.</span></li>
+        <li><b>DESIGN.md y PRODUCT.md</b><span>El sistema de diseño y para quién es Commit.</span></li>
+        <li><b>docs/vibe-coding.md</b><span>Cada tarea, con su prompt y lo que hubo que corregir.</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Skills</h2>
+      <p style="margin-top:8px">Paquetes de instrucciones que la IA carga para un tipo de tarea.</p>
+      <ul class="filas" style="margin-top:4px">
+        <li><b>Impeccable</b><span>Diseño: la interfaz y estas diapositivas, con un detector que revisa cada cambio.</span></li>
+        <li><b>Ponytail</b><span>La solución más simple que funcione. Cada atajo queda marcado en el código con su límite.</span></li>
+        <li><b>teach</b><span>De Matt Pocock: el curso de la arquitectura en <code>docs/aprender</code>.</span></li>
+      </ul>
+    </div>
+    <div class="tinta">
+      <h2>Y además</h2>
+      <ul class="filas" style="margin-top:8px">
+        <li><b>Una segunda opinión</b><span>Un agente aparte revisó el diseño solo con capturas, y rechazó las primeras.</span></li>
+        <li><b>El navegador</b><span>Playwright para reproducir fallos antes de arreglarlos, y Chrome con nuestra sesión para revisar producción.</span></li>
+        <li><b>GitHub</b><span>La IA abre las ramas y los PRs. Los merges los hacemos nosotros.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <section class="slide" data-carril="0" data-rama="merge: cómo está hecha" data-corto="La IA y nosotros" data-sub="vibe coding con criterio" aria-roledescription="diapositiva">
   <h1>La IA escribió mucho código. Las decisiones fueron nuestras.</h1>
-  <p class="lead">Trabajamos sobre todo con Claude Code (y la skill de diseño Impeccable), guiados por tres documentos que la IA lee antes de tocar nada y que mantenemos nosotros.</p>
+  <p class="lead">La IA propone y escribe. Revisar, decidir y mergear es cosa nuestra, y cuando algo no cuadró, se corrigió el rumbo.</p>
   <div class="cuerpo cols c21">
     <div class="panel">
       <h2>Cuando hubo que corregir el rumbo</h2>
@@ -615,11 +656,11 @@ th.c{text-align:center}
       </ul>
     </div>
     <div class="tinta">
-      <h2>Lo que guía a la IA</h2>
+      <h2>Cómo lo controlamos</h2>
       <ul class="filas" style="margin-top:8px">
-        <li><b>AGENTS.md</b><span>Las reglas del curso y del repo: sin frameworks, tests siempre, una rama por cambio.</span></li>
-        <li><b>docs/PLAN.md</b><span>La fuente de verdad: decisiones, modelo de datos y por qué.</span></li>
-        <li><b>docs/vibe-coding.md</b><span>Cada tarea con su prompt, qué salió bien y qué hubo que corregir.</span></li>
+        <li><b>Una rama y un PR por cambio</b><span>Nada entra en <code style="background:var(--rail-2);color:#fff">test</code> sin el check en verde.</span></li>
+        <li><b>Tests en cada tarea</b><span>Cada funcionalidad y cada arreglo, con su test. Ahora, 112.</span></li>
+        <li><b>Todo apuntado</b><span>Si la IA se equivoca, queda escrito en <code style="background:var(--rail-2);color:#fff">vibe-coding.md</code> qué pasó y cómo se arregló.</span></li>
       </ul>
     </div>
   </div>
@@ -636,6 +677,44 @@ th.c{text-align:center}
       <p class="codigo"><code style="background:var(--rail-2);color:#fff">backend/src/auth.ts</code> <code style="background:var(--rail-2);color:#fff">routes/github.ts</code> <code style="background:var(--rail-2);color:#fff">routes/clases.ts</code></p>
     </div>
   </div>
+</section>
+
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/permisos" data-corto="El código · Alejandro" data-sub="permisos en el código" aria-roledescription="diapositiva">
+  <h1>En el código: cada ruta tiene un portero.</h1>
+  <p class="lead">Dos piezas pequeñas protegen todo lo que pide el navegador.</p>
+  <div class="cuerpo cols c2">
+    <div>
+      <p class="fichero">backend/src/auth.ts · simplificado</p>
+<pre class="fragmento"><i>// Se pone delante de cada ruta</i>
+const requireRol = (...roles) =>
+  (req, res, next) => {
+    const u = req.usuario   <i>// leído de la BD</i>
+    if (!u) return res.status(<mark>401</mark>)…
+    if (pendiente(u)) return res.status(<mark>403</mark>)…
+    if (roles.length &amp;&amp;
+        !roles.includes(u.rol))
+      return res.status(<mark>403</mark>)…
+    <mark>next()</mark>                  <i>// adelante</i>
+  }
+
+router.post('/asignaturas',
+  <mark>requireRol('profesor', 'admin')</mark>, …)</pre>
+      <p class="explica">Sin sesión, 401. Rol equivocado o alumno sin aceptar, 403. Como el rol se lee de la BD en cada petición, un cambio vale al momento.</p>
+    </div>
+    <div>
+      <p class="fichero">backend/src/routes/asignaturas.ts</p>
+<pre class="fragmento"><i>// GET /asignaturas/:id</i>
+const a = await prisma.asignatura
+  .findUnique({ where: { id } })
+
+<i>// ¿De otra clase? Como si no existiera</i>
+if (!a || !(await <mark>veoAsignatura(u, a)</mark>))
+  return res.status(<mark>404</mark>).json({
+    error: 'Esa asignatura no existe' })</pre>
+      <p class="explica">Lo de otra clase responde 404 y no 403: así ni siquiera se sabe que existe.</p>
+    </div>
+  </div>
+  <p class="prueba"><b>Los tests</b><span><code>auth.test.ts</code> «registra como alumno aunque pida otro rol» · <code>clases.test.ts</code> «un alumno no ve ni toca asignaturas, notas, retos ni compañeros de otra clase»</span><code>npm test -w backend -- src/auth.test.ts src/clases.test.ts</code></p>
 </section>
 
 <section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/ia" data-corto="La IA · Javier" data-sub="deep-dive" aria-roledescription="diapositiva">
@@ -670,6 +749,44 @@ th.c{text-align:center}
   </div>
 </section>
 
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/ia" data-corto="El código · Javier" data-sub="la IA en el código" aria-roledescription="diapositiva">
+  <h1>En el código: lo oculto nunca llega a la IA.</h1>
+  <p class="lead">El servidor decide qué sabe el modelo. En modo local, ni siquiera ve la pregunta.</p>
+  <div class="cuerpo cols c2">
+    <div>
+      <p class="fichero">backend/src/routes/ia.ts · simplificado</p>
+<pre class="fragmento"><i>// Solo los apuntes publicados</i>
+prisma.recurso.findMany({
+  where: { …, <mark>...publicados()</mark> } })
+
+<i>// Los apuntes, en caché: más barato</i>
+{ text: apuntes,
+  <mark>cache_control: { type: 'ephemeral' }</mark> }
+
+<i>// 10 preguntas al día por persona</i>
+if (usadas >= 10) return res.status(<mark>429</mark>)…
+await new Anthropic().messages.create({
+  model: 'claude-haiku-5-5', system, … })</pre>
+      <p class="explica">El filtro está en la consulta: lo oculto no sale de la base de datos, así que ningún modelo puede verlo.</p>
+    </div>
+    <div>
+      <p class="fichero">frontend/src/pages/ia.ts · modo local</p>
+<pre class="fragmento"><i>// Commit solo da el contexto…</i>
+const c = await api(`${base}/<mark>contexto</mark>`)
+
+<i>// …y el navegador pregunta a tu Ollama</i>
+await fetch('<mark>http://localhost:11434</mark>/api/chat', {
+  method: 'POST',
+  body: JSON.stringify({ model,
+    messages: [
+      { role: 'system', content: c.sistema },
+      { role: 'user', content: pregunta }] }) })</pre>
+      <p class="explica">La pregunta va de tu navegador a tu ordenador: no pasa por nuestro servidor ni gasta preguntas.</p>
+    </div>
+  </div>
+  <p class="prueba"><b>El test</b><span><code>ia.test.ts</code> crea un apunte oculto que dice «SECRETO» y comprueba que el contexto <code>not.toContain('SECRETO')</code>. Claude va simulado: el test no gasta nada.</span><code>npm test -w backend -- src/ia.test.ts</code></p>
+</section>
+
 <section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/hackathon" data-corto="Hackathon · Miguel" data-sub="deep-dive" aria-roledescription="diapositiva">
   <h1>Cómo funciona un hackathon en Commit (y las notas).</h1>
   <p class="lead">Las reglas del juego las guarda la base de datos, no un <code>if</code> que se pueda saltar.</p>
@@ -681,6 +798,50 @@ th.c{text-align:center}
       <p class="codigo"><code style="background:var(--rail-2);color:#fff">routes/retos.ts</code> <code style="background:var(--rail-2);color:#fff">routes/tareas.ts</code> <code style="background:var(--rail-2);color:#fff">routes/evaluaciones.ts</code></p>
     </div>
   </div>
+</section>
+
+<section class="slide" data-carril="1" data-color="pink" data-rama="deep-dive/hackathon" data-corto="El código · Miguel" data-sub="el hackathon en el código" aria-roledescription="diapositiva">
+  <h1>En el código: las reglas del juego, en la base de datos.</h1>
+  <p class="lead">Lo que no se puede romper lo impide Postgres. Lo que depende del contexto, la API.</p>
+  <div class="cuerpo cols c2">
+    <div>
+      <p class="fichero">backend/prisma/schema.prisma</p>
+<pre class="fragmento">model EquipoMiembro {
+  equipoId  Int
+  retoId    Int
+  usuarioId Int
+  <i>// un alumno, un equipo por reto</i>
+  <mark>@@unique([retoId, usuarioId])</mark>
+}
+
+model Voto {
+  retoId    Int
+  equipoId  Int
+  usuarioId Int
+  <i>// un voto por alumno y reto</i>
+  <mark>@@id([retoId, usuarioId])</mark>
+}</pre>
+      <p class="explica">Aunque la API tuviera un fallo, Postgres rechazaría un segundo equipo o un segundo voto.</p>
+    </div>
+    <div>
+      <p class="fichero">backend/src/routes/retos.ts · PUT /retos/:id/voto</p>
+<pre class="fragmento"><i>// Solo a equipos que han entregado</i>
+if (!equipo.entregadoEn) return error(<mark>400</mark>…)
+
+<i>// Nunca al tuyo: esto lo valida la API</i>
+const mio = await miEquipo(r.id, u.id)
+if (<mark>mio?.equipoId === equipo.id</mark>)
+  return error(res, 400,
+    'No puedes votar a tu propio equipo')
+
+<i>// Si ya habías votado, cambia el voto</i>
+await prisma.voto.<mark>upsert</mark>({ where: clave,
+  create: { …, equipoId },
+  update: { equipoId } })</pre>
+      <p class="explica">Votar dos veces no suma: cambia el voto. Y los votos no se ven hasta que cierra el reto.</p>
+    </div>
+  </div>
+  <p class="prueba"><b>El test</b><span><code>bloque-c.test.ts</code> «entrega y voto: solo a equipos entregados y nunca al tuyo; los votos se ocultan hasta el cierre»</span><code>npm test -w backend -- src/bloque-c.test.ts</code></p>
 </section>
 
 <section class="slide" data-carril="0" data-rama="HEAD → master" data-corto="Gracias" data-sub="en producción · preguntas" aria-roledescription="diapositiva">
