@@ -737,3 +737,41 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Correcciones:** en el mapa, dos etiquetas pisaban las curvas y otra se salía de la zona de Vercel. En las listas de los diagramas, los números 10 y 11 salían cortados. Y el revisor de diseño marcó la barra lateral gruesa del recuadro «Al acabar», que se cambió por dos líneas finas.
 
 ---
+
+## 2026-12-11 · Javier · Claude Code · Diapositiva «Cómo usamos la IA»: documentos, skills y más
+
+**Prompt (resumen):** "En la zona de la IA y nosotros, agrega una zona de skills y algo más; si eso, mueve ahí lo de los .md".
+
+**Resultado:** una diapositiva nueva (18, «Cómo trabajamos con la IA») con tres columnas:
+- **Los documentos que lee:** `AGENTS.md`, al que apuntan `CLAUDE.md` y la regla de Antigravity; `PLAN.md`; `DESIGN.md` y `PRODUCT.md`; y `vibe-coding.md`.
+- **Skills:** Impeccable, Ponytail y teach.
+- **Y además:** el agente que revisó el diseño solo con capturas, Playwright y Chrome, y que los merges los hacemos nosotros.
+
+La de «La IA y nosotros» (ahora la 19) conserva las correcciones de rumbo. Su columna de los `.md` se cambió por «Cómo lo controlamos»: una rama y un PR por cambio, tests en cada tarea, y todo apuntado. El guion se renumeró: ahora hay 23 diapositivas.
+
+**Decisiones de la IA que conviene destacar:**
+- Solo aparecen herramientas que este diario demuestra que se usaron. Las 49 entradas anteriores son de Claude Code. Antigravity sale solo como lector de `AGENTS.md`, que es lo que hace su regla.
+- En la diapositiva no se pone el número de tareas, porque cambia con cada entrada.
+
+**Correcciones:** ninguna. Se comprobó con capturas a 1280×720 y 1920×1080 que las dos diapositivas caben sin scroll.
+
+---
+
+## 2026-12-11 · Javier · Claude Code · Una diapositiva de código para cada deep-dive
+
+**Prompt (resumen):** "En los deep-dives, agrega otra diapositiva para cada uno donde enseñemos su parte del código, de manera simple".
+
+**Resultado:** tres diapositivas nuevas, cada una justo después de su deep-dive (21, 23 y 25). Cada una tiene dos fragmentos de código con el fichero de origen, una frase de qué hacen y, abajo, el test que lo demuestra y el comando para lanzarlo:
+- **Alejandro:** `requireRol` y el 404 de otra clase.
+- **Javier:** el filtro `publicados()`, la caché y el límite de 10, y el modo local con Ollama.
+- **Miguel:** los `@@unique`/`@@id` de `schema.prisma` y la ruta del voto.
+
+Se añadió un estilo `.fragmento` para el código, con los colores de la presentación: comentarios apagados y lo importante en amarillo. El guion se renumeró (26 diapositivas) y explica cómo usar las de código.
+
+**Decisiones de la IA que conviene destacar:**
+- Los fragmentos salen del código real, simplificados para que quepan, y lo pone en la etiqueta del fichero («simplificado»). Ninguna línea pasa de unos 48 caracteres, para que no se corte a 1280×720.
+- Cada test citado se comprobó en su fichero; por ejemplo, el `not.toContain('SECRETO')` de `ia.test.ts`.
+
+**Correcciones:** ninguna. Se comprobó con capturas a 1280×720 y 1920×1080 que las tres caben sin scroll, que no se corta ningún fragmento y que el índice lateral, con 26 entradas, sigue entrando entero.
+
+---
