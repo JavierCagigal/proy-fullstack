@@ -1,0 +1,106 @@
+/* Estilo compartido del curso «La arquitectura de Commit». Todas las lecciones y referencias lo enlazan. */
+:root {
+  --papel: #fbf9f3;
+  --tinta: #1b1b1f;
+  --gris: #5d5d66;
+  --linea: #dcd8cc;
+  --acento: #b3361f;
+  --ok: #2f7a4a;
+  --mal: #b3361f;
+  /* Un color por pieza, el mismo en todos los diagramas (los colores de las pegatinas de Commit, apagados) */
+  --navegador: #f6d96b;
+  --web: #9fdcc2;
+  --api: #a9c8f2;
+  --bd: #c9b8ea;
+  --fuera: #f3b2c3;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", "Sitka Text", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--papel); color: var(--tinta); }
+body { margin: 0 auto; max-width: 46rem; padding: 2.5rem 1.25rem 5rem; font: 1.13rem/1.62 var(--serif); }
+a { color: var(--acento); text-underline-offset: 2px; }
+
+/* Cabecera y navegación del curso */
+.curso { display: flex; justify-content: space-between; gap: 1rem; font: .82rem/1.4 var(--sans); color: var(--gris); border-bottom: 1px solid var(--linea); padding-bottom: .6rem; }
+.curso a { color: inherit; }
+h1 { font-size: 2.2rem; line-height: 1.15; margin: 1.6rem 0 .4rem; letter-spacing: -.01em; }
+h2 { font-size: 1.35rem; margin: 2.6rem 0 .6rem; }
+h3 { font: 600 1rem/1.4 var(--sans); margin: 1.6rem 0 .4rem; }
+.sub { color: var(--gris); font-style: italic; margin-top: 0; }
+.logro { border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); padding: .7rem 0; margin: 1.4rem 0; }
+.logro b { font: 600 .78rem/1 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--acento); display: block; margin-bottom: .3rem; }
+
+code { font: .88em var(--mono); background: #efece2; padding: .08em .3em; border-radius: 3px; }
+pre.codigo { font: .82rem/1.55 var(--mono); background: #f1eee4; border: 1px solid var(--linea); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; margin: .8rem 0 .3rem; }
+pre.codigo code { background: none; padding: 0; font-size: inherit; }
+pre.codigo mark { background: #f6d96b88; color: inherit; border-radius: 2px; }
+.fuente-codigo { font: .78rem var(--sans); color: var(--gris); margin: 0 0 1.4rem; }
+
+table { width: 100%; border-collapse: collapse; font: .9rem/1.45 var(--sans); margin: 1rem 0; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border-bottom: 1px solid var(--linea); }
+th { font-weight: 600; color: var(--gris); font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; }
+
+/* Etiqueta de color para nombrar una pieza en el texto */
+.pieza { font: 600 .8em var(--sans); padding: .05em .45em; border-radius: 4px; white-space: nowrap; }
+.pieza.navegador { background: var(--navegador); }
+.pieza.web { background: var(--web); }
+.pieza.api { background: var(--api); }
+.pieza.bd { background: var(--bd); }
+.pieza.fuera { background: var(--fuera); }
+
+figure { margin: 1.6rem 0; }
+figcaption { font: .82rem/1.45 var(--sans); color: var(--gris); margin-top: .5rem; }
+svg text { font-family: var(--sans); }
+
+/* Piensa antes de mirar (recuperación): <details class="predice"> */
+details.predice { border: 1px dashed var(--gris); border-radius: 6px; padding: .7rem 1rem; margin: 1.2rem 0; font-size: 1rem; }
+details.predice summary { cursor: pointer; font: 600 .9rem var(--sans); }
+details.predice[open] summary { margin-bottom: .5rem; }
+
+/* La frase para la exposición */
+.di { background: #fff; border: 1px solid var(--linea); border-radius: 8px; padding: 1rem 1.2rem; margin: 1.2rem 0; }
+.di b { font: 600 .78rem var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--gris); display: block; margin-bottom: .3rem; }
+.di p { margin: 0; font-style: italic; }
+
+.lee { border-top: 1px solid var(--linea); margin-top: 3rem; padding-top: 1rem; font-size: 1rem; }
+.pregunta-al-profe { font: .9rem/1.5 var(--sans); color: var(--gris); background: #f1eee4; border-radius: 6px; padding: .8rem 1rem; margin-top: 1.4rem; }
+.pasos-curso { display: flex; justify-content: space-between; gap: 1rem; margin-top: 2rem; font: .9rem var(--sans); }
+
+@media print {
+  html { background: #fff; }
+  body { max-width: none; padding: 0; font-size: 10.5pt; }
+  .curso, .pasos-curso, .pregunta-al-profe, .controles-secuencia { display: none; }
+  a { color: inherit; text-decoration: none; }
+}
+
+/* Quiz (assets/quiz.js) */
+.quiz { border: 1px solid var(--linea); border-radius: 8px; padding: 1rem 1.2rem; margin: 1.2rem 0; background: #fff; }
+.quiz > p:first-child { margin-top: 0; font-weight: 600; font-family: var(--sans); font-size: 1rem; }
+.quiz .opciones { display: grid; gap: .45rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.quiz button.opcion { width: 100%; text-align: left; font: .95rem/1.4 var(--sans); padding: .55rem .8rem; border: 1px solid var(--linea); border-radius: 6px; background: var(--papel); color: var(--tinta); cursor: pointer; }
+.quiz button.opcion:hover:not(:disabled) { border-color: var(--gris); }
+.quiz button.opcion:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.quiz button.opcion:disabled { cursor: default; }
+.quiz button.opcion.bien { border-color: var(--ok); background: #e3f1e6; }
+.quiz button.opcion.mal { border-color: var(--mal); background: #f7e3de; }
+.quiz .porque { font: .92rem/1.5 var(--sans); margin: .8rem 0 0; }
+.quiz .porque b.bien { color: var(--ok); }
+.quiz .porque b.mal { color: var(--mal); }
+.quiz .otra { font: .8rem var(--sans); background: none; border: 0; color: var(--gris); text-decoration: underline; cursor: pointer; padding: 0; margin-top: .5rem; }
+.marcador { font: 600 .9rem var(--sans); color: var(--gris); }
+
+/* Diagrama de secuencia (assets/secuencia.js) */
+.secuencia svg { width: 100%; height: auto; display: block; }
+.secuencia .paso { transition: opacity .2s; }
+.secuencia .paso.apagado { opacity: .12; }
+.secuencia .paso.activo text.etiqueta { font-weight: 700; }
+.secuencia .paso.activo line, .secuencia .paso.activo path { stroke: var(--acento); }
+.secuencia ol.detalle { font-size: 1rem; padding-left: 2.3rem; margin: 1rem 0 0; }
+.secuencia ol.detalle li { padding: .15rem .4rem; border-radius: 4px; margin-left: -.4rem; }
+.secuencia ol.detalle li.activo { background: #f6d96b66; }
+.controles-secuencia { display: flex; gap: .5rem; align-items: center; font: .85rem var(--sans); margin-top: .6rem; }
+.controles-secuencia button { font: inherit; padding: .35rem .7rem; border: 1px solid var(--linea); border-radius: 6px; background: #fff; cursor: pointer; color: var(--tinta); }
+.controles-secuencia button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.controles-secuencia span { color: var(--gris); margin-left: auto; }

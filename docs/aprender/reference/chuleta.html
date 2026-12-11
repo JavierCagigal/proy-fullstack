@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuleta · La arquitectura de Commit</title>
+<link rel="stylesheet" href="../assets/curso.css">
+<style>
+  body { max-width: 60rem; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+  .dos h2 { margin-top: 1.6rem; }
+  .viaje { font-size: .95rem; padding-left: 1.3rem; }
+  .viaje li { margin: .2rem 0; }
+  .frases p { font-size: .98rem; margin: .5rem 0; }
+  @media (max-width: 720px) { .dos { grid-template-columns: 1fr; } }
+  @media print { .dos { grid-template-columns: 1fr 1fr; } h2 { margin-top: 1rem; } figure { margin: .5rem 0; } }
+</style>
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Chuleta · se imprime en dos hojas</span></nav>
+
+<h1>Chuleta: la arquitectura de Commit</h1>
+
+<figure><img src="../assets/mapa.svg" alt="Mapa de Commit: navegador, proyecto web y proyecto API de Vercel, Postgres y Storage de Supabase, Claude, GitHub y Ollama." style="width:100%;max-width:44rem"></figure>
+
+<div class="dos">
+<section>
+  <h2>El viaje de una petición</h2>
+  <ol class="viaje">
+    <li><b>router.ts</b>: captura el clic, <code>pushState</code>, sin recarga.</li>
+    <li><b>main.ts</b>: guardia (solo comodidad) y <code>match()</code> de la página.</li>
+    <li><b>api.ts</b>: <code>fetch('/api/…')</code>, y la cookie va sola.</li>
+    <li><b>vercel.json</b> (o el proxy de Vite): <code>/api</code> → proyecto API.</li>
+    <li><b>app.ts</b>: <code>express.json</code> → <code>cookieParser</code> → <code>cargarUsuario</code>.</li>
+    <li><b>auth.ts</b>: <code>requireRol</code> da 401 o 403.</li>
+    <li><b>routes/*.ts</b>: «¿es de tu clase?» Si no, 404. Prisma → SQL.</li>
+    <li><b>res.json</b> → la página arma el HTML con <code>html()</code> y <code>esc()</code>.</li>
+  </ol>
+
+  <h2>La sesión</h2>
+  <ul class="viaje">
+    <li>Cookie <code>token</code>: <code>httpOnly</code> (no hay XSS que la robe), <code>sameSite lax</code> (CSRF), <code>secure</code> (HTTPS).</li>
+    <li>El JWT solo lleva el <b>id</b>. El rol se lee de la BD en cada petición.</li>
+    <li><code>session.ts</code> es una copia para pintar. No decide nada.</li>
+    <li>Login: 5 fallos en 15 min por email → 429 (tabla <code>IntentoLogin</code>).</li>
+    <li>GitHub: <code>state</code> en una cookie (CSRF) y solo un email principal y verificado.</li>
+  </ul>
+
+  <h2>Archivos</h2>
+  <ul class="viaje">
+    <li>Vercel: 4,5 MB por petición. Archivos de hasta 20 MB.</li>
+    <li>API: valida y firma → el navegador hace un <code>PUT</code> directo a Storage.</li>
+    <li>Descarga: la API comprueba y redirige a una URL de 5 min.</li>
+    <li>Postgres guarda solo la ruta. El bucket es privado.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Quién tiene cada clave</h2>
+  <table>
+    <tr><th>Clave</th><th>Para</th></tr>
+    <tr><td><code>DATABASE_URL</code> (6543)</td><td>La app → pooler en modo transacción</td></tr>
+    <tr><td><code>DIRECT_URL</code> (5432)</td><td>Migraciones → modo sesión</td></tr>
+    <tr><td><code>JWT_SECRET</code></td><td>Firmar y verificar tokens</td></tr>
+    <tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Firmar URLs de Storage</td></tr>
+    <tr><td><code>ANTHROPIC_API_KEY</code></td><td>IA en modo servidor</td></tr>
+    <tr><td><code>GITHUB_CLIENT_*</code></td><td>Entrar con GitHub</td></tr>
+    <tr><td><code>VERCEL_TOKEN</code></td><td>El CD despliega (secreto de GitHub)</td></tr>
+  </table>
+  <p style="font-size:.9rem">Todas, en el proyecto <b>API</b> de Vercel, salvo <code>VERCEL_TOKEN</code>, que está en GitHub. El proyecto web: ninguna. En local: <code>backend/.env</code>.</p>
+
+  <h2>IA</h2>
+  <ul class="viaje">
+    <li><b>Servidor</b>: navegador → API → Claude. 10 al día (<code>UsoIA</code>), apuntes con <code>cache_control</code>.</li>
+    <li><b>Local</b>: la API da el contexto; el navegador → Ollama (<code>localhost:11434</code>).</li>
+    <li>Las dos solo ven lo publicado (<code>publicados()</code>).</li>
+  </ul>
+
+  <h2>Del commit a producción</h2>
+  <ul class="viaje">
+    <li>Rama → PR a <code>test</code> → CI (tsc + build, y 112 tests con un Postgres de usar y tirar) → versión de prueba.</li>
+    <li><code>test</code> → PR a <code>master</code>. <b>Migración antes del merge</b>, pegada en el SQL Editor.</li>
+    <li>CD: repite el CI → despliega la API y la web → <code>/api/health</code> = <code>{"api":true,"db":true}</code>.</li>
+    <li>Vercel no despliega <code>master</code> por su cuenta (<code>vercel.json</code>).</li>
+  </ul>
+</section>
+</div>
+
+<h2>Las cinco frases para la exposición</h2>
+<div class="frases">
+  <p><b>1.</b> Son dos proyectos de Vercel, la web y la API, pero el navegador solo ve un dominio: <code>/api</code> se reenvía por detrás. Así la cookie es nuestra y no hace falta CORS.</p>
+  <p><b>2.</b> Cambiar de página no recarga: el router usa la History API y cada página pide solo JSON. En la API, la petición pasa por una cadena de controles antes de llegar a Prisma.</p>
+  <p><b>3.</b> El token solo lleva el id, en una cookie httpOnly. El rol se lee de la BD en cada petición, y los permisos se deciden siempre en la API.</p>
+  <p><b>4.</b> Los archivos van directos a Supabase Storage con URLs firmadas, porque Vercel limita las peticiones a 4,5 MB. La API solo da el permiso.</p>
+  <p><b>5.</b> Cada PR pasa los 112 tests con una BD de usar y tirar. Al mergear a master, nuestro CD despliega y comprueba producción. Las migraciones, a mano y antes.</p>
+</div>
+
+<nav class="pasos-curso"><a href="../index.html">← Índice</a><a href="../lessons/0001-el-mapa.html">Empezar por la lección 1 →</a></nav>
+</body>
+</html>

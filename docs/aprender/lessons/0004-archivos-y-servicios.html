@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Archivos y servicios de fuera</title>
+<link rel="stylesheet" href="../assets/curso.css">
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Lección 4 de 5 · 9 min</span></nav>
+
+<h1>Archivos y servicios de fuera</h1>
+<p class="sub">Lo que no cabe en una petición normal, y lo que Commit no hace por sí mismo: archivos, IA y GitHub.</p>
+
+<div class="logro"><b>Al acabar</b>Podrás explicar por qué un PDF no pasa por nuestra API, y en qué se diferencian los dos modos de la IA.</div>
+
+<details class="predice">
+  <summary>Calienta (de la lección 3): ¿por qué un cambio de rol se aplica al momento, sin volver a entrar?</summary>
+  <p>Porque el token solo lleva el id: el rol se lee de la base de datos en cada petición, en <code>cargarUsuario</code>.</p>
+</details>
+
+<h2>Archivos: la API da permiso, pero no los toca</h2>
+<p>Una función de Vercel no acepta peticiones de más de <a href="https://vercel.com/docs/functions/limitations">4,5 MB</a>, y un ZIP de una entrega puede pesar 20. Por eso el archivo va <strong>directamente</strong> del navegador a Supabase Storage, con una <a href="https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl">URL firmada</a>: un enlace que da permiso para una sola cosa y que la API fabrica con su clave secreta.</p>
+
+<figure class="secuencia" data-actores="navegador:Navegador|api:API|bd:Postgres|bd:Storage">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="POST …/archivo">El profesor elige un PDF. La web manda solo el <strong>nombre y el tamaño</strong>, no el archivo.</li>
+    <li data-de="1" data-a="1" data-corto="¿Es suyo? ¿Tipo y 20 MB?">La API comprueba que el recurso es suyo, que la extensión está permitida (sin SVG ni HTML sueltos) y que pesa menos de 20 MB.</li>
+    <li data-de="1" data-a="3" data-corto="createSignedUploadUrl">Con <code>SUPABASE_SERVICE_ROLE_KEY</code>, pide a Storage una URL para subir a una ruta única (<code>carpeta/uuid-nombre</code>).</li>
+    <li data-de="3" data-a="1" data-corto="URL de subida">Storage devuelve la URL firmada.</li>
+    <li data-de="1" data-a="2" data-corto="Guarda la ruta">En Postgres solo se guarda la <strong>ruta</strong>, el nombre y el tamaño. El archivo nunca entra en la BD.</li>
+    <li data-de="1" data-a="0" data-corto="{ uploadUrl }">La API responde con la URL.</li>
+    <li data-de="0" data-a="3" data-corto="PUT del archivo, directo">El navegador sube el archivo con un <code>PUT</code> a esa URL. Vercel ni se entera.</li>
+    <li data-de="0" data-a="1" data-corto="GET …/archivo">Un alumno pulsa «Descargar».</li>
+    <li data-de="1" data-a="1" data-corto="¿Puede verlo? Si no, 404">¿Es de su clase y está publicado? Si no, 404, para no revelar que existe.</li>
+    <li data-de="1" data-a="0" data-corto="302 a URL de 5 min">La API redirige a una URL de descarga que caduca a los 5 minutos.</li>
+    <li data-de="0" data-a="3" data-corto="Descarga directa">El navegador sigue la redirección y baja el archivo de Storage.</li>
+  </ol>
+  <figcaption>El bucket es privado: sin una URL firmada, nadie puede bajar nada, aunque adivine la ruta.</figcaption>
+</figure>
+
+<pre class="codigo"><code>const { uploadUrl } = await api(`/recursos/${recursoId}/archivo`, {      <mark>// paso 1: pedir permiso</mark>
+  method: 'POST', body: JSON.stringify({ nombre: archivo.name, bytes: archivo.size }),
+})
+await fetch(uploadUrl, { method: 'PUT', body: archivo, … })              <mark>// paso 7: subir directo</mark></code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/frontend/src/pages/asignatura.ts#L163-L170">frontend/src/pages/asignatura.ts:163-170</a>, resumido. La API: <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/routes/asignaturas.ts#L215-L253">routes/asignaturas.ts:215-253</a> y <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/storage.ts">storage.ts</a>.</p>
+
+<h2>La IA: dos caminos para la misma pregunta</h2>
+<p>«Pregúntale a los apuntes» puede responder con Claude, pagado por la plataforma, o con un modelo que el alumno tiene en su portátil (Ollama). Lo que cambia es <strong>quién habla con el modelo</strong>.</p>
+
+<h3>Modo servidor: la API pregunta a Claude</h3>
+<figure class="secuencia" data-actores="navegador:Navegador|api:API|bd:Postgres|fuera:Claude">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="POST …/ia { pregunta }">El alumno escribe la pregunta, de 1000 caracteres como mucho.</li>
+    <li data-de="1" data-a="2" data-corto="¿10 preguntas hoy? (UsoIA)">Cuenta sus preguntas de las últimas 24 horas. A la 11.ª, 429. Si no, apunta una más.</li>
+    <li data-de="1" data-a="2" data-corto="Apuntes publicados">Monta el contexto solo con los recursos visibles y ya publicados (<code>publicados()</code>). Lo oculto nunca sale de la BD.</li>
+    <li data-de="1" data-a="3" data-corto="messages.create">Llama a Claude con <code>ANTHROPIC_API_KEY</code>. Los apuntes van marcados con <code>cache_control</code>: la segunda pregunta sobre lo mismo sale más barata.</li>
+    <li data-de="3" data-a="1" data-corto="Respuesta">Claude responde. Si falla, cada error se traduce a un mensaje claro (saturada, clave mala…).</li>
+    <li data-de="1" data-a="0" data-corto="Respuesta + quedan">La web enseña la respuesta, las fuentes y cuántas preguntas le quedan hoy.</li>
+  </ol>
+</figure>
+
+<h3>Modo local: el navegador pregunta a Ollama</h3>
+<figure class="secuencia" data-actores="navegador:Navegador|api:API|fuera:Ollama (tu portátil)">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="GET …/ia/contexto">El navegador pide a Commit <strong>solo el contexto</strong>: los mismos apuntes publicados que usaría el servidor.</li>
+    <li data-de="1" data-a="0" data-corto="{ sistema, fuentes }">La API devuelve el texto. No cuenta como pregunta: no se apunta en <code>UsoIA</code>.</li>
+    <li data-de="0" data-a="2" data-corto="POST localhost:11434/api/chat">El navegador manda contexto y pregunta a Ollama, en el portátil del alumno. Ollama tiene que permitirlo con <code>OLLAMA_ORIGINS</code>.</li>
+    <li data-de="2" data-a="0" data-corto="Respuesta">Ollama responde. La pregunta nunca ha pasado por nuestro servidor.</li>
+  </ol>
+</figure>
+<p class="fuente-codigo">La API: <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/routes/ia.ts#L142-L183">backend/src/routes/ia.ts:142-183</a>. El navegador: <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/frontend/src/pages/ia.ts#L121-L135">frontend/src/pages/ia.ts:121-135</a>.</p>
+
+<h2>Todos los servicios de fuera, de un vistazo</h2>
+<table>
+  <tr><th>Servicio</th><th>Quién le habla</th><th>Para qué</th><th>Clave que usa</th></tr>
+  <tr><td><span class="pieza bd">Postgres</span></td><td>La API, con Prisma</td><td>Todos los datos</td><td><code>DATABASE_URL</code>, <code>DIRECT_URL</code></td></tr>
+  <tr><td><span class="pieza bd">Storage</span></td><td>La API firma; el navegador sube y baja</td><td>Archivos</td><td><code>SUPABASE_SERVICE_ROLE_KEY</code>, solo en la API</td></tr>
+  <tr><td><span class="pieza fuera">Claude</span></td><td>La API</td><td>IA en modo servidor</td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+  <tr><td><span class="pieza fuera">Ollama</span></td><td>El navegador</td><td>IA en modo local</td><td>Ninguna</td></tr>
+  <tr><td><span class="pieza fuera">GitHub OAuth</span></td><td>La API</td><td>Entrar con GitHub (lección 3)</td><td><code>GITHUB_CLIENT_ID</code> y <code>GITHUB_CLIENT_SECRET</code></td></tr>
+  <tr><td><span class="pieza fuera">API de GitHub</span></td><td>La API</td><td>Commits de cada equipo durante un reto</td><td>Ninguna: API pública, con 10 min de caché</td></tr>
+</table>
+<p>Una regla sale de la tabla: <strong>si un servicio necesita clave, le habla la API</strong>. El navegador solo habla directamente con Storage (con un permiso de un solo uso) y con Ollama (que está en el propio portátil).</p>
+
+<details class="predice">
+  <summary>Piensa antes de abrir: un alumno quiere saltarse el límite de 10 preguntas. ¿Le sirve el modo local? ¿Gasta algo nuestro?</summary>
+  <p>Le sirve: en modo local no hay límite, porque la ruta <code>/contexto</code> no apunta nada en <code>UsoIA</code>. Y no nos cuesta nada, porque el modelo corre en su portátil. Lo que sí sigue igual es lo que ve: el contexto se monta con los mismos filtros, así que tampoco puede sacar apuntes ocultos.</p>
+</details>
+
+<h2>Practica</h2>
+<p class="marcador"></p>
+
+<div class="quiz" data-correcta="1">
+  <p>¿Por qué los archivos no pasan por nuestra API?</p>
+  <ol><li>Vercel limita cada petición a 4,5 MB</li><li>Express no sabe leer archivos binarios grandes</li><li>Supabase prohíbe subir desde un servidor externo</li></ol>
+  <p class="porque">Una función de Vercel no acepta peticiones de más de 4,5 MB, y aceptamos archivos de hasta 20. La API solo da el permiso.</p>
+</div>
+
+<div class="quiz" data-correcta="3">
+  <p>¿Qué guarda Postgres de un PDF subido?</p>
+  <ol><li>El PDF entero, en una columna binaria</li><li>La URL firmada para descargarlo más tarde</li><li>Solo su ruta, su nombre y tamaño</li></ol>
+  <p class="porque">El archivo está en Storage. La URL firmada no se guarda: caduca, y se fabrica una nueva en cada descarga.</p>
+</div>
+
+<div class="quiz" data-correcta="2">
+  <p>En el modo local de la IA, ¿quién habla con el modelo?</p>
+  <ol><li>La API, con clave de Anthropic</li><li>El navegador, directamente con Ollama local</li><li>Supabase, mediante una función programada aparte</li></ol>
+  <p class="porque">La API solo da el contexto. La pregunta va del navegador a <code>localhost:11434</code>, sin pasar por nuestro servidor.</p>
+</div>
+
+<div class="quiz" data-correcta="1">
+  <p>¿Cómo evita la IA enseñar un apunte oculto?</p>
+  <ol><li>El contexto solo lleva los recursos publicados</li><li>Claude recibe la orden de no mencionarlo</li><li>El navegador lo borra antes de enseñarlo</li></ol>
+  <p class="porque"><code>publicados()</code> filtra en la consulta: lo oculto nunca sale de la BD, así que ningún modelo puede verlo. Lo comprueba <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/ia.test.ts#L37">ia.test.ts:37</a> buscando la palabra «SECRETO».</p>
+</div>
+
+<div class="di"><b>Para decirlo en la exposición</b><p>«Los archivos no pasan por nuestra API, porque Vercel limita las peticiones a 4,5 MB: la API comprueba el permiso y da una URL firmada, y el navegador sube o baja el archivo directamente de Supabase Storage. Con la IA pasa algo parecido: en modo local, la API solo da los apuntes publicados y es el navegador quien pregunta al modelo del alumno.»</p></div>
+
+<div class="lee"><b>Lectura principal:</b> <a href="https://supabase.com/docs/reference/javascript/storage-from-createsigneduploadurl">createSignedUploadUrl, en la documentación de Supabase</a>. Es corta, y es justo la función que usa <code>storage.ts</code>. Para el control de acceso a los buckets: <a href="https://supabase.com/docs/guides/storage/security/access-control">Storage access control</a>.</div>
+
+<p class="pregunta-al-profe">Si te preguntan por el coste de la IA o por la caché de prompts, pídele a Claude en el chat que te lo explique con los números de <code>ia.ts</code>.</p>
+
+<nav class="pasos-curso"><a href="0003-la-sesion.html">← Lección 3</a><a href="../reference/chuleta.html">Chuleta</a><a href="0005-del-commit-a-produccion.html">Lección 5: del commit a producción →</a></nav>
+<script src="../assets/secuencia.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

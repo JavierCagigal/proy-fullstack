@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · El mapa: seis piezas y un solo dominio</title>
+<link rel="stylesheet" href="../assets/curso.css">
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Lección 1 de 5 · 7 min</span></nav>
+
+<h1>El mapa: seis piezas y un solo dominio</h1>
+<p class="sub">Antes de entrar en el código, la foto de arriba: qué piezas hay y quién habla con quién.</p>
+
+<div class="logro"><b>Al acabar</b>Podrás dibujar de memoria las piezas de Commit y explicar por qué el navegador cree que la web y la API son la misma cosa.</div>
+
+<h2>Las piezas</h2>
+<p>Commit son dos programas nuestros, cada uno en su proyecto de Vercel, y cuatro servicios de fuera. Cada pieza tiene un color, que se repite en todos los diagramas del curso.</p>
+
+<figure>
+  <img src="../assets/mapa.svg" alt="" style="width:100%">
+  <figcaption>El mapa entero. El navegador nunca habla directamente con la API ni con Postgres: todo entra por el proyecto web.</figcaption>
+</figure>
+
+<table>
+  <tr><th>Pieza</th><th>Qué es</th><th>En el repo</th></tr>
+  <tr><td><span class="pieza navegador">Navegador</span></td><td>La SPA: un <code>index.html</code> y el JavaScript que pinta cada página. Se descarga una vez.</td><td><code>frontend/src/</code></td></tr>
+  <tr><td><span class="pieza web">Proyecto web</span></td><td>Vercel sirve los ficheros estáticos y reenvía <code>/api</code>. No ejecuta nada nuestro.</td><td><code>frontend/vercel.json</code></td></tr>
+  <tr><td><span class="pieza api">Proyecto API</span></td><td>Express, que Vercel arranca como función cuando llega una petición. Decide los permisos.</td><td><code>backend/src/</code></td></tr>
+  <tr><td><span class="pieza bd">Postgres</span></td><td>La base de datos, en Supabase. Solo la API habla con ella.</td><td><code>backend/prisma/schema.prisma</code></td></tr>
+  <tr><td><span class="pieza bd">Storage</span></td><td>Los archivos, en un bucket privado de Supabase.</td><td><code>backend/src/storage.ts</code></td></tr>
+  <tr><td><span class="pieza fuera">De fuera</span></td><td>Claude, GitHub y Ollama. Los verás en la lección 4.</td><td><code>routes/ia.ts</code>, <code>routes/github.ts</code></td></tr>
+</table>
+
+<h2>El truco: un solo dominio</h2>
+<p>El navegador solo conoce una dirección: <code>proy-fullstack.vercel.app</code>. Cuando pide algo que empieza por <code>/api/</code>, el proyecto web se lo pasa a la API <em>por detrás</em>. Eso es un <a href="https://vercel.com/docs/rewrites">rewrite</a>: la URL que ve el navegador no cambia.</p>
+
+<pre class="codigo"><code>"rewrites": [
+  { "source": "/api/:path*", "destination": "https://proy-fullstack-api.vercel.app/api/:path*" },
+  { "source": "/(.*)",       "destination": "/index.html" }
+]</code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/frontend/vercel.json">frontend/vercel.json</a>. El orden importa: primero <code>/api</code> y luego todo lo demás.</p>
+
+<p>La segunda regla es la que hace posible la SPA: si abres <code>/notas</code> directamente, Vercel no busca un fichero <code>notas</code>, te da <code>index.html</code>, y nuestro router pinta la página de notas.</p>
+
+<p>¿Y por qué tomarse la molestia de que parezca un solo dominio? Porque así se evitan dos problemas:</p>
+<ol>
+  <li><strong>La cookie de sesión es «de la casa».</strong> Para el navegador la pone el mismo sitio que estás visitando, así que no la bloquea como cookie de terceros (Safari lo hace).</li>
+  <li><strong>No hace falta <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">CORS</a>.</strong> El navegador solo pide permisos especiales cuando una página llama a <em>otro</em> dominio. Aquí nunca pasa.</li>
+</ol>
+
+<h3>En local, lo mismo con otra herramienta</h3>
+<p>En tu portátil no hay Vercel. El que hace de rewrite es el servidor de desarrollo de Vite: la web está en <code>localhost:5173</code> y reenvía <code>/api</code> a la API en <code>localhost:3000</code>.</p>
+<pre class="codigo"><code>server: { proxy: { '/api': 'http://localhost:3000' } },</code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/frontend/vite.config.ts">frontend/vite.config.ts</a></p>
+<p>Por eso el frontend siempre llama a <code>fetch('/api/…')</code>, con la ruta relativa, y funciona igual en los dos sitios sin cambiar ni una línea.</p>
+
+<h2>Dónde están los secretos</h2>
+<p>Todo lo que llega al <span class="pieza navegador">navegador</span> lo puede leer cualquiera: basta con abrir las herramientas de desarrollo. Por eso <strong>el proyecto web no tiene ninguna clave</strong>. Las claves (<code>DATABASE_URL</code>, <code>JWT_SECRET</code>, <code>ANTHROPIC_API_KEY</code>…) están en dos sitios:</p>
+<ul>
+  <li><strong>En producción</strong>, en las <em>Environment Variables</em> del proyecto <span class="pieza api">API</span> de Vercel.</li>
+  <li><strong>En local</strong>, en <code>backend/.env</code>, que git ignora. En el repo solo está <code>.env.example</code>, con los nombres y sin los valores.</li>
+</ul>
+
+<details class="predice">
+  <summary>Piensa antes de abrir: si alguien borra la primera regla del <code>vercel.json</code>, ¿qué pasa en producción?</summary>
+  <p>Las peticiones a <code>/api/…</code> caerían en la segunda regla y Vercel devolvería <code>index.html</code> (HTML) en vez de JSON. <code>api()</code> no entendería la respuesta, y cada página diría «No se ha podido cargar esta página». El health check del CD (<code>/api/health</code>) también fallaría, así que nos daríamos cuenta en el despliegue.</p>
+</details>
+
+<h2>Practica</h2>
+<p class="marcador"></p>
+
+<div class="quiz" data-correcta="2">
+  <p>¿Cuántos proyectos de Vercel tiene Commit?</p>
+  <ol><li>Uno que sirve todo junto</li><li>Dos: web y API separadas</li><li>Tres: web, API y BD</li></ol>
+  <p class="porque">Uno para la web (ficheros estáticos) y otro para la API (Express). La base de datos está en Supabase, no en Vercel.</p>
+</div>
+
+<div class="quiz" data-correcta="3">
+  <p>¿Para qué sirve que el navegador vea un solo dominio?</p>
+  <ol><li>Vercel cobra menos si hay un dominio</li><li>Así la API puede leer los secretos</li><li>La cookie es propia y sobra CORS</li></ol>
+  <p class="porque">La cookie de sesión la pone el mismo sitio que visitas, así que no se bloquea, y como nunca se llama a otro dominio no hace falta configurar CORS.</p>
+</div>
+
+<div class="quiz" data-correcta="1">
+  <p>¿Dónde está <code>JWT_SECRET</code> en producción?</p>
+  <ol><li>Variables de Vercel del proyecto API</li><li>Variables de Vercel del proyecto web</li><li>En el fichero .env del repo</li></ol>
+  <p class="porque">Solo la API firma y verifica los tokens, y el proyecto web es público. <code>.env</code> está en <code>.gitignore</code>: nunca llega al repo.</p>
+</div>
+
+<div class="quiz" data-correcta="2">
+  <p>En local, ¿quién hace el papel del rewrite de Vercel?</p>
+  <ol><li>Un middleware CORS en Express</li><li>El proxy del servidor Vite</li><li>El rewrite de vercel.json mismo</li></ol>
+  <p class="porque"><code>server.proxy</code> en <code>vite.config.ts</code> reenvía <code>/api</code> de <code>localhost:5173</code> a <code>localhost:3000</code>. Vercel no existe en tu portátil.</p>
+</div>
+
+<div class="di"><b>Para decirlo en la exposición</b><p>«Son dos proyectos de Vercel, la web y la API, pero el navegador solo ve uno: todo lo que empieza por /api se reenvía a la API por detrás. Así la cookie de sesión es nuestra, no hace falta CORS, y los secretos solo viven en la API.»</p></div>
+
+<div class="lee"><b>Lectura principal:</b> <a href="https://vercel.com/docs/rewrites">Rewrites, en la documentación de Vercel</a>. Fíjate en la parte de reenviar a un origen externo: es exactamente nuestra primera regla.</div>
+
+<p class="pregunta-al-profe">¿Algo no te encaja, o quieres ver otra parte del código? Pregúntaselo a Claude en el chat. Por ejemplo: «¿qué pasaría si la API estuviera en otro dominio?»</p>
+
+<nav class="pasos-curso"><a href="../index.html">← Índice</a><a href="../reference/chuleta.html">Chuleta</a><a href="0002-el-viaje-de-una-peticion.html">Lección 2: el viaje de una petición →</a></nav>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
