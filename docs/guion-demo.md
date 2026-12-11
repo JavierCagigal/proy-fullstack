@@ -7,14 +7,14 @@
 | Quién | Qué presenta | Diapositivas | Minutos aprox. |
 |---|---|---|---|
 | **Javier** | Presentación del grupo | 1 | 1 |
-| **Miguel** | La idea, las cuatro partes y qué hace cada rol | 2-6 | 7 |
-| **Alejandro** | Demo en directo, con la clase uniéndose por QR | 7 | 12 |
-| **Javier** | En local y tests | 8-10 | 10 |
-| **Javier** | Tecnologías, arquitectura, Supabase y Vercel, variables | 11-14 | 8 |
-| **Miguel** | Ramas y PRs, CI/CD y seguridad | 15-17 | 5 |
-| **Javier** | Cómo usamos la IA y La IA y nosotros | 18-19 | 3 |
-| **Alejandro · Javier · Miguel** | Deep-dives: permisos, la IA, hackathon y notas (cada uno, su idea y su código) | 20-25 | 15 |
-| **Todos** | Cierre y preguntas | 26 | 2 |
+| **Miguel** | La idea, las cuatro partes, qué hace cada rol y cómo decide el acceso la BD | 2-7 | 8 |
+| **Alejandro** | Demo en directo, con la clase uniéndose por QR | 8 | 12 |
+| **Javier** | En local, tests y PWA | 9-12 | 11 |
+| **Javier** | Tecnologías, arquitectura, Supabase y Vercel, variables | 13-16 | 8 |
+| **Miguel** | Ramas y PRs, CI/CD y seguridad | 17-19 | 5 |
+| **Javier** | Cómo usamos la IA y La IA y nosotros | 20-21 | 3 |
+| **Alejandro · Javier · Miguel** | Deep-dives: permisos, la IA, hackathon y notas (cada uno, su idea y su código) | 22-27 | 15 |
+| **Todos** | Cierre y preguntas | 28 | 2 |
 
 ## Antes de empezar (el mismo día, 30 minutos antes)
 
@@ -49,9 +49,9 @@ La contraseña de producción la tenéis vosotros: **no la escribáis en este ar
 - Y que lo hemos hecho con **vibe coding**: reglas para la IA en `AGENTS.md` y cada tarea apuntada en `docs/vibe-coding.md`.
 - La diapositiva 3 cuenta las cuatro partes y lo que dura cada una.
 
-## 2. Parte 1 · Demo en vivo (15 min · diapositivas 4-7 · Miguel y Alejandro)
+## 2. Parte 1 · Demo en vivo (15 min · diapositivas 4-8 · Miguel y Alejandro)
 
-**Miguel** cuenta con las diapositivas 4-6 qué hace cada rol (2-3 min). En la 7, **Alejandro** pasa al navegador, y el recorrido se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
+**Miguel** cuenta con las diapositivas 4-6 qué hace cada rol y, con la 7, cómo deciden el acceso tres columnas de la tabla `Usuario` (`rol`, `claseId` y `aceptado`): la guardia del navegador redirige y la API filtra con `misClases()` (3-4 min). En la 8, **Alejandro** pasa al navegador, y el recorrido se cuenta como una historia, alternando la ventana de Lucía y la de Ana.
 
 ### Recorrido: «un día en 2º DAW»
 
@@ -77,26 +77,27 @@ La contraseña de producción la tenéis vosotros: **no la escribáis en este ar
 16. **Privacidad**: el enlace del menú. «No tenemos banner de cookies porque solo usamos las técnicas». En el perfil: **Descargar mis datos** (un JSON) y **Borrar mi cuenta**.
 17. Para cerrar: entrar como **Alba** (1º DAW) y enseñar que **no ve nada de 2º**.
 
-## 3. Parte 2 · En local y tests (10 min · diapositivas 8-10 · Javier)
+## 3. Parte 2 · En local, tests y PWA (11 min · diapositivas 9-12 · Javier)
 
-1. **Arrancarla** (diapositiva 8), en la terminal y en directo: `npm run db:local`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`. Abrir `http://localhost:5173` y entrar con una cuenta de demo (contraseña de local en el README).
-2. **Unitarios** (diapositivas 9 y 10): primero, con la 9, qué vigila cada tipo de test (backend, frontend y E2E); luego, con la 10, `npm test`. Señalad que pasan los del backend (60, con los de API contra la BD local) y los del frontend (16).
-3. **E2E**: `npm run test:e2e`. Usan la web que ya está arrancada. Tardan unos minutos: lanzadlos y pasad a la parte 3; al acabarla, volved a la terminal y enseñad el resultado en verde.
+1. **Arrancarla** (diapositiva 9), en la terminal y en directo: `npm run db:local`, `npm run db:migrate`, `npm run db:seed` y `npm run dev`. Abrir `http://localhost:5173` y entrar con una cuenta de demo (contraseña de local en el README).
+2. **Unitarios** (diapositivas 10 y 11): primero, con la 10, qué vigila cada tipo de test (backend, frontend y E2E); luego, con la 11, `npm test`. Señalad que pasan los del backend (60, con los de API contra la BD local) y los del frontend (16).
+3. **E2E**: `npm run test:e2e`. Usan la web que ya está arrancada. Tardan unos minutos: lanzadlos y seguid; al acabar la parte 3, volved a la terminal y enseñad el resultado en verde.
+4. **PWA** (diapositiva 12), mientras corren los E2E: Commit se instala en el móvil como una app gracias al manifiesto (`manifest.webmanifest`) y a tres etiquetas de `index.html`. Contad por qué no hay service worker (una caché mal hecha serviría una versión vieja el día de la demo) y, si da tiempo, enseñadlo instalado en un móvil. Lo comprueba un E2E de `navegacion.spec.ts`.
 
-## 4. Parte 3 · Stack y arquitectura (15 min · diapositivas 11-19 · Javier y Miguel)
+## 4. Parte 3 · Stack y arquitectura (15 min · diapositivas 13-21 · Javier y Miguel)
 
-- **Javier** · **Tecnologías** (11) y **arquitectura** (12): qué usamos y por qué, y cómo hablan las seis piezas.
-- **Javier** · **Supabase y Vercel** (13) y **variables** (14): cómo se conectan, y que ningún secreto está en el repo.
-- **Miguel** · **Ramas y PRs** (15) y **CI/CD** (16): una rama por cambio, PR a `test` y de `test` a `master`; en cada PR, el CI pasa todos los tests con una BD de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el CD repite los checks, despliega (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos.
-- **Miguel** · **Seguridad** (17): Dependabot, CodeQL y push protection.
-- **Javier** · **Cómo usamos la IA** (18): los documentos que lee (`AGENTS.md`, `PLAN.md`, `DESIGN.md`, `vibe-coding.md`), las skills (Impeccable, Ponytail y teach) y lo demás: el agente que revisó el diseño, Playwright y Chrome, y que los merges los hacemos nosotros. **La IA y nosotros** (19): cuándo hubo que corregirla y cómo la controlamos.
+- **Javier** · **Tecnologías** (13) y **arquitectura** (14): qué usamos y por qué, y cómo hablan las seis piezas.
+- **Javier** · **Supabase y Vercel** (15) y **variables** (16): cómo se conectan, y que ningún secreto está en el repo.
+- **Miguel** · **Ramas y PRs** (17) y **CI/CD** (18): una rama por cambio, PR a `test` y de `test` a `master`; en cada PR, el CI pasa todos los tests con una BD de usar y tirar, y `test` y `master` no dejan mergear sin el check verde. Al entrar en `master`, el CD repite los checks, despliega (API y luego web) y comprueba que producción responde. Enseñad la pestaña Actions con los dos.
+- **Miguel** · **Seguridad** (19): Dependabot, CodeQL y push protection.
+- **Javier** · **Cómo usamos la IA** (20): los documentos que lee (`AGENTS.md`, `PLAN.md`, `DESIGN.md`, `vibe-coding.md`), las skills (Impeccable, Ponytail y teach) y lo demás: el agente que revisó el diseño, Playwright y Chrome, y que los merges los hacemos nosotros. **La IA y nosotros** (21): cuándo hubo que corregirla y cómo la controlamos.
 - Antes de pasar a los deep-dives, volved a la terminal: los E2E en verde.
 
-## 5. Parte 4 · Deep-dives (5 min cada uno · diapositivas 20-25)
+## 5. Parte 4 · Deep-dives (5 min cada uno · diapositivas 22-27)
 
 Tres temas, uno por persona, en este orden: **Alejandro** (login y permisos), **Javier** (la IA) y **Miguel** (hackathon y notas).
 
-Cada uno tiene dos diapositivas: la idea (20, 22 y 24) y, justo después, **su código y su test** (21, 23 y 25). En la del código, leed solo lo resaltado en amarillo y el comentario de encima; después, si da tiempo, lanzad el test con el comando del recuadro de abajo (`npm test -w backend -- src/…`) y que salga en verde.
+Cada uno tiene dos diapositivas: la idea (22, 24 y 26) y, justo después, **su código y su test** (23, 25 y 27). En la del código, leed solo lo resaltado en amarillo y el comentario de encima; después, si da tiempo, lanzad el test con el comando del recuadro de abajo (`npm test -w backend -- src/…`) y que salga en verde.
 
 ### Alejandro · Login, OAuth con GitHub y permisos
 - **Sesión**: JWT con solo el id en una **cookie httpOnly**. El rol se lee de la BD en cada petición, así que un cambio de rol se aplica al momento (`backend/src/auth.ts`).
@@ -125,7 +126,7 @@ Cada uno tiene dos diapositivas: la idea (20, 22 y 24) y, justo después, **su c
 - **Actividad de GitHub**: la API pública de GitHub, sin token, con 10 minutos de caché. Solo cuenta los commits entre el inicio y el fin del reto. Un repo privado da un aviso, no un error.
 - **Pasar lista**: solo se guardan las ausencias. Si no hay fila, el alumno estuvo, así que la tabla no crece con cada presente.
 
-## 6. Cierre y preguntas (2 min · diapositiva 26)
+## 6. Cierre y preguntas (2 min · diapositiva 28)
 - Las cifras (commits, PRs, tests) y lo que haríamos después (ver «Ideas» en `docs/PLAN.md`). Después, preguntas.
 
 ## Preguntas que pueden caer
