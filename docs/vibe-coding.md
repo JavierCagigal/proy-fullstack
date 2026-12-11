@@ -707,3 +707,17 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 - Antes de tocar nada se probó la API directamente: creaba la tarea sin problema, así que el fallo estaba en el formulario. Se reprodujo con Playwright: el error invitaba a poner un 0, el campo tiene `min="1"` y, al desmarcar, se escondía pero el navegador seguía validándolo; como no puede enseñar el aviso de un campo oculto, el formulario no se enviaba y no decía nada.
 
 **Correcciones:** el primer E2E fallaba por un selector que encontraba dos textos «No cuenta para nota»; se usó `exact`.
+
+## 2026-12-11 · Javier · Claude Code · Diapositiva de los tres tipos de tests
+
+**Prompt (resumen):** "En la presentación, en la zona de tests, agrega más cosas: cómo están divididos en backend, frontend y E2E, y qué zonas controlan, de manera resumida".
+
+**Resultado:** una diapositiva nueva (la 9, antes de «Tests en directo») con tres columnas: backend (60, la API contra una BD de verdad: permisos, reglas y servicios de fuera simulados), frontend (16, sin navegador: router, Markdown sin XSS y CSV de notas) y E2E (36, Chromium con la web y la API arrancadas: entrar, flujos de clase y la app). Las cifras se pusieron al día (35 → 36 E2E, 111 → 112 en total) y el guion se renumeró desde la 9.
+
+**Decisiones de la IA que conviene destacar:**
+- Los recuentos salen de contar los `it(`/`test(` de cada fichero, y cada frase se comprobó en el test que la respalda (por ejemplo, que Claude, GitHub y Storage van simulados con `vi.mock` o un `fetch` falso).
+- Va como diapositiva aparte para no cargar la de «Tests en directo», que sigue siendo la de los comandos.
+
+**Correcciones:** ninguna; se comprobó con capturas a 1280×720 y 1920×1080 que cabe sin scroll.
+
+---
