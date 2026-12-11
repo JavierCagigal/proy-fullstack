@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Del commit a producción</title>
+<link rel="stylesheet" href="../assets/curso.css">
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Lección 5 de 5 · 8 min</span></nav>
+
+<h1>Del commit a producción</h1>
+<p class="sub">Cómo llega una línea de código desde tu portátil a <code>proy-fullstack.vercel.app</code>, y qué la vigila por el camino.</p>
+
+<div class="logro"><b>Al acabar</b>Podrás contar qué pasa entre un <code>git push</code> y producción, y por qué las migraciones van a mano y antes del merge.</div>
+
+<details class="predice">
+  <summary>Calienta (de la lección 4): ¿qué servicios de fuera usa la API, y con qué clave cada uno?</summary>
+  <p>Postgres (<code>DATABASE_URL</code> y <code>DIRECT_URL</code>), Storage (<code>SUPABASE_SERVICE_ROLE_KEY</code>), Claude (<code>ANTHROPIC_API_KEY</code>) y GitHub (<code>GITHUB_CLIENT_ID</code> y <code>GITHUB_CLIENT_SECRET</code> para entrar; sin clave para los commits). Ollama no lo usa la API, sino el navegador.</p>
+</details>
+
+<h2>El camino, paso a paso</h2>
+<figure class="secuencia" data-actores="navegador:Tú (git)|web:GitHub|api:Vercel|bd:Supabase">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="push y PR a test">Trabajas en una rama (<code>feat/…</code>, <code>fix/…</code>) y abres un PR a <code>test</code>.</li>
+    <li data-de="1" data-a="1" data-corto="CI: tsc y build">El job <code>validate</code> de <code>ci.yml</code> comprueba los tipos del backend y compila el frontend.</li>
+    <li data-de="1" data-a="1" data-corto="CI: los 112 tests">El job <code>tests</code> levanta un Postgres de usar y tirar, aplica las migraciones, carga el seed y ejecuta Vitest y Playwright.</li>
+    <li data-de="1" data-a="2" data-corto="Versión de prueba del PR">Vercel publica una versión de prueba con su propia URL, para verlo antes de mergear.</li>
+    <li data-de="0" data-a="1" data-corto="Merge a test, PR a master">Con todo en verde, mergeas a <code>test</code>. Sin el check verde, GitHub no deja. Luego, un PR de <code>test</code> a <code>master</code>.</li>
+    <li data-de="0" data-a="3" data-corto="Migración en el SQL Editor">Si hay migración, generas el SQL (<code>npm run db:migracion:sql</code>) y lo pegas en Supabase <strong>antes</strong> de mergear.</li>
+    <li data-de="0" data-a="1" data-corto="Merge a master">Mergeas a <code>master</code>. Vercel no despliega solo: lo tiene desactivado en los dos <code>vercel.json</code>.</li>
+    <li data-de="1" data-a="1" data-corto="CD: repite el CI">El workflow <code>cd.yml</code> vuelve a ejecutar <code>ci.yml</code> entero, por si acaso.</li>
+    <li data-de="1" data-a="2" data-corto="vercel deploy --prod (API y web)">Despliega primero la API y después la web, con la CLI de Vercel y el secreto <code>VERCEL_TOKEN</code>.</li>
+    <li data-de="1" data-a="2" data-corto="¿Responde /api/health?">Pide <code>/api/health</code> hasta 10 veces y comprueba que dice <code>{"api":true,"db":true}</code>, que la web carga y que existe el manifest.</li>
+  </ol>
+  <figcaption>CI = integración continua (comprobar cada cambio). CD = despliegue continuo (publicarlo cuando pasa). Ficheros: <code>.github/workflows/ci.yml</code> y <code>cd.yml</code>.</figcaption>
+</figure>
+
+<h2>Lo que hay que entender</h2>
+
+<h3>Por qué los tests usan una base de datos de usar y tirar</h3>
+<p>El CI no toca Supabase. GitHub Actions arranca un contenedor <code>postgres:17</code> solo para ese job, le aplica las mismas migraciones que producción y lo tira al acabar. Así los tests ven tablas de verdad, siempre parten de los mismos datos de demo y nunca ensucian producción.</p>
+<pre class="codigo"><code>services:
+  postgres:
+    image: postgres:17                          <mark># una BD nueva en cada ejecución</mark>
+…
+- run: |
+    npm exec -w backend -- prisma migrate deploy  <mark># las mismas migraciones</mark>
+    npm run db:seed                               <mark># los datos de demo</mark>
+- run: npm test                                   <mark># Vitest: backend y frontend</mark>
+- run: npm run test:e2e                           <mark># Playwright</mark></code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/.github/workflows/ci.yml">.github/workflows/ci.yml</a>, resumido</p>
+
+<h3>Dos URLs para la misma base de datos</h3>
+<p>En producción no hay un servidor encendido todo el rato: Vercel arranca una función por petición, y puede tener muchas a la vez. Cada una abriría su conexión a Postgres, y Postgres admite pocas. Supabase lo resuelve con un <em>pooler</em>, un intermediario que reparte pocas conexiones reales entre muchas funciones (<a href="https://supabase.com/docs/guides/database/connecting-to-postgres">documentación</a>).</p>
+<table>
+  <tr><th>Variable</th><th>Puerto</th><th>Modo del pooler</th><th>Quién la usa</th></tr>
+  <tr><td><code>DATABASE_URL</code></td><td>6543</td><td>Transacción: la conexión se presta solo lo que dura cada consulta</td><td>La app, en cada petición (<code>src/db.ts</code>)</td></tr>
+  <tr><td><code>DIRECT_URL</code></td><td>5432</td><td>Sesión: una conexión completa todo el rato</td><td>Prisma al migrar (<code>prisma.config.ts</code>)</td></tr>
+</table>
+
+<h3>Por qué la migración va a mano, y antes</h3>
+<p>Una migración cambia las tablas (por ejemplo, añade una columna). El código nuevo cuenta con esa columna. Si el código llega a producción antes que la columna, cada consulta que la use falla. Por eso el orden es siempre: <strong>primero la BD, después el código</strong>.</p>
+<p>El CD no migra producción: lo hacemos nosotros, pegando en el SQL Editor de Supabase el archivo que genera <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/prisma/migracion-a-sql.ts">migracion-a-sql.ts</a>. Ese archivo también apunta la migración en la tabla <code>_prisma_migrations</code>, para que Prisma la dé por aplicada y no la repita.</p>
+
+<h3>Local y producción: las mismas piezas</h3>
+<table>
+  <tr><th></th><th>Local</th><th>Producción</th></tr>
+  <tr><td>Web</td><td>Vite en <code>localhost:5173</code></td><td>Proyecto web de Vercel</td></tr>
+  <tr><td><code>/api</code> →</td><td>Proxy de Vite a <code>:3000</code></td><td>Rewrite de <code>vercel.json</code></td></tr>
+  <tr><td>API</td><td><code>app.listen(3000)</code>, con recarga al guardar</td><td>Función serverless</td></tr>
+  <tr><td>Secretos</td><td><code>backend/.env</code> (ignorado por git)</td><td>Environment Variables del proyecto API</td></tr>
+  <tr><td>Base de datos</td><td><code>prisma dev</code> en tu portátil</td><td>Supabase, por el pooler</td></tr>
+  <tr><td>Migraciones</td><td><code>npm run db:migrate</code></td><td>SQL pegado a mano antes del merge</td></tr>
+</table>
+<p class="fuente-codigo">El mismo <code>index.ts</code> sirve para los dos: <code>if (!process.env.VERCEL) app.listen(port)</code>, y si no, <code>export default app</code> para que Vercel lo envuelva (<a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/index.ts">backend/src/index.ts</a>).</p>
+
+<details class="predice">
+  <summary>Piensa antes de abrir: alguien mergea a <code>master</code> una migración sin pegarla en Supabase. ¿El CD sale verde?</summary>
+  <p><strong>Sí, sale verde</strong>, y eso es lo peligroso. El CI usa su propia BD de usar y tirar, donde la migración sí se aplica, y el health check solo hace <code>SELECT 1</code>. Pero en producción, cada ruta que use la columna nueva respondería 500 «Error interno». Por eso la regla es pegarla antes, y no fiarse del check verde para esto.</p>
+</details>
+
+<h2>Practica</h2>
+<p class="marcador"></p>
+
+<div class="quiz" data-correcta="2">
+  <p>¿Qué base de datos usan los tests del CI?</p>
+  <ol><li>La de Supabase, con datos de demo</li><li>Un Postgres de usar y tirar nuevo</li><li>La base local del portátil de Javier</li></ol>
+  <p class="porque">Un contenedor <code>postgres:17</code> que GitHub Actions arranca para el job, con las migraciones y el seed, y que tira al acabar.</p>
+</div>
+
+<div class="quiz" data-correcta="3">
+  <p>¿Quién despliega a producción al mergear a <code>master</code>?</p>
+  <ol><li>Vercel, al detectar el push a master</li><li>Supabase, al recibir la nueva migración aplicada</li><li>Nuestro CD, cuando pasan todos los tests</li></ol>
+  <p class="porque">El despliegue automático de Vercel para <code>master</code> está desactivado en <code>vercel.json</code>. Despliega <code>cd.yml</code>, después de repetir el CI.</p>
+</div>
+
+<div class="quiz" data-correcta="1">
+  <p>¿Por qué la app usa el puerto 6543 de Supabase?</p>
+  <ol><li>Las funciones abren muchas conexiones cortas</li><li>Vercel solo permite ese puerto concreto</li><li>Las migraciones necesitan una sesión completa</li></ol>
+  <p class="porque">El pooler en modo transacción reparte pocas conexiones reales entre muchas funciones. Las migraciones, que sí necesitan sesión completa, usan el 5432.</p>
+</div>
+
+<div class="quiz" data-correcta="2">
+  <p>¿En qué orden se publica un cambio con migración?</p>
+  <ol><li>Merge a master, y después la migración</li><li>Migración en Supabase, y después el merge</li><li>Da igual, el CD aplica la migración</li></ol>
+  <p class="porque">El código nuevo espera las columnas nuevas. Y el CD no migra producción: solo la BD de usar y tirar del CI.</p>
+</div>
+
+<div class="di"><b>Para decirlo en la exposición</b><p>«Cada cambio va en su rama con un PR. En cada PR, GitHub Actions comprueba los tipos y pasa los 112 tests contra una base de datos de usar y tirar, y sin el check verde no se puede mergear. Al llegar a master, nuestro CD repite los checks, despliega la API y la web en Vercel y comprueba que producción responde. Las migraciones las aplicamos nosotros en Supabase antes del merge, porque el código nuevo cuenta con ellas.»</p></div>
+
+<div class="lee"><b>Lectura principal:</b> <a href="https://supabase.com/docs/guides/database/connecting-to-postgres">Connecting to Postgres, en la documentación de Supabase</a>: explica los modos del pooler y cuándo usar cada uno. Para los workflows: <a href="https://docs.github.com/en/actions/about-github-actions/understanding-github-actions">Understanding GitHub Actions</a>.</div>
+
+<p class="pregunta-al-profe">Con esto has visto el mapa entero. Si quieres ponerte a prueba, pídele a Claude en el chat que te haga preguntas de profesor sobre la arquitectura, y que te corrija las respuestas.</p>
+
+<nav class="pasos-curso"><a href="0004-archivos-y-servicios.html">← Lección 4</a><a href="../reference/chuleta.html">Chuleta</a><a href="../index.html">Índice →</a></nav>
+<script src="../assets/secuencia.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

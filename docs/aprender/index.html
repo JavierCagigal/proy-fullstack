@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La arquitectura de Commit · curso corto</title>
+<link rel="stylesheet" href="assets/curso.css">
+<style>
+  ol.lecciones { padding-left: 1.4rem; }
+  ol.lecciones li { margin: .9rem 0; }
+  ol.lecciones span { display: block; color: var(--gris); font-size: .95rem; }
+</style>
+</head>
+<body>
+<nav class="curso"><span>Curso corto · unos 40 minutos en total</span><a href="reference/chuleta.html">Chuleta</a></nav>
+<h1>La arquitectura de Commit</h1>
+<p class="sub">Para contarla en la exposición sin leer, y para responder si el tribunal pregunta «¿y eso cómo funciona?».</p>
+
+<ol class="lecciones">
+  <li><a href="lessons/0001-el-mapa.html">El mapa: seis piezas y un solo dominio</a><span>Qué piezas hay, quién habla con quién y dónde viven los secretos.</span></li>
+  <li><a href="lessons/0002-el-viaje-de-una-peticion.html">El viaje de una petición</a><span>Un clic, del router a Postgres y de vuelta, paso a paso.</span></li>
+  <li><a href="lessons/0003-la-sesion.html">La sesión: cómo sabe la API quién eres</a><span>JWT, cookie httpOnly, el rol leído de la BD y el login con GitHub.</span></li>
+  <li><a href="lessons/0004-archivos-y-servicios.html">Archivos y servicios de fuera</a><span>URLs firmadas de Storage, los dos modos de la IA y quién usa cada clave.</span></li>
+  <li><a href="lessons/0005-del-commit-a-produccion.html">Del commit a producción</a><span>CI, CD, el pooler de Supabase y por qué las migraciones van antes.</span></li>
+</ol>
+
+<p>Cada lección tiene un diagrama que se recorre paso a paso, cuatro preguntas con corrección al momento y la frase para decirlo en la exposición. La <a href="reference/chuleta.html">chuleta</a> lo resume todo en dos hojas.</p>
+<p class="pregunta-al-profe">Las preguntas se responden de memoria, antes de mirar el texto: cuesta más, pero es lo que hace que se quede. Si algo no encaja, pregúntaselo a Claude en el chat.</p>
+</body>
+</html>

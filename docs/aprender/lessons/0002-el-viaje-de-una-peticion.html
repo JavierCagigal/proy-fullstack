@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · El viaje de una petición</title>
+<link rel="stylesheet" href="../assets/curso.css">
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Lección 2 de 5 · 8 min</span></nav>
+
+<h1>El viaje de una petición</h1>
+<p class="sub">Lucía pulsa «Asignaturas». Seguimos ese clic hasta la base de datos y de vuelta.</p>
+
+<div class="logro"><b>Al acabar</b>Podrás contar, en orden, por qué piezas y ficheros pasa un clic, y en qué punto se para si algo no está permitido.</div>
+
+<details class="predice">
+  <summary>Calienta (de la lección 1): ¿por qué el frontend llama a <code>/api/…</code> sin poner el dominio?</summary>
+  <p>Porque la web y la API parecen el mismo dominio: en producción lo resuelve el rewrite de <code>vercel.json</code> y en local el proxy de Vite. Una ruta relativa funciona en los dos.</p>
+</details>
+
+<h2>El viaje, paso a paso</h2>
+<p>Usa «Siguiente» para recorrerlo de uno en uno, o pasa el ratón por la lista. Las flechas continuas son peticiones y las discontinuas, respuestas.</p>
+
+<figure class="secuencia" data-actores="navegador:Navegador|web:Proyecto web|api:API (Express)|bd:Postgres">
+  <ol class="detalle">
+    <li data-de="0" data-a="0" data-corto="El router intercepta el clic">El clic en <code>&lt;a href="/asignaturas"&gt;</code> lo captura <code>router.ts</code>: <code>preventDefault()</code> para que el navegador no recargue, y <code>history.pushState</code> para cambiar la URL.</li>
+    <li data-de="0" data-a="0" data-corto="Guardia y página">La guardia de <code>main.ts</code> mira si hay sesión y si el alumno está pendiente. Después, <code>match()</code> encuentra la página que toca: <code>asignaturasPage</code>.</li>
+    <li data-de="0" data-a="1" data-corto="GET /api/asignaturas">La página llama a <code>api('/asignaturas')</code>: un <code>fetch</code> a una ruta relativa. La cookie de sesión viaja sola.</li>
+    <li data-de="1" data-a="2" data-corto="Rewrite a la API">Como empieza por <code>/api</code>, Vercel la reenvía al proyecto API. En local lo hace el proxy de Vite.</li>
+    <li data-de="2" data-a="2" data-corto="Middlewares de app.ts">Express pasa la petición por su cadena: <code>express.json()</code> lee el cuerpo y <code>cookieParser()</code> la cookie.</li>
+    <li data-de="2" data-a="3" data-corto="¿Quién es? (cargarUsuario)"><code>cargarUsuario</code> verifica el token de la cookie y busca al usuario en la BD. Lo deja en <code>req.usuario</code>.</li>
+    <li data-de="2" data-a="2" data-corto="requireRol()">El router de asignaturas exige sesión con <code>requireRol()</code>. Sin sesión, 401. Alumno sin aceptar, 403. Aquí se pararía.</li>
+    <li data-de="2" data-a="3" data-corto="findMany de SU clase">Prisma traduce <code>prisma.asignatura.findMany({ where: misAsignaturas(…) })</code> a SQL: solo las asignaturas de la clase de Lucía.</li>
+    <li data-de="3" data-a="2" data-corto="Filas">Postgres devuelve las filas y Prisma las convierte en objetos de TypeScript.</li>
+    <li data-de="2" data-a="0" data-corto="JSON">La API responde con <code>res.json([...])</code>. La respuesta vuelve por el mismo camino, sin que Vercel la toque.</li>
+    <li data-de="0" data-a="0" data-corto="html() + esc() y pintar">La página construye su HTML con <code>html()</code>, escapando cada dato con <code>esc()</code>, y el router cambia solo el centro de la pantalla con <code>replaceChildren</code>.</li>
+  </ol>
+  <figcaption>Lo que se descarga una sola vez es la SPA. Después, cada página solo pide datos (JSON).</figcaption>
+</figure>
+
+<h2>Tres ideas que lo sostienen</h2>
+
+<h3>1. SPA: se carga una vez y luego solo viajan datos</h3>
+<p>Al entrar, el navegador descarga <code>index.html</code> y el JavaScript. Desde ese momento, cambiar de página no es pedir otro HTML al servidor: es que nuestro router cambie la URL con la <a href="https://developer.mozilla.org/en-US/docs/Web/API/History_API">History API</a> y monte otra página. El botón «atrás» funciona porque el router escucha el evento <code>popstate</code>.</p>
+<pre class="codigo"><code>document.addEventListener('click', (e) => {
+  const a = (e.target as Element).closest?.('a')
+  if (!a || a.origin !== location.origin || …) return   <mark>// enlaces de fuera: que el navegador haga lo suyo</mark>
+  e.preventDefault()                                      <mark>// sin recarga</mark>
+  navigate(a.pathname + a.search + a.hash)                <mark>// pushState + pintar la página</mark>
+})
+window.addEventListener('popstate', render)               <mark>// botón atrás</mark></code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/frontend/src/router.ts#L63-L72">frontend/src/router.ts:63-72</a>, resumido</p>
+
+<h3>2. Un middleware es un control por el que pasa la petición</h3>
+<p>En Express, cada <a href="https://expressjs.com/en/guide/using-middleware.html">middleware</a> recibe la petición y hace una de dos cosas: responde (y la cadena se corta) o llama a <code>next()</code> para pasarla al siguiente. <code>requireRol</code> es eso:</p>
+<pre class="codigo"><code>export const requireRol = (...roles: Rol[]) => (req, res, next) => {
+  if (!req.usuario) return void res.status(401).json({ error: 'Inicia sesión' })
+  if (pendiente(req.usuario)) return void res.status(403).json({ error: 'Tu tutor todavía no te ha aceptado en la clase' })
+  if (roles.length &amp;&amp; !roles.includes(req.usuario.rol)) return void res.status(403).json({ error: 'No tienes permiso' })
+  <mark>next()</mark>
+}</code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/auth.ts#L68-L73">backend/src/auth.ts:68-73</a></p>
+<p>Fíjate en el orden de <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/app.ts#L24-L27">app.ts</a>: primero se lee el JSON, luego la cookie, luego quién eres, y al final los 18 routers. Si algo revienta, el último middleware lo convierte en un JSON «Error interno», sin detalles.</p>
+
+<h3>3. Prisma: TypeScript que se convierte en SQL</h3>
+<p>No escribimos SQL a mano. Prisma lee <code>schema.prisma</code>, genera un cliente con tipos y lo traduce a consultas. Si escribes mal un campo, TypeScript te avisa antes de ejecutar nada.</p>
+<pre class="codigo"><code>prisma.asignatura.findMany({
+  where: await misAsignaturas(req.usuario!),   <mark>// la regla de oro: solo lo de tu clase</mark>
+  orderBy: [{ clase: { nombre: 'asc' } }, { nombre: 'asc' }],
+})</code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/routes/asignaturas.ts#L60-L66">backend/src/routes/asignaturas.ts:60-66</a>, resumido</p>
+
+<details class="predice">
+  <summary>Piensa antes de abrir: Lucía escribe a mano <code>/asignaturas/99</code>, que es de otra clase. ¿En qué paso se para y qué ve?</summary>
+  <p>Pasa los pasos 1 a 7 (tiene sesión y está aceptada). En la ruta <code>GET /asignaturas/:id</code>, <code>veoAsignatura()</code> dice que no es suya y la API responde <strong>404 «Esa asignatura no existe»</strong>, no 403: así ni siquiera revela que existe. <code>api()</code> lanza ese error y el router lo muestra en vez de la página.</p>
+</details>
+
+<h2>Practica</h2>
+<p class="marcador"></p>
+
+<div class="quiz" data-correcta="3">
+  <p>Al pulsar un enlace interno, ¿qué evita que la página se recargue?</p>
+  <ol><li>Vercel lo evita con rewrite</li><li>Express devuelve solo el JSON</li><li>El router llama a preventDefault()</li></ol>
+  <p class="porque"><code>router.ts</code> captura el clic, cancela la navegación normal del navegador y cambia la URL con <code>pushState</code>.</p>
+</div>
+
+<div class="quiz" data-correcta="1">
+  <p>¿Qué hace un middleware de Express que no deja pasar la petición?</p>
+  <ol><li>Responde y no llama a next()</li><li>Lanza un error y reinicia Express</li><li>Llama a next() con un aviso</li></ol>
+  <p class="porque">Si responde (<code>res.status(403).json(…)</code>) sin llamar a <code>next()</code>, la cadena se corta y la ruta nunca se ejecuta.</p>
+</div>
+
+<div class="quiz" data-correcta="2">
+  <p>La guardia del frontend en <code>main.ts</code>, ¿protege los datos?</p>
+  <ol><li>Sí, porque bloquea las rutas privadas</li><li>No, solo redirige por comodidad visual</li><li>Sí, porque comprueba el token JWT</li></ol>
+  <p class="porque">El código del navegador se puede cambiar desde la consola. La guardia solo evita pantallas sin sentido; quien protege los datos es <code>requireRol</code> y los filtros de la API.</p>
+</div>
+
+<div class="quiz" data-correcta="2">
+  <p>¿Qué hace <code>esc()</code> antes de pintar un dato?</p>
+  <ol><li>Lo cifra para que nadie lo lea</li><li>Convierte &lt; y &gt; en texto inofensivo</li><li>Lo comprime para que ocupe menos espacio</li></ol>
+  <p class="porque">Escapa <code>&amp; &lt; &gt; " '</code>. Si alguien se llama <code>&lt;script&gt;…</code>, se ve como texto y no se ejecuta (<a href="https://developer.mozilla.org/en-US/docs/Web/Security/Attacks/XSS">XSS</a>).</p>
+</div>
+
+<div class="di"><b>Para decirlo en la exposición</b><p>«Cambiar de página no recarga nada: nuestro router cambia la URL con la History API y la página solo pide datos en JSON. En la API, cada petición pasa por una cadena de controles: quién eres, qué rol tienes y qué es de tu clase. Solo después consulta la base de datos con Prisma.»</p></div>
+
+<div class="lee"><b>Lectura principal:</b> <a href="https://expressjs.com/en/guide/using-middleware.html">Using middleware, en la guía de Express</a>. Con los dos primeros ejemplos basta para entender <code>app.ts</code>.</div>
+
+<p class="pregunta-al-profe">Si quieres seguir otro clic distinto (por ejemplo, poner una nota), pídeselo a Claude en el chat y te lo trazo igual.</p>
+
+<nav class="pasos-curso"><a href="0001-el-mapa.html">← Lección 1</a><a href="../reference/chuleta.html">Chuleta</a><a href="0003-la-sesion.html">Lección 3: la sesión →</a></nav>
+<script src="../assets/secuencia.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>

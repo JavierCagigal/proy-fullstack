@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · La sesión: cómo sabe la API quién eres</title>
+<link rel="stylesheet" href="../assets/curso.css">
+</head>
+<body>
+<nav class="curso"><a href="../index.html">La arquitectura de Commit</a><span>Lección 3 de 5 · 8 min</span></nav>
+
+<h1>La sesión: cómo sabe la API quién eres</h1>
+<p class="sub">HTTP no tiene memoria: cada petición llega sola. Esta es la pieza que hace que la API te reconozca en todas.</p>
+
+<div class="logro"><b>Al acabar</b>Podrás explicar qué hay dentro de la cookie, por qué el rol no va en ella y por qué cambiar algo en el navegador no da permisos.</div>
+
+<details class="predice">
+  <summary>Calienta (de la lección 2): ¿en qué middleware de <code>app.ts</code> se averigua quién hace la petición?</summary>
+  <p>En <code>cargarUsuario</code>, justo después de <code>cookieParser()</code>. Deja al usuario en <code>req.usuario</code>, y luego cada ruta usa <code>requireRol</code> para decidir si pasa.</p>
+</details>
+
+<h2>Momento 1: entrar</h2>
+<figure class="secuencia" data-actores="navegador:Navegador|api:API|bd:Postgres">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="POST /api/auth/login">El formulario envía <code>{ email, password }</code>.</li>
+    <li data-de="1" data-a="2" data-corto="¿5 fallos en 15 min?">Cuenta los fallos recientes de ese email en la tabla <code>IntentoLogin</code>. Con 5, responde 429 y no mira la contraseña.</li>
+    <li data-de="1" data-a="2" data-corto="Busca por email">Trae al usuario con su <code>passwordHash</code>. La contraseña nunca se guarda tal cual.</li>
+    <li data-de="1" data-a="1" data-corto="bcrypt compara">Compara la contraseña con el hash. Si falla, apunta un intento y responde «Email o contraseña incorrectos», el mismo mensaje exista o no el email.</li>
+    <li data-de="1" data-a="1" data-corto="jwt.sign({ sub: id })">Firma un token que solo lleva el <strong>id</strong> y caduca a los 7 días, con <code>JWT_SECRET</code>.</li>
+    <li data-de="1" data-a="0" data-corto="Set-Cookie: token (httpOnly)">Lo manda en una cookie <code>httpOnly</code>. El navegador la guarda, y el JavaScript de la página no puede leerla.</li>
+  </ol>
+</figure>
+
+<h2>Momento 2: cada petición después</h2>
+<figure class="secuencia" data-actores="navegador:Navegador|api:API|bd:Postgres">
+  <ol class="detalle">
+    <li data-de="0" data-a="1" data-corto="GET /api/notas + cookie">El navegador añade la cookie <code>token</code> a cada petición a nuestro dominio. Nadie la pone a mano.</li>
+    <li data-de="1" data-a="1" data-corto="jwt.verify">Comprueba la firma con <code>JWT_SECRET</code>. Si alguien cambió el token o caducó, es como si no hubiera sesión.</li>
+    <li data-de="1" data-a="2" data-corto="Usuario por id (rol actual)">Busca al usuario por su id y trae su rol, su clase y si está aceptado, <strong>tal como están ahora</strong>.</li>
+    <li data-de="1" data-a="1" data-corto="requireRol('profesor')">La ruta decide: 401 sin sesión, 403 si el rol no toca o si el alumno está pendiente.</li>
+    <li data-de="1" data-a="0" data-corto="Datos, o 401 / 403">Responde con los datos o con el error en JSON.</li>
+  </ol>
+</figure>
+
+<h2>Lo que hay que entender</h2>
+
+<h3>El token solo dice «soy el usuario 7»</h3>
+<p>Un JWT es un texto firmado: cualquiera puede <em>leerlo</em>, pero nadie puede <em>cambiarlo</em> sin la clave, porque la firma dejaría de cuadrar. Metemos lo mínimo, el id, y el resto se lee de la base de datos en cada petición.</p>
+<pre class="codigo"><code>const token = req.cookies?.[COOKIE]
+id = Number((jwt.verify(token, secret()) as jwt.JwtPayload).sub)   <mark>// solo el id</mark>
+req.usuario = await prisma.usuario.findUnique({ where: { id }, select: usuarioPublico })   <mark>// el rol, de la BD</mark></code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/auth.ts#L47-L59">backend/src/auth.ts:47-59</a>, resumido</p>
+<p>La ventaja: si el admin cambia el rol de alguien, vale desde su siguiente clic. Si el rol fuera dentro del token, seguiría con el antiguo hasta que caducara, a los 7 días. El precio es una consulta más por petición, y para una clase merece la pena.</p>
+
+<h3>Tres atributos de la cookie, y qué evita cada uno</h3>
+<pre class="codigo"><code>const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: !!process.env.VERCEL, path: '/' }</code></pre>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/auth.ts#L28">backend/src/auth.ts:28</a></p>
+<table>
+  <tr><th>Atributo</th><th>Qué hace</th><th>Qué evita</th></tr>
+  <tr><td><code>httpOnly</code></td><td>JavaScript no puede leerla (<code>document.cookie</code> no la ve).</td><td>Que un script inyectado (XSS) se lleve la sesión.</td></tr>
+  <tr><td><code>sameSite: 'lax'</code></td><td>No se envía en peticiones que otra web lanza en segundo plano.</td><td>Que otra página haga acciones en tu nombre (CSRF).</td></tr>
+  <tr><td><code>secure</code></td><td>Solo viaja por HTTPS. En local va sin él, porque localhost es HTTP.</td><td>Que alguien la lea en una red wifi.</td></tr>
+</table>
+
+<h3>Dos copias del usuario, y solo una manda</h3>
+<table>
+  <tr><th></th><th>La cookie <code>token</code></th><th>La copia de <code>session.ts</code></th></tr>
+  <tr><td>Dónde</td><td>En el navegador, fuera del alcance de JavaScript</td><td>Una variable del frontend, cargada con <code>GET /api/me</code> al arrancar</td></tr>
+  <tr><td>Para qué</td><td>Demostrar a la API quién eres</td><td>Pintar el menú, tu nombre, qué botones salen</td></tr>
+  <tr><td>¿Se puede trucar?</td><td>No: la firma no cuadraría</td><td>Sí, desde la consola… y no sirve de nada, porque la API no la mira</td></tr>
+</table>
+
+<h3>GitHub: otra puerta a la misma sala</h3>
+<p>«Entrar con GitHub» termina en el mismo <code>iniciarSesion()</code>. El camino es más largo:</p>
+<ol>
+  <li><code>GET /api/auth/github</code> genera un <code>state</code> aleatorio, lo guarda en una cookie y te manda a GitHub.</li>
+  <li>GitHub te pregunta si das permiso y vuelve a <code>/api/auth/github/callback</code> con un <code>code</code> y el mismo <code>state</code>.</li>
+  <li>La API comprueba que el <code>state</code> coincide con su cookie. Si no, alguien intenta colarte un login que no empezaste tú.</li>
+  <li>Cambia el <code>code</code> por un token de GitHub (aquí se usa <code>GITHUB_CLIENT_SECRET</code>) y pide tu perfil y tus emails.</li>
+  <li>Solo enlaza con una cuenta existente si el email es <strong>principal y verificado</strong>. Después, <code>iniciarSesion()</code>: la misma cookie que con contraseña.</li>
+</ol>
+<p class="fuente-codigo"><a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/routes/github.ts#L21-L80">backend/src/routes/github.ts:21-80</a></p>
+
+<details class="predice">
+  <summary>Piensa antes de abrir: el admin cambia a Ana de profesora a alumna mientras ella tiene Commit abierto. ¿Cuándo pierde los permisos de profesora?</summary>
+  <p>En su <strong>siguiente petición</strong> a la API. Su cookie sigue siendo válida (el id no ha cambiado), pero <code>cargarUsuario</code> lee el rol de la BD y ya es <code>alumno</code>, así que <code>requireRol('profesor')</code> responde 403. Su pantalla puede seguir enseñando botones de profesora hasta que recargue, porque eso es la copia de <code>session.ts</code>, pero no le funcionarán. Lo comprueba un test: <a href="https://github.com/JavierCagigal/proy-fullstack/blob/test/backend/src/auth.test.ts#L74">auth.test.ts:74</a>.</p>
+</details>
+
+<h2>Practica</h2>
+<p class="marcador"></p>
+
+<div class="quiz" data-correcta="2">
+  <p>¿Qué lleva dentro el JWT de Commit?</p>
+  <ol><li>El id, el rol, la clase</li><li>Solo el id del usuario, firmado</li><li>El email y la contraseña cifrada</li></ol>
+  <p class="porque">Solo el id (<code>sub</code>), y caduca a los 7 días. Todo lo demás se lee de la BD, para que los cambios se apliquen al momento.</p>
+</div>
+
+<div class="quiz" data-correcta="3">
+  <p>¿Qué evita que la cookie sea <code>httpOnly</code>?</p>
+  <ol><li>Que viaje sin cifrar por wifi</li><li>Que otra web la mande sola</li><li>Que un script inyectado la robe</li></ol>
+  <p class="porque">JavaScript no puede leerla. Viajar sin cifrar lo evita <code>secure</code>, y que otra web la mande lo evita <code>sameSite</code>.</p>
+</div>
+
+<div class="quiz" data-correcta="1">
+  <p>Un alumno cambia en la consola su rol a <code>profesor</code> en <code>session.ts</code>. ¿Qué consigue?</p>
+  <ol><li>Ver botones que luego darán 403</li><li>Poner notas durante los siete días</li><li>Nada, porque la consola está bloqueada</li></ol>
+  <p class="porque">La interfaz pinta lo que dice esa copia, pero cada petición pasa por <code>requireRol</code> con el rol de la BD. Ver no es poder.</p>
+</div>
+
+<div class="quiz" data-correcta="3">
+  <p>En el login con GitHub, ¿para qué sirve el <code>state</code>?</p>
+  <ol><li>Para guardar el rol del usuario</li><li>Para cambiarlo por un token nuevo</li><li>Para saber que empezamos el login</li></ol>
+  <p class="porque">Es aleatorio y va en una cookie. Si la vuelta de GitHub no trae el mismo, la API la rechaza (protección CSRF).</p>
+</div>
+
+<div class="di"><b>Para decirlo en la exposición</b><p>«Al entrar, la API firma un token que solo lleva tu id y lo guarda en una cookie httpOnly, que JavaScript no puede leer. En cada petición se verifica la firma y el rol se lee de la base de datos, así que un cambio de rol se aplica al momento. El frontend solo tiene una copia para pintar: los permisos se deciden siempre en la API.»</p></div>
+
+<div class="lee"><b>Lectura principal:</b> <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies">Using HTTP cookies, en MDN</a>, la parte de seguridad (<code>Secure</code>, <code>HttpOnly</code> y <code>SameSite</code>). Para ver un token por dentro: <a href="https://jwt.io/introduction">la introducción de jwt.io</a>.</div>
+
+<p class="pregunta-al-profe">¿Dudas con CSRF o con el flujo de GitHub? Pregúntaselas a Claude en el chat: es justo lo que le puede tocar explicar a Alejandro en su deep-dive.</p>
+
+<nav class="pasos-curso"><a href="0002-el-viaje-de-una-peticion.html">← Lección 2</a><a href="../reference/chuleta.html">Chuleta</a><a href="0004-archivos-y-servicios.html">Lección 4: archivos y servicios →</a></nav>
+<script src="../assets/secuencia.js"></script>
+<script src="../assets/quiz.js"></script>
+</body>
+</html>
