@@ -377,7 +377,41 @@ th.c{text-align:center}
   </div>
 </section>
 
-<section class="slide" data-carril="0" data-rama="merge: local y tests" data-corto="Tests en directo" data-sub="111 tests" aria-roledescription="diapositiva">
+<section class="slide" data-carril="1" data-color="mint" data-rama="local/tests" data-corto="Tres tipos de tests" data-sub="qué controla cada uno" aria-roledescription="diapositiva">
+  <h1>Tres tipos de tests, cada uno vigila una capa.</h1>
+  <p class="lead">Los tres se lanzan en local con dos comandos, y GitHub los repite en cada PR (CI) y antes de cada despliegue (CD).</p>
+  <div class="cuerpo cols c3">
+    <div class="panel">
+      <h2>Backend · 60</h2>
+      <p style="margin-top:8px">Vitest y Supertest: llaman a la API de verdad, contra una base de datos con los datos de demo.</p>
+      <ul class="filas" style="margin-top:6px">
+        <li><b>Permisos</b><span>Rol, clase y alumno sin aceptar. Lo de otra clase da 404.</span></li>
+        <li><b>Reglas</b><span>Notas hasta el 100 %, plazos, equipos y votos, horario sin choques.</span></li>
+        <li><b>Servicios de fuera</b><span>Claude, GitHub y Storage, simulados: no gastan ni dependen de internet.</span></li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h2>Frontend · 16</h2>
+      <p style="margin-top:8px">Vitest, sin navegador: las piezas de la web que tienen lógica propia.</p>
+      <ul class="filas" style="margin-top:6px">
+        <li><b>Router</b><span>Navega sin recargar, la guardia no deja la ruta prohibida en el historial, 404.</span></li>
+        <li><b>Markdown</b><span>Los apuntes no dejan pasar HTML ni enlaces <code>javascript:</code> (XSS).</span></li>
+        <li><b>CSV de notas</b><span>La media ponderada y un nombre que parece fórmula no se ejecuta en Excel.</span></li>
+      </ul>
+    </div>
+    <div class="tinta">
+      <h2>E2E · 36</h2>
+      <p style="margin-top:8px">Playwright: un Chromium que hace clic y escribe como una persona, con la web y la API arrancadas.</p>
+      <ul class="filas" style="margin-top:6px">
+        <li><b>Entrar</b><span>Registro, login, unirse por QR o por código.</span></li>
+        <li><b>Flujos de clase</b><span>Tareas en grupo, notas, hackathon, mensajes, asistencia.</span></li>
+        <li><b>La app</b><span>Navegación SPA, la IA en modo local, privacidad, móvil y PWA.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-carril="0" data-rama="merge: local y tests" data-corto="Tests en directo" data-sub="112 tests" aria-roledescription="diapositiva">
   <h1>Y ahora, los tests en directo.</h1>
   <p class="lead">Unitarios en el backend y en el frontend, la API contra una base de datos de verdad, y los flujos completos en un navegador que se maneja solo.</p>
   <div class="cuerpo cols c21">
@@ -391,7 +425,7 @@ th.c{text-align:center}
     </div>
     <div class="tinta">
       <div class="term oscuro"><p><b>npm test</b></p><p><b>npm run test:e2e</b></p></div>
-      <div class="cifras"><div class="num">60<small>backend · Vitest y Supertest</small></div><div class="num">16<small>frontend · Vitest</small></div><div class="num">35<small>E2E · Playwright</small></div></div>
+      <div class="cifras"><div class="num">60<small>backend · Vitest y Supertest</small></div><div class="num">16<small>frontend · Vitest</small></div><div class="num">36<small>E2E · Playwright</small></div></div>
       <p style="margin-top:14px">Los E2E tardan unos minutos: los lanzamos y seguimos con la siguiente parte.</p>
     </div>
   </div>
@@ -522,7 +556,7 @@ th.c{text-align:center}
       <ol class="pasos" style="margin-top:8px">
         <li><div><b>validate</b> <span>· comprueba los tipos del backend y compila el frontend.</span></div></li>
         <li><div><b>tests</b> <span>· crea una base de datos de usar y tirar, con las tablas y los datos de demo.</span></div></li>
-        <li><div><b>Los 111 tests</b> <span>· unitarios, de API y E2E en Chromium.</span></div></li>
+        <li><div><b>Los 112 tests</b> <span>· unitarios, de API y E2E en Chromium.</span></div></li>
         <li><div><b>Si fallan</b> <span>· sube el informe de Playwright para ver qué pasó.</span></div></li>
       </ol>
     </div>
@@ -651,11 +685,11 @@ th.c{text-align:center}
 
 <section class="slide" data-carril="0" data-rama="HEAD → master" data-corto="Gracias" data-sub="en producción · preguntas" aria-roledescription="diapositiva">
   <h1>Commit está en producción. ¿Preguntas?</h1>
-  <p class="lead">Y si mañana alguien cambia una línea, pasará por su rama, su PR, sus 111 tests y su despliegue comprobado, igual que todo lo que habéis visto.</p>
+  <p class="lead">Y si mañana alguien cambia una línea, pasará por su rama, su PR, sus 112 tests y su despliegue comprobado, igual que todo lo que habéis visto.</p>
   <div class="cuerpo cols c21">
     <div class="tinta">
       <h2>Del 27 de noviembre al 11 de diciembre</h2>
-      <div class="cifras"><div class="num">134<small>commits en master</small></div><div class="num">78<small>PRs</small></div><div class="num">111<small>tests</small></div></div>
+      <div class="cifras"><div class="num">134<small>commits en master</small></div><div class="num">78<small>PRs</small></div><div class="num">112<small>tests</small></div></div>
       <div class="cifras"><div class="num">26<small>modelos</small></div><div class="num">13<small>migraciones</small></div><div class="num">0<small>alertas abiertas</small></div></div>
     </div>
     <div class="panel">
