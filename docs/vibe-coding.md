@@ -721,3 +721,19 @@ Los ficheros de instrucciones usados son `AGENTS.md` (reglas comunes) y `CLAUDE.
 **Correcciones:** ninguna; se comprobó con capturas a 1280×720 y 1920×1080 que cabe sin scroll.
 
 ---
+
+## 2026-12-11 · Javier · Claude Code · Curso corto de la arquitectura (`docs/aprender/`)
+
+**Prompt (resumen):** "Explícame la arquitectura de manera más amplia, más visual y de cómo está conectado todo; hazlo con /mattpocock-skills:teach".
+
+**Resultado:** un espacio de aprendizaje en `docs/aprender/` con el formato de la skill `teach`: 5 lecciones en HTML (el mapa, el viaje de una petición, la sesión, archivos y servicios de fuera, del commit a producción), una chuleta imprimible con las 5 frases para la exposición, y `MISSION.md`, `RESOURCES.md`, `NOTES.md` y un primer registro de aprendizaje. Cada lección tiene un diagrama de secuencia que se recorre paso a paso, 4 preguntas con corrección al momento y enlaces a las líneas exactas del código en GitHub.
+
+**Decisiones de la IA que conviene destacar:**
+- La skill estaba instalada pero no se podía lanzar desde la sesión: se leyeron sus instrucciones y se siguieron a mano. Se puso en `docs/aprender/` y no en la raíz del repo.
+- Los componentes se comparten (`assets/curso.css`, `quiz.js`, `secuencia.js` y `mapa.svg`) en vez de repetirse en cada lección, como pide la skill.
+- Cada afirmación se comprobó en el código, y cada fuente externa (Vercel, Supabase, MDN, Express, GitHub) se abrió para ver que existe y dice lo que se cita.
+- El glosario no se crea todavía: la skill pide añadir términos solo cuando el alumno demuestra que los maneja.
+
+**Correcciones:** en el mapa, dos etiquetas pisaban las curvas y otra se salía de la zona de Vercel. En las listas de los diagramas, los números 10 y 11 salían cortados. Y el revisor de diseño marcó la barra lateral gruesa del recuadro «Al acabar», que se cambió por dos líneas finas.
+
+---
