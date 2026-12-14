@@ -14,7 +14,7 @@
     "db:migracion:sql": "tsx prisma/migracion-a-sql.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.16.0",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@supabase/supabase-js": "^2.120.0",
@@ -27,7 +27,7 @@
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
     "prisma": "7.10.1",
     "supertest": "^7.3.2",
